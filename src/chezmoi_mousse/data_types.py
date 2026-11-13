@@ -116,6 +116,8 @@ class ParsedDumpConfig:
 @dataclass(slots=True, frozen=True)
 class InitData:
     pilot_mode: bool
+    home_dir: Path
+    chezmoi: str
 
 
 @dataclass(slots=True, frozen=True)

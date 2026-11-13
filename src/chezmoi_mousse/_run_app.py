@@ -2,6 +2,7 @@ import ctypes
 import os
 import shutil
 import sys
+from pathlib import Path
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import InitData
@@ -12,8 +13,12 @@ __all__ = ["run_app"]
 
 
 def run_app() -> None:
-    _PreRunChecks.sys_exit_if_cannot_run()
-    store.init_data = InitData(pilot_mode=("--pilot-mode" in sys.argv))
+    which_chezmoi = _PreRunChecks.sys_exit_if_cannot_run()
+    store.init_data = InitData(
+        pilot_mode=("--pilot-mode" in sys.argv),
+        home_dir=Path.home(),
+        chezmoi=which_chezmoi,
+    )
     try:
         app = ChezmoiGui()
         if store.init_data.pilot_mode:
@@ -45,7 +50,7 @@ class _PreRunChecks:
         return bool(is_root or was_sudo)
 
     @staticmethod
-    def sys_exit_if_cannot_run() -> None:
+    def sys_exit_if_cannot_run() -> str:
 
         cm_not_found = "'chezmoi' command not found, see https://chezmoi.io/install/"
         cm_found = "'chezmoi' command found."
@@ -92,3 +97,5 @@ class _PreRunChecks:
             all_info = success_info + error_info
             all_info.append(feedback)
             sys.exit("\n".join(all_info))
+        assert which_chezmoi is not None
+        return which_chezmoi

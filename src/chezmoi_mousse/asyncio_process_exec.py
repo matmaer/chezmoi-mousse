@@ -22,8 +22,6 @@ if TYPE_CHECKING:
 
     from chezmoi_mousse.str_enums import ReadCmd
 
-CHEZMOI = shutil.which("chezmoi")
-
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
 _PROMPT_RE = re.compile(r"\(([^()]*)\)\? \Z")
@@ -42,8 +40,7 @@ async def get_process_cmd_result(
 ) -> CommandResult:
     if cmd_enum in WriteCmd.dry_commands():
         raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")
-    assert CHEZMOI is not None
-    exec_args = (CHEZMOI, *chezmoi_args)
+    exec_args = (store.init_data.chezmoi, *chezmoi_args)
 
     async with _managed_process(*chezmoi_args, use_isolated_index=False) as process:
         try:
@@ -72,7 +69,6 @@ async def get_process_cmd_result(
 async def _managed_process(
     *cmd: str, use_isolated_index: bool = False
 ) -> AsyncGenerator[asyncio.subprocess.Process]:
-    assert CHEZMOI is not None
     env_vars: dict[str, str] | None = None
     temp_index_path: Path | None = None
     try:
@@ -87,7 +83,7 @@ async def _managed_process(
             env_vars["GIT_INDEX_FILE"] = str(temp_index_path)
 
         process = await asyncio.create_subprocess_exec(
-            CHEZMOI,
+            store.init_data.chezmoi,
             *cmd,
             env=env_vars,
             stdin=asyncio.subprocess.PIPE,
