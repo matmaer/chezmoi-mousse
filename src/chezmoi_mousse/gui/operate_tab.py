@@ -119,7 +119,7 @@ class OperateTab(TabPane):
                     LabelStr.radio_path_view,
                 )
             )
-        yield OperateBtnGroup(labels=BtnLabel.op_btn_labels())
+        yield OperateBtnGroup(labels=BtnLabel.op_chezmoi())
 
     def on_mount(self) -> None:
         self.source_path_label = self.query_one(Tcss.green_label.q, Static)
@@ -127,7 +127,7 @@ class OperateTab(TabPane):
         self.op_buttons: list[Button] = [
             b
             for b in self.op_btn_group.query_children(Button).results()
-            if BtnLabel(b.label) in BtnLabel.op_btn_labels()
+            if BtnLabel(b.label) in BtnLabel.op_chezmoi()
         ]
 
         self.left_side_vertical = self.query_exactly_one(LeftSideVertical)
@@ -305,7 +305,7 @@ class OperateTab(TabPane):
 
     @on(Button.Pressed)
     async def handle_operate_button(self, event: Button.Pressed) -> None:
-        if event.button.label not in BtnLabel.op_btn_labels():
+        if event.button.label not in BtnLabel.op_chezmoi():
             return
         event.stop()
         btn_label = BtnLabel(str(event.button.label))

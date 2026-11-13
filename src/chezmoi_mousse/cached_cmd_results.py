@@ -41,7 +41,7 @@ class _DryDefaults:
 
     @property
     def btn_dict(self) -> DryDefaultsDict:
-        return {label: getattr(self, label.name) for label in BtnLabel.op_btn_labels()}
+        return {label: getattr(self, label.name) for label in BtnLabel.op_chezmoi()}
 
     @property
     def is_complete(self) -> bool:

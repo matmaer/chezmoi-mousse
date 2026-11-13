@@ -63,7 +63,7 @@ class BtnLabel(StrEnum):
     logs = "Logs"
     debug = "Debug"
 
-    # Flat button labels
+    # Config tab flat button labels
     cat_config = "Cat Config"
     diagram = "Diagram"
     dump_config = "Config Dump"
@@ -71,21 +71,25 @@ class BtnLabel(StrEnum):
     ignored = "Ignored"
     template_data = "Template Data"
 
-    # Debug tab buttons
-    colors = "Colors"
+    # Debug tab flat button labels
+    dev_container = "Dev Container"
+    test_paths = "Test Paths"
     debug_log = "Debug Log"
     dom_nodes = "DOM Nodes"
     env_vars = "Env Vars"
+    colors = "Colors"
+
+    # debug tab operate buttons
+    next_commit = "Next Commit"
+    next_repo = "Next Repository"
+    purge = "Purge"
+    list_paths = "List Test Paths"
+    create_paths = "Create Test Paths"
+    create_diffs = "Create Diffs"
+    remove_paths = "Remove Test Paths"
     log_memory = "Log Memory Usage"
     start_auto_log = "Start Auto Log"
     stop_auto_log = "Stop Auto Log"
-    test_paths = "Test Paths"
-
-    # debug tab operate buttons
-    create_diffs = "Create Diffs"
-    list_paths = "List Test Paths"
-    remove_paths = "Remove Test Paths"
-    create_paths = "Create Test Paths"
 
     # Run chezmoi command buttons
     chezmoi_add = "chezmoi add"
@@ -115,8 +119,31 @@ class BtnLabel(StrEnum):
         return f"Run interactive {self.value}"
 
     @classmethod
-    def op_btn_labels(cls) -> tuple[BtnLabel, ...]:
+    def op_chezmoi(cls) -> tuple[BtnLabel, ...]:
         return tuple(btn for btn in cls if btn.name.startswith("chezmoi_"))
+
+    @classmethod
+    def op_test_path(cls) -> tuple[BtnLabel, ...]:
+        return tuple(
+            btn
+            for btn in cls
+            if btn
+            in (cls.create_diffs, cls.create_paths, cls.list_paths, cls.remove_paths)
+        )
+
+    @classmethod
+    def op_dev_cont(cls) -> tuple[BtnLabel, ...]:
+        return tuple(
+            btn for btn in cls if btn in (cls.next_commit, cls.next_repo, cls.purge)
+        )
+
+    @classmethod
+    def op_memory(cls) -> tuple[BtnLabel, ...]:
+        return tuple(
+            btn
+            for btn in cls
+            if btn in (cls.start_auto_log, cls.stop_auto_log, cls.log_memory)
+        )
 
     @property
     def dry_cmd(self) -> WriteCmd:
@@ -215,7 +242,8 @@ class ContainerName(StrEnum):
     env_vars = auto()
     git_ignored = auto()
     template_data = auto()
-    test_paths_view = auto()
+    dev_container = auto()
+    test_paths = auto()
 
 
 class LabelStr(StrEnum):
@@ -228,9 +256,7 @@ class LabelStr(StrEnum):
     template_data_output = "Chezmoi Data Output"
 
     # Debug tab
-    test_paths = " Test Paths "
-    debug_log = "Debug Log"
-    dom_nodes = "DOM Nodes"
+    dev_container = "Development Container"
     env_vars = "Environment Variables"
     colors = "Colors from ColorVar StrEnum class"
 
@@ -556,6 +582,7 @@ class _WriteVerb(StrEnum):
     destroy = "destroy"
     forget = "forget"
     re_add = "re-add"
+    purge = "purge"
 
 
 class ReadCmd(Enum):
@@ -650,6 +677,8 @@ class ReadCmd(Enum):
 
 class WriteCmd(Enum):
     init = (*_GlobalArgs.non_interactive.value, _WriteVerb.init.value)
+    purge = (*_GlobalArgs.interactive.value, _WriteVerb.purge.value)
+
     add = (
         *_GlobalArgs.interactive.value,
         _WriteVerb.add.value,

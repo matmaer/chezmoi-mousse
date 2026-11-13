@@ -79,7 +79,7 @@ class NoChill:
         eligible = [
             btn
             for btn in op_group_buttons
-            if not btn.disabled and btn.label in BtnLabel.op_btn_labels()
+            if not btn.disabled and BtnLabel(str(btn.label)) in BtnLabel.op_chezmoi()
         ]
         if eligible:
             return random.choice(eligible)
@@ -110,7 +110,11 @@ class NoChill:
         await pilot.wait_for_animation()
 
     @staticmethod
-    async def scroll_relevant_widget(pilot: Pilot[object], root: Widget) -> None:
+    async def scroll_relevant_widget(
+        pilot: Pilot[object], root: Widget, scroll_probability: float
+    ) -> None:
+        if random.random() >= scroll_probability:
+            return
         scrollables = [
             w
             for w in root.query().results()
@@ -161,7 +165,7 @@ class WithChill:
 
     @staticmethod
     async def toggle_random_collapsible_and_scroll(
-        pilot: Pilot[object], root: Widget, *, scroll_probability: float
+        pilot: Pilot[object], root: Widget, *, scroll_probability: float = 1
     ) -> None:
         for collapsed in (True, False):
             title = await NoChill.get_random_collapsible_title(
@@ -171,7 +175,7 @@ class WithChill:
                 continue
             await WithChill.hover_and_click(pilot, title)
             if random.random() < scroll_probability:
-                await NoChill.scroll_relevant_widget(pilot, root)
+                await NoChill.scroll_relevant_widget(pilot, root, scroll_probability)
             await WithChill.hover_and_click(pilot, title)
 
     @staticmethod

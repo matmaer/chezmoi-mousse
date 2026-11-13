@@ -193,6 +193,7 @@ Button {
     border-bottom: inner $primary-muted;
     border-top: inner $primary-muted;
     color: $text-muted;
+    width: 17;
 
     &:hover {
       color: $foreground;
@@ -407,6 +408,10 @@ Toast {
 }
 
 Static {
+
+  height: auto;
+  padding: 0 1;
+
   &.added {
     background-tint: $success-muted;
     background: $success-muted;
@@ -446,6 +451,7 @@ Static {
   }
 
   &.main_label {
+    height: auto;
     background-tint: $surface-lighten-1;
     background: $surface-lighten-1;
     border-bottom: inner $surface-lighten-1;

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from textual import on
@@ -49,28 +50,21 @@ class OperateBtnGroup(HorizontalGroup):
 
     def compose(self) -> ComposeResult:
         for btn_label in self.labels:
-            yield Button(label=btn_label, classes=Tcss.operate_btn)
+            yield Button(label=btn_label.value, classes=Tcss.operate_btn)
 
     def on_mount(self) -> None:
         buttons = self.query_children(Button).results()
         for btn in buttons:
-            if btn.label in (
-                BtnLabel.chezmoi_add,
-                BtnLabel.chezmoi_destroy,
-                BtnLabel.chezmoi_forget,
-            ):
-                btn.disabled = True
-            elif btn.label in (
-                BtnLabel.start_auto_log,
-                BtnLabel.stop_auto_log,
-                BtnLabel.log_memory,
-            ):
-                btn.disabled = btn.label == BtnLabel.start_auto_log
+            btn_enum = BtnLabel(str(btn.label))
+            if btn_enum in BtnLabel.op_dev_cont():
+                btn.disabled = store.init_data.home_dir == Path("/home/mm")
+            elif btn_enum in BtnLabel.op_test_path():
                 btn.display = False
-            elif btn.label == BtnLabel.create_paths:
-                btn.tooltip = "Create all missing test paths"
-            elif btn.label == BtnLabel.remove_paths:
-                btn.tooltip = "Remove all existing test paths"
+            elif btn_enum in BtnLabel.op_memory():
+                btn.disabled = btn_enum == BtnLabel.start_auto_log
+                btn.display = False
+            elif btn_enum not in BtnLabel.op_chezmoi():
+                btn.display = False
 
 
 class PromptBtnGroup(HorizontalGroup):

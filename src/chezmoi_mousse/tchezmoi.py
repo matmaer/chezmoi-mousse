@@ -157,7 +157,7 @@ async def _parse_managed_data(
         parsed_data[cmd] = task.result()
     log_messages: list[str] = []
     for cmd, paths in parsed_data.items():
-        log_messages.append(f"{cmd.pretty_cmd} (parsed {len(paths)})")
+        log_messages.append(f"{cmd.pretty_cmd} (parsed {len(paths)}) paths")
     app.call_later(_log_in_app, app, log_messages)
     return parsed_data
 

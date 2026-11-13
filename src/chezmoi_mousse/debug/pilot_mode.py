@@ -22,7 +22,7 @@ from chezmoi_mousse.gui.config_tab import ConfigTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import OperateTab, RightSideVertical
 from chezmoi_mousse.gui.splash_screen import SplashScreen
-from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts
+from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts, ColorVar
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -80,9 +80,7 @@ async def _explore_tabs(pilot: Pilot[object], tab_pane: TabPane) -> None:
     if isinstance(tab_pane, OperateTab):
         await _explore_operate_tab(pilot, tab_pane)
     elif isinstance(tab_pane, LogsTab):
-        await WithChill.toggle_random_collapsible_and_scroll(
-            pilot, tab_pane, scroll_probability=1
-        )
+        await WithChill.toggle_random_collapsible_and_scroll(pilot, tab_pane)
 
     elif isinstance(tab_pane, (ConfigTab, DebugTab)):
         flat_btn_group = tab_pane.query_exactly_one(FlatBtnGroup)
@@ -90,8 +88,9 @@ async def _explore_tabs(pilot: Pilot[object], tab_pane: TabPane) -> None:
         buttons.rotate(-1)
         for button in buttons:
             await WithChill.hover_and_click(pilot, button)
-            if random.random() < 0.33:
-                await NoChill.scroll_relevant_widget(pilot, tab_pane)
+            await NoChill.scroll_relevant_widget(
+                pilot, tab_pane, scroll_probability=0.1
+            )
 
 
 async def _explore_operate_tab(pilot: Pilot[object], op_tab: OperateTab) -> None:
@@ -99,9 +98,9 @@ async def _explore_operate_tab(pilot: Pilot[object], op_tab: OperateTab) -> None
     buttons: Iterator[RadioButton] = radio_set.query_children(RadioButton).results()
     items = deque(buttons)
     items.rotate(-1)
+    await WithChill.select_random_tree_node(pilot, op_tab.current_displayed_tree)
     for button in items:
         op_tab.current_displayed_tree.focus()
-        await WithChill.select_random_tree_node(pilot, op_tab.current_displayed_tree)
         radio_set.focus()
         await WithChill.hover_and_click(pilot, button)
     switch_group = pilot.app.query_exactly_one(SwitchGroup)
@@ -142,34 +141,33 @@ async def _test_path_operations(pilot: Pilot[object], debug_tab: DebugTab) -> No
 
 
 async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> None:
+    safe_labels = {
+        prompt.prompt_item
+        for prompt in ChezmoiPrompts
+        if prompt.reply in ChezmoiPrompts.non_operation_replies()
+    }
     op_tab = tabbed_content.query_exactly_one(OperateTab)
     op_tab_btn = tabbed_content.get_tab(op_tab)
     debug_tab = tabbed_content.query_exactly_one(DebugTab)
     debug_tab_btn = tabbed_content.get_tab(debug_tab)
-
     tree_btn_group = op_tab.query_exactly_one(TreeBtnGroup)
     tree_buttons = tree_btn_group.query_children(Button).results()
     refresh_btn = next(btn for btn in tree_buttons if btn.label == BtnLabel.refresh)
-
-    await NoChill.reset_operate_switches(pilot)
-    await WithChill.hover_and_click(pilot, op_tab_btn)
 
     await WithChill.hover_and_click(pilot, debug_tab_btn)
     await _test_path_operations(pilot, debug_tab)
 
     await WithChill.hover_and_click(pilot, op_tab_btn)
+
     await WithChill.hover_and_click(pilot, refresh_btn)
 
-    await _run_operation(pilot, op_tab)
-
-
-async def _run_operation(pilot: Pilot[object], op_tab: OperateTab) -> None:
     switches = await NoChill.get_switches(pilot)
     await WithChill.hover_and_click(pilot, random.choice(switches))
     random_tree_node = await WithChill.select_random_tree_node(
         pilot, op_tab.current_displayed_tree
     )
     assert random_tree_node.data is not None
+
     right_side = op_tab.query_exactly_one(RightSideVertical)
     await WithChill.hover_and_click(pilot, right_side.path_info_btn)
     if random_tree_node.data.file_path:
@@ -180,21 +178,18 @@ async def _run_operation(pilot: Pilot[object], op_tab: OperateTab) -> None:
         await WithChill.hover_and_click(pilot, right_side.diff_btn)
 
     button = await NoChill.get_random_op_btn(op_tab)
-    if button is not None:
-        await WithChill.hover_and_click(pilot, button)
+    if button is None or button.disabled:
+        msg = f"No random operation button found for {op_tab}"
+        pilot.app.notify(msg)
+        pilot.app.query_exactly_one(LogsTab).mount_line(msg, ColorVar.text_error)
+        return
+    await WithChill.hover_and_click(pilot, button)
     modal = pilot.app.screen
-    safe_labels = {
-        prompt.prompt_item
-        for prompt in ChezmoiPrompts
-        if prompt.reply in ChezmoiPrompts.non_operation_replies()
-    }
     if not isinstance(modal, OperateModal):
         raise RuntimeError("Operation button did not open the operate modal")
 
     while pilot.app.screen is modal:
-        await WithChill.toggle_random_collapsible_and_scroll(
-            pilot, modal, scroll_probability=0.3
-        )
+        await WithChill.toggle_random_collapsible_and_scroll(pilot, modal)
         available = {
             str(button.label): button
             for button in modal.query(Button)
@@ -213,4 +208,3 @@ async def _run_operation(pilot: Pilot[object], op_tab: OperateTab) -> None:
             )
         elif BtnLabel.cancel in available:
             await WithChill.hover_and_click(pilot, available[BtnLabel.cancel])
-    await NoChill.reset_operate_switches(pilot)

@@ -36,6 +36,7 @@ class _ContainerIds:
         self.cat_config: str = ids.container_id(name=ContainerName.cat_config)
         self.color_vars: str = ids.container_id(name=ContainerName.color_vars)
         self.debug_log: str = ids.container_id(name=ContainerName.debug_log)
+        self.dev_container: str = ids.container_id(name=ContainerName.dev_container)
         self.diagram: str = ids.container_id(name=ContainerName.diagram)
         self.doctor: str = ids.container_id(name=ContainerName.doctor)
         self.dom_nodes: str = ids.container_id(name=ContainerName.dom_nodes)
@@ -43,8 +44,8 @@ class _ContainerIds:
         self.ignored: str = ids.container_id(name=ContainerName.git_ignored)
         self.env_vars: str = ids.container_id(name=ContainerName.env_vars)
         self.template_data: str = ids.container_id(name=ContainerName.template_data)
-        self.test_paths_view: str = ids.container_id(name=ContainerName.test_paths_view)
-        self.test_paths_view_q: str = f"#{self.test_paths_view}"
+        self.test_paths: str = ids.container_id(name=ContainerName.test_paths)
+        self.test_paths_q: str = f"#{self.test_paths}"
 
 
 class _RichLogIds:
