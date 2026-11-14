@@ -529,9 +529,6 @@ Toast {
 
 Static {
 
-  height: auto;
-  padding: 0 1;
-
   &.added {
     background-tint: $success-muted;
     background: $success-muted;
