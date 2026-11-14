@@ -37,6 +37,10 @@ dev = [
 [tool.pre-commit]
 config = ".pre-commit-config.yaml"
 
+[tool.pyright]
+typeCheckingMode = "strict"
+reportUnknownMemberType = false
+
 [tool.pytest.ini_options]
 addopts = [
     "--color=yes",
