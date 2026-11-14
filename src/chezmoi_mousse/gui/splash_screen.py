@@ -91,6 +91,7 @@ class SplashScreen(Screen[None]):
     async def on_mount(self) -> None:
         self.color_map: dict[str | int, str] = {
             LogStr.checked: self.app.theme_variables[ColorVar.warning],
+            LogStr.completed: self.app.theme_variables[ColorVar.success],
             LogStr.decoded: self.app.theme_variables[ColorVar.success],
             LogStr.dry_run: self.app.theme_variables[ColorVar.success],
             LogStr.missing: self.app.theme_variables[ColorVar.error],

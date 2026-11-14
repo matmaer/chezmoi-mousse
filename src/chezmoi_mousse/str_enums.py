@@ -353,6 +353,7 @@ class LogStr(StrEnum):
     doctor_warnings_found = "See the Config tab for warnings"
     no_stderr = "No output on stderr"
     no_stdout = "No output on stdout"
+    splash_screen_last_message = "launch commands"
 
     @property
     def start(self) -> str:
@@ -364,6 +365,7 @@ class LogStr(StrEnum):
 
     # Splash log strings, suffixes
     checked = auto()
+    completed = auto()
     decoded = auto()
     missing = auto()
     present = auto()
