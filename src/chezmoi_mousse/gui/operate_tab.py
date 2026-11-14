@@ -9,8 +9,8 @@ from textual.widgets import Button, RadioButton, RadioSet, Static, TabPane, Tree
 from chezmoi_mousse import path_funcs, store, tchezmoi
 from chezmoi_mousse.gui.common.actionables import (
     OperateBtnGroup,
-    SwitchGroup,
     TreeBtnGroup,
+    TreeSwitchGroup,
 )
 from chezmoi_mousse.gui.common.messages import ShowTreeQidMsg
 from chezmoi_mousse.gui.common.operate_modal import OperateModal
@@ -66,7 +66,7 @@ class RightSideVertical(Vertical):
         with RadioSet():
             for radio_label in self.radio_labels:
                 yield RadioButton(radio_label, compact=True)
-        yield SwitchGroup()
+        yield TreeSwitchGroup()
 
     def on_mount(self) -> None:
         radio_set = self.query_exactly_one(RadioSet)

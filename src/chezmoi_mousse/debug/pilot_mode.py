@@ -14,8 +14,8 @@ from chezmoi_mousse.debug.debug_tab import DebugTab
 from chezmoi_mousse.debug.pilot_funcs import NoChill, WithChill
 from chezmoi_mousse.gui.common.actionables import (
     FlatBtnGroup,
-    SwitchGroup,
     TreeBtnGroup,
+    TreeSwitchGroup,
 )
 from chezmoi_mousse.gui.common.operate_modal import OperateModal
 from chezmoi_mousse.gui.config_tab import ConfigTab
@@ -103,7 +103,7 @@ async def _explore_operate_tab(pilot: Pilot[object], op_tab: OperateTab) -> None
         op_tab.current_displayed_tree.focus()
         radio_set.focus()
         await WithChill.hover_and_click(pilot, button)
-    switch_group = pilot.app.query_exactly_one(SwitchGroup)
+    switch_group = pilot.app.query_exactly_one(TreeSwitchGroup)
     switch_buttons = list(switch_group.query_children(Switch).results())
     for btn in switch_buttons:
         await WithChill.hover_and_click(pilot, btn)

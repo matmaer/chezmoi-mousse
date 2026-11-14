@@ -18,6 +18,7 @@ from chezmoi_mousse.gui.common.actionables import FlatBtnGroup, OperateBtnGroup
 from chezmoi_mousse.gui.common.messages import CommandResultMsg
 from chezmoi_mousse.gui.common.operate_modal import OperateModal
 from chezmoi_mousse.gui.config_tab import ConfigTab
+from chezmoi_mousse.gui.init_tab import InitTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import (
     LeftSideVertical,
@@ -117,6 +118,9 @@ class ChezmoiGui(App[str]):
         tabbed_content = self.query_exactly_one(TabbedContent)
 
         await tabbed_content.add_pane(
+            InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init)
+        )
+        await tabbed_content.add_pane(
             LogsTab(id=BtnLabel.logs.pane_id, title=BtnLabel.logs)
         )
         await tabbed_content.add_pane(
@@ -140,7 +144,7 @@ class ChezmoiGui(App[str]):
 
         await tabbed_content.add_pane(
             OperateTab(id=BtnLabel.operate.pane_id, title=BtnLabel.operate),
-            before=BtnLabel.logs.pane_id,
+            before=BtnLabel.init.pane_id,
         )
         self.current_node = store.cm_paths.dest_dir_node_data
         self.operate_tab = self.query_exactly_one(OperateTab)

@@ -60,6 +60,7 @@ class BtnLabel(StrEnum):
     config = "Config"
     logs = "Logs"
     debug = "Debug"
+    init = "Init"
 
     # Config tab flat button labels
     cat_config = "Cat Config"
@@ -258,6 +259,9 @@ class LabelStr(StrEnum):
     env_vars = "Environment Variables"
     colors = "Colors from ColorVar StrEnum class"
 
+    # Init tab
+    init_repo = "Initialize a Chezmoi Repository"
+
     # Operate Modal
     ready_to_run = "Ready to run"
     quit_op = "Asked to quit the operation"
@@ -294,6 +298,15 @@ class LabelStr(StrEnum):
     show_unmanaged = "Show Unmanaged"
     extended_view = "Extended View"
 
+    # Init Switch labels
+    guess_repo = "Guess Repo URL"
+    update_dest_dir = "Update the Destination Directory"
+    include_data = "Include Existing Template Data"
+    exclude_encrypted = "Exclude Encrypted"
+    exclude_scripts = "Exclude Scripts"
+    exclude_always = "Exclude Scripts that Always Run"
+    exclude_symlinks = "Exclude Symbolic links"
+
     # other
     context = "Context"
     not_set = "Not Set"
@@ -302,8 +315,25 @@ class LabelStr(StrEnum):
     stderr_output = "Output from stderr"
     stdout_output = "Output from stdout"
 
+    @property
+    def label_id(self) -> str:
+        return f"{self.name}_label_id"
+
+    @classmethod
+    def init_switch_labels(cls) -> list[LabelStr]:
+        return [
+            cls.guess_repo,
+            cls.update_dest_dir,
+            cls.include_data,
+            cls.exclude_symlinks,
+            cls.exclude_encrypted,
+            cls.exclude_scripts,
+            cls.exclude_always,
+        ]
+
 
 class LogStr(StrEnum):
+    not_implemented = "Feature not yet implemented"
     app_log_initialized = "Application log initialized"
     auto_log = "psutil is auto logging"
     auto_log_started = "auto log started"
@@ -472,7 +502,11 @@ class StatusCode(StrEnum):
 
 
 class Tcss(StrEnum):
-    # Operation tabs
+    # Init tab
+    input_field = auto()
+    input_select = auto()
+
+    # Operation tab
     operate_pane = auto()
     dest_dir_button = auto()
     switch_with_label = auto()
@@ -561,9 +595,15 @@ class _GlobalArgs(Enum):
     # --no-tty=true makes chezmoi prompt over stdin/stdout instead of /dev/tty
     interactive = (*_global_defaults, _interactive_true, _force_false)
     dry_interactive = (*interactive, _dry_run_arg)
+    dry_init_interactive = (*interactive, _dry_run_arg)
 
 
 class _VerbArgs(StrEnum):
+    init_guess_repo_false = "--guess-repo-url=false"
+    init_apply_false = "--apply=false"
+    init_data_false = "--data=false"
+    init_exclude = "--exclude=encrypted,scripts,always,symlinks"
+    init_recurse = "--recurse-submodules"
     format_json = "--format=json"
     include_dirs = "--include=dirs"
     include_files = "--include=files"
@@ -571,16 +611,7 @@ class _VerbArgs(StrEnum):
     prompt = "--prompt=true"
     recursive_false = "--recursive=false"
     reverse = "--reverse"
-
-
-class _WriteVerb(StrEnum):
-    init = "init"
-    add = "add"
-    apply = "apply"
-    destroy = "destroy"
-    forget = "forget"
-    re_add = "re-add"
-    purge = "purge"
+    tree = "--tree"
 
 
 class ReadCmd(Enum):
@@ -673,8 +704,27 @@ class ReadCmd(Enum):
         return self.pretty_cmd.replace("--include=", "")
 
 
+class _WriteVerb(StrEnum):
+    init = "init"
+    add = "add"
+    apply = "apply"
+    destroy = "destroy"
+    forget = "forget"
+    re_add = "re-add"
+    purge = "purge"
+
+
 class WriteCmd(Enum):
     init = (*_GlobalArgs.non_interactive.value, _WriteVerb.init.value)
+    init_repo = (
+        *_GlobalArgs.dry_init_interactive.value,
+        _WriteVerb.init.value,
+        _VerbArgs.init_guess_repo_false.value,
+        _VerbArgs.init_apply_false.value,
+        _VerbArgs.init_data_false.value,
+        _VerbArgs.init_exclude.value,
+        _VerbArgs.init_recurse.value,
+    )
     purge = (*_GlobalArgs.interactive.value, _WriteVerb.purge.value)
 
     add = (

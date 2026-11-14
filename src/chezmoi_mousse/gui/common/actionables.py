@@ -17,10 +17,11 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FlatBtnGroup",
+    "InitSwitchGroup",
     "OperateBtnGroup",
     "PromptBtnGroup",
-    "SwitchGroup",
     "TreeBtnGroup",
+    "TreeSwitchGroup",
 ]
 
 
@@ -105,7 +106,29 @@ class TreeBtnGroup(Horizontal):
                 self.collapse_btn = btn
 
 
-class SwitchGroup(VerticalGroup):
+class InitSwitchGroup(VerticalGroup):
+    def __init__(self) -> None:
+        self.switch_enums: tuple[LabelStr, ...] = (
+            LabelStr.guess_repo,
+            LabelStr.update_dest_dir,
+            LabelStr.include_data,
+            LabelStr.exclude_symlinks,
+            LabelStr.exclude_encrypted,
+            LabelStr.exclude_scripts,
+            LabelStr.exclude_always,
+        )
+        super().__init__()
+
+    def compose(self) -> ComposeResult:
+        for sw in self.switch_enums:
+            yield HorizontalGroup(
+                Switch(id=sw.label_id, name=sw.name),
+                Label(sw.value),
+                classes=Tcss.switch_with_label,
+            )
+
+
+class TreeSwitchGroup(VerticalGroup):
     state_to_tree_map: ClassVar[dict[tuple[bool, ...], str]] = {
         # Managed trees including only paths with a status or meta status
         (False, False, False): store.op_ids.tree.managed_sp_q,

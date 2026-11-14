@@ -10,7 +10,7 @@ from textual.widgets import Button, Collapsible, RadioButton, Switch, Tab
 from textual.widgets.collapsible import CollapsibleTitle
 
 from chezmoi_mousse import store
-from chezmoi_mousse.gui.common.actionables import SwitchGroup
+from chezmoi_mousse.gui.common.actionables import TreeSwitchGroup
 from chezmoi_mousse.gui.common.operate_tree import OperateTree
 from chezmoi_mousse.gui.operate_tab import OperateTab
 from chezmoi_mousse.str_enums import BtnLabel
@@ -86,12 +86,12 @@ class NoChill:
 
     @staticmethod
     async def get_switches(pilot: Pilot[object]) -> list[Switch]:
-        switch_group = pilot.app.query_exactly_one(SwitchGroup)
+        switch_group = pilot.app.query_exactly_one(TreeSwitchGroup)
         return list(switch_group.query(Switch).results())
 
     @staticmethod
     async def reset_operate_switches(pilot: Pilot[object]) -> None:
-        switch_group = pilot.app.query_exactly_one(SwitchGroup)
+        switch_group = pilot.app.query_exactly_one(TreeSwitchGroup)
         switch_buttons = list(switch_group.query_children(Switch).results())
         for switch in reversed(switch_buttons):
             if switch.value is True:

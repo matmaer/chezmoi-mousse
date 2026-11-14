@@ -4,6 +4,131 @@
   min-width: 78;
 }
 
+.input_field {
+  background: $surface-lighten-1;
+  background-tint: $surface-lighten-1;
+  color: $foreground;
+  border: none;
+  border-top: inner $surface-lighten-1;
+  border-bottom: inner $surface-lighten-1;
+
+  height: 3;
+  padding: 0 1;
+  margin: 0;
+  width: 1fr;
+
+  &:focus {
+    color: $foreground;
+    border: none;
+    border-bottom: inner $surface-lighten-1;
+    border-top: inner $surface-lighten-1;
+  }
+
+  &>.input--cursor {
+    color: $success-lighten-3;
+  }
+
+  &>.input--selection {
+    color: $text-success;
+  }
+
+  &>.input--placeholder,
+  &>.input--suggestion {
+    color: $text-disabled;
+  }
+
+  &.-invalid {
+    border: inner $error 30%;
+  }
+
+  &.-invalid:focus {
+    border: inner $error 50%;
+  }
+
+  &.-valid {
+    border: inner $success 30%;
+  }
+
+  &.-valid:focus {
+    border: inner $success 50%;
+  }
+}
+
+.input_select {
+  background-tint: $panel;
+  background: $panel;
+  border: none;
+  border-top: inner $panel;
+  border-bottom: inner $panel;
+  color: $foreground;
+  height: 3;
+  width: 15;
+  margin-right: 1;
+
+  &:focus>SelectCurrent {
+    border: none;
+    color: $foreground;
+  }
+
+  &>SelectOverlay {
+    background-tint: $panel;
+    background: $panel;
+    border: none;
+    height: 7;
+    margin: 1 0 0 0;
+    padding-top: 1;
+    width: 15;
+
+    &:focus {
+      background: $surface;
+      background-tint: $surface;
+    }
+  }
+
+  &.-expanded {
+    &>SelectOverlay {
+      background-tint: $panel;
+      background: $panel;
+      border: none;
+      margin: 0;
+      padding-left: 1;
+      padding-top: 1;
+      height: 6;
+      display: block;
+    }
+  }
+
+  SelectCurrent {
+    background: $panel;
+    background-tint: $panel;
+    border: none;
+    height: auto;
+    padding: 0;
+    width: 1fr;
+
+    Static#label {
+      background: $panel;
+      background-tint: $panel;
+      border: none;
+      height: 2;
+      width: 1fr;
+      content-align: center middle;
+    }
+
+    .arrow {
+      color: $accent;
+    }
+  }
+}
+
+.switch_with_label {
+  background-tint: $surface;
+  background: $surface;
+  border-bottom: inner $surface;
+  border-top: inner $surface;
+  padding-left: 2;
+}
+
 .operate_pane {
   &>LeftSideVertical {
     max-width: 25%;
@@ -30,16 +155,6 @@
 
   &>RightSideVertical {
     width: 25;
-
-    &>SwitchGroup {
-      .switch_with_label {
-        background-tint: $surface;
-        background: $surface;
-        border-bottom: inner $surface;
-        border-top: inner $surface;
-        padding-left: 2;
-      }
-    }
   }
 }
 
@@ -106,6 +221,8 @@ SelectPaths>Collapsible {
       }
 
       &:hover>.toggle--button {
+        border-bottom: inner $panel;
+        border-top: inner $panel;
         background: $panel;
         background-tint: $panel;
       }
@@ -146,6 +263,18 @@ OperateModal {
     .op_modal_collapsible {
       margin-bottom: 1;
     }
+  }
+}
+
+InitTab {
+  &>Horizontal>Static {
+    border-top: inner $surface;
+    border-bottom: inner $surface;
+    background-tint: $surface;
+    background: $surface;
+    width: 2fr;
+    margin-right: 1;
+    height: 21;
   }
 }
 
