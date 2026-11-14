@@ -175,13 +175,17 @@ class ChezmoiPrompts(Enum):
     # each member its name corresponds to a chezmoi prompt item and the member its value
     # corresponds to the value we send to the chezmoi process
     all = "a"
+    all_overwrite = "all-overwrite"
     diff = "d"
     edit = "e"
     get = "g"
     no = "n"
     no_to_all = "N"
+    overwrite = "o"
     quit = "q"
     save = "s"
+    skip = "s"
+    Skip_conflicts = "S"
     yes = "y"
 
     @cached_property
