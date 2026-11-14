@@ -8,7 +8,7 @@ from rich.markup import escape
 from textual.containers import HorizontalGroup
 from textual.widgets import Collapsible, Label, Static
 
-from chezmoi_mousse.str_enums import Chars, ColorVar, LabelStr, LogStr, Tcss
+from chezmoi_mousse.str_enums import ColorVar, LabelStr, LogStr, Tcss
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import CommandResult
@@ -44,12 +44,7 @@ def cmd_result_collapsible(cmd_result: CommandResult) -> Collapsible:
     contents.append(Static(f"{curated_stdout}", markup=False, classes=Tcss.cmd_output))
     contents.append(Static(LabelStr.stderr_output, classes=Tcss.green_label))
     contents.append(Static(f"{curated_stderr}", markup=False, classes=Tcss.cmd_output))
-    return Collapsible(
-        *contents,
-        title=title,
-        collapsed_symbol=Chars.right_triangle,
-        expanded_symbol=Chars.down_triangle,
-    )
+    return Collapsible(*contents, title=title)
 
 
 def diff_lines(diff_str: str) -> list[Static]:

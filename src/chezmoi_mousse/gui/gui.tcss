@@ -6,7 +6,7 @@
 
 .operate_pane {
   &>LeftSideVertical {
-    max-width: 30%;
+    max-width: 25%;
     width: auto;
 
     &>TreeBtnGroup {
@@ -167,21 +167,15 @@ Button {
     background-tint: $surface-lighten-1;
     background: $surface-lighten-1;
     border: inner $surface-lighten-1;
-    /* border-bottom: inner $surface-lighten-1;
-    border-top: inner $surface-lighten-1; */
     color: $text-primary;
     text-style: none;
     width: 1fr;
 
     &:hover {
-      background-tint: $surface-lighten-2;
-      background: $surface-lighten-2;
-      border-bottom: inner $surface-lighten-2;
-      border-top: inner $surface-lighten-2;
-      text-style: bold;
-    }
-
-    &:focus {
+      background-tint: $surface-lighten-3;
+      background: $surface-lighten-3;
+      border: inner $surface-lighten-3;
+      color: $text-primary;
       text-style: bold;
     }
   }
@@ -266,20 +260,17 @@ Button {
     background: $surface-lighten-1;
     border-bottom: inner $surface-lighten-1;
     border-top: inner $surface-lighten-1;
-    color: $accent;
-    text-style: bold;
+    color: $text-accent;
+    text-style: none;
     width: 3;
     min-width: 3;
 
     &:hover {
-      background-tint: $surface-lighten-2;
-      background: $surface-lighten-2;
-      border-bottom: inner $surface-lighten-2;
-      border-top: inner $surface-lighten-2;
-      text-style: bold;
-    }
-
-    &:focus {
+      background-tint: $surface-lighten-3;
+      background: $surface-lighten-3;
+      border-bottom: inner $surface-lighten-3;
+      border-top: inner $surface-lighten-3;
+      color: $accent;
       text-style: bold;
     }
   }
