@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FlatBtnGroup",
-    "InitSwitchGroup",
     "OperateBtnGroup",
     "PromptBtnGroup",
     "TreeBtnGroup",
@@ -104,28 +103,6 @@ class TreeBtnGroup(Horizontal):
                 self.expand_btn = btn
             elif btn.label == BtnLabel.collapse:
                 self.collapse_btn = btn
-
-
-class InitSwitchGroup(VerticalGroup):
-    def __init__(self) -> None:
-        self.switch_enums: tuple[LabelStr, ...] = (
-            LabelStr.guess_repo,
-            LabelStr.update_dest_dir,
-            LabelStr.include_data,
-            LabelStr.exclude_symlinks,
-            LabelStr.exclude_encrypted,
-            LabelStr.exclude_scripts,
-            LabelStr.exclude_always,
-        )
-        super().__init__()
-
-    def compose(self) -> ComposeResult:
-        for sw in self.switch_enums:
-            yield HorizontalGroup(
-                Switch(id=sw.label_id, name=sw.name),
-                Label(sw.value),
-                classes=Tcss.switch_with_label,
-            )
 
 
 class TreeSwitchGroup(VerticalGroup):

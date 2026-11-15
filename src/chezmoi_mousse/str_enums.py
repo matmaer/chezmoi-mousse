@@ -22,6 +22,8 @@ __all__ = [
     "Tcss",
     "TreeName",
     "UnmanagedMax",
+    "UrlLibScheme",
+    "ValidatorName",
     "WriteCmd",
 ]
 
@@ -266,6 +268,8 @@ class LabelStr(StrEnum):
 
     # Init tab
     init_repo = "Initialize a Chezmoi Repository"
+    radio_https_mode = "https mode"
+    radio_ssh_mode = "chezmoi --ssh"
 
     # Operate Modal
     ready_to_run = "Ready to run"
@@ -304,13 +308,14 @@ class LabelStr(StrEnum):
     extended_view = "Extended View"
 
     # Init Switch labels
-    guess_repo = "Guess Repo URL"
-    update_dest_dir = "Update the Destination Directory"
-    include_data = "Include Existing Template Data"
-    exclude_encrypted = "Exclude Encrypted"
-    exclude_scripts = "Exclude Scripts"
-    exclude_always = "Exclude Scripts that Always Run"
-    exclude_symlinks = "Exclude Symbolic links"
+    enable_guess = "Enable Chezmoi Guess"
+    # guess_repo = "Guess Repo URL" # noqa: ERA001
+    # update_dest_dir = "Update the Destination Directory" # noqa: ERA001
+    # include_data = "Include Existing Template Data" # noqa: ERA001
+    # exclude_encrypted = "Exclude Encrypted" # noqa: ERA001
+    # exclude_scripts = "Exclude Scripts" # noqa: ERA001
+    # exclude_always = "Exclude Scripts that Always Run" # noqa: ERA001
+    # exclude_symlinks = "Exclude Symbolic links" # noqa: ERA001
 
     # other
     context = "Context"
@@ -464,6 +469,19 @@ class UnmanagedMax(Enum):
     hard_dir_children = 500
 
 
+class UrlLibScheme(StrEnum):
+    https_url = "https"
+    ssh_url = "ssh"
+
+
+class ValidatorName(StrEnum):
+    https_url = auto()
+    ssh_url = auto()
+    ssh_scp = auto()
+    guess_https = auto()
+    guess_ssh = auto()
+
+
 class StatusCode(StrEnum):
     """
     Status pairs used for coloring and parsing, the comments are potentially not 100%
@@ -499,7 +517,6 @@ class StatusCode(StrEnum):
 class Tcss(StrEnum):
     # Init tab
     input_field = auto()
-    input_select = auto()
 
     # Operation tab
     operate_pane = auto()
@@ -521,6 +538,7 @@ class Tcss(StrEnum):
     flat_btn = auto()
     flow_diagram = auto()
     info = auto()
+    init_btn = auto()
     last_clicked_flat_btn = auto()
     op_modal_collapsible = auto()
     operate_btn = auto()

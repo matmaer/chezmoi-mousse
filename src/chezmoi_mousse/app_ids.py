@@ -70,6 +70,9 @@ class _SwitchIds:
         self.extended_view: str = ids.switch_id(switch_label=LabelStr.extended_view)
         self.extended_view_q: str = f"#{self.extended_view}"
 
+        self.enable_guess: str = ids.switch_id(switch_label=LabelStr.enable_guess)
+        self.enable_guess_q: str = f"#{self.enable_guess}"
+
 
 class _TreeIds:
     def __init__(self, ids: AppIds) -> None:

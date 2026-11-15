@@ -54,73 +54,6 @@
   }
 }
 
-.input_select {
-  background-tint: $panel;
-  background: $panel;
-  border: none;
-  border-top: inner $panel;
-  border-bottom: inner $panel;
-  color: $foreground;
-  height: 3;
-  width: 15;
-  margin-right: 1;
-
-  &:focus>SelectCurrent {
-    border: none;
-    color: $foreground;
-  }
-
-  &>SelectOverlay {
-    background-tint: $panel;
-    background: $panel;
-    border: none;
-    height: 7;
-    margin: 1 0 0 0;
-    padding-top: 1;
-    width: 15;
-
-    &:focus {
-      background: $surface;
-      background-tint: $surface;
-    }
-  }
-
-  &.-expanded {
-    &>SelectOverlay {
-      background-tint: $panel;
-      background: $panel;
-      border: none;
-      margin: 0;
-      padding-left: 1;
-      padding-top: 1;
-      height: 6;
-      display: block;
-    }
-  }
-
-  SelectCurrent {
-    background: $panel;
-    background-tint: $panel;
-    border: none;
-    height: auto;
-    padding: 0;
-    width: 1fr;
-
-    Static#label {
-      background: $panel;
-      background-tint: $panel;
-      border: none;
-      height: 2;
-      width: 1fr;
-      content-align: center middle;
-    }
-
-    .arrow {
-      color: $accent;
-    }
-  }
-}
-
 .switch_with_label {
   background-tint: $surface;
   background: $surface;
@@ -267,14 +200,11 @@ OperateModal {
 }
 
 InitTab {
-  &>Horizontal>Static {
-    border-top: inner $surface;
-    border-bottom: inner $surface;
-    background-tint: $surface;
-    background: $surface;
-    width: 2fr;
-    margin-right: 1;
-    height: 21;
+
+  &>Horizontal>RightSideVertical {
+    margin-left: 1;
+    dock: right;
+    width: 30;
   }
 }
 
@@ -339,6 +269,26 @@ Button {
         text-style: bold;
         color: $text-accent;
       }
+    }
+  }
+
+  &.init_btn {
+    background: $primary-muted;
+    background-tint: $primary-muted;
+    border: none;
+    border-bottom: inner $primary-muted;
+    border-top: inner $primary-muted;
+    margin-right: 1;
+    color: $text-accent;
+    width: 17;
+    text-style: none;
+
+    &:hover {
+      text-style: bold;
+    }
+
+    &:focus {
+      text-style: none;
     }
   }
 
@@ -472,7 +422,7 @@ RadioSet {
   background-tint: $surface;
 
   &:blur {
-    &>RadioButton.-selected {
+    &RadioButton.-selected {
       &>.toggle--label {
         text-style: bold;
         color: $text-success;
@@ -483,7 +433,7 @@ RadioSet {
   }
 
   &:focus {
-    &>RadioButton.-selected {
+    &RadioButton.-selected {
       &>.toggle--label {
         background: $surface;
         background-tint: $surface;
