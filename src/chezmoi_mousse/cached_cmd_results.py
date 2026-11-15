@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse import store, tchezmoi
+from chezmoi_mousse import store
 from chezmoi_mousse.str_enums import BtnLabel
 
 if TYPE_CHECKING:
@@ -118,8 +118,9 @@ class CachedCommands:
             complete = {k: v for k, v in defaults.btn_dict.items() if v is not None}
             self._complete_dicts[node_data.path] = complete
             return complete
-        new_result = await tchezmoi.collect_chezmoi_paths_in_scope(
-            self._app, node_data.path, self._dry_defaults[node_data.path].btn_dict
+
+        new_result = await self._app.collect_chezmoi_paths_in_scope(
+            node_data.path, self._dry_defaults[node_data.path].btn_dict
         )
         self._complete_dicts[node_data.path] = new_result
         return new_result

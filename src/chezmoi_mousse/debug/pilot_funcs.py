@@ -90,15 +90,6 @@ class NoChill:
         return list(switch_group.query(Switch).results())
 
     @staticmethod
-    async def reset_operate_switches(pilot: Pilot[object]) -> None:
-        switch_group = pilot.app.query_exactly_one(TreeSwitchGroup)
-        switch_buttons = list(switch_group.query_children(Switch).results())
-        for switch in reversed(switch_buttons):
-            if switch.value is True:
-                await WithChill.hover_and_click(pilot, switch)
-        await pilot.wait_for_scheduled_animations()
-
-    @staticmethod
     async def tree_refresh_wait(pilot: Pilot[object], tree: OperateTree) -> None:
         tree.refresh()
         await tree.wait_for_refresh()

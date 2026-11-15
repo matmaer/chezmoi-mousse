@@ -138,10 +138,12 @@ class SplashScreen(Screen[None]):
         self.splash_log.write(msg)
 
     async def dismiss_after_fade_loop(self) -> None:
+        msg = (LogStr.dismiss_splash_screen, LogStr.completed)
+        await self.write_log_msg(prefix_suffix=msg)
+        self.app.logs_tab.log_lines = [f"{LogStr.dismiss_splash_screen}"]
         while (
             self.animated_fade.step_count < 20
             or self.animated_fade.step_count % 20 != 0
         ):
-            await asyncio.sleep(0.08)
-        await asyncio.sleep(0.1)
+            await asyncio.sleep(0.01)
         self.dismiss()

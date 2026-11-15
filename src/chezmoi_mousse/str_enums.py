@@ -232,6 +232,7 @@ class ColorVar(StrEnum):
     warning = "warning"
     text_warning = "text-warning"
     warning_lighten_3 = "warning-lighten-3"
+    warning_darken_3 = "warning-darken-3"
 
 
 class ContainerName(StrEnum):
@@ -323,18 +324,6 @@ class LabelStr(StrEnum):
     def label_id(self) -> str:
         return f"{self.name}_label_id"
 
-    @classmethod
-    def init_switch_labels(cls) -> list[LabelStr]:
-        return [
-            cls.guess_repo,
-            cls.update_dest_dir,
-            cls.include_data,
-            cls.exclude_symlinks,
-            cls.exclude_encrypted,
-            cls.exclude_scripts,
-            cls.exclude_always,
-        ]
-
 
 class LogStr(StrEnum):
     not_implemented = "Feature not yet implemented"
@@ -353,7 +342,7 @@ class LogStr(StrEnum):
     doctor_warnings_found = "See the Config tab for warnings"
     no_stderr = "No output on stderr"
     no_stdout = "No output on stdout"
-    splash_screen_last_message = "launch commands"
+    dismiss_splash_screen = "dismiss SplashScreen"
 
     @property
     def start(self) -> str:

@@ -10,7 +10,7 @@ from chezmoi_mousse.app_ids import AppIds
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import CmPathChanges
 from chezmoi_mousse.data_types import ParsedDumpConfig
-from chezmoi_mousse.str_enums import BtnLabel, ColorVar
+from chezmoi_mousse.str_enums import BtnLabel
 
 if TYPE_CHECKING:
     from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
@@ -59,9 +59,7 @@ async def store_new_tree_paths(
     _first_change_calculation = False
     cm_paths = new_tree_paths
 
-    app.logs_tab.mount_line(
-        "Updated cm_paths and cm_changes in store.py", ColorVar.secondary
-    )
+    app.logs_tab.log_lines = ["Updated cm_paths and cm_changes in store.py"]
 
 
 async def init_cached_commands(app: ChezmoiGui) -> None:

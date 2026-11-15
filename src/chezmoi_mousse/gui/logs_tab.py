@@ -26,22 +26,21 @@ class LogsTab(TabPane):
         app = getters.app(ChezmoiGui)
 
     cmd_result: reactive[CommandResult | None] = reactive(None, init=False)
+    log_lines: reactive[list[str] | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
         yield ScrollableContainer()
 
-    def on_mount(self) -> None:
+    async def on_mount(self) -> None:
         self.scroll = self.query_exactly_one(ScrollableContainer)
-        self.mount_line(LogStr.app_log_initialized, ColorVar.foreground_darken_3)
-
+        lines: list[tuple[str, ColorVar]] = []
+        lines.append((LogStr.app_log_initialized, ColorVar.foreground_darken_1))
         if "debug" in self.app.features:
             msg = f"Running textual --dev: {LogStr.debug_tab_enabled}"
-            self.mount_line(f"{msg}", ColorVar.text_warning)
+            lines.append((msg, ColorVar.warning_darken_3))
+        mount = [widget_factory.log_static(msg, color) for msg, color in lines]
+        self.scroll.mount_all(mount)
 
-    def mount_line(self, msg: str, color: ColorVar) -> None:
-        self.scroll.mount(widget_factory.log_static(msg, color))
-
-    # NOTE: description to avoid the whole dataclass repr ending up in the description
     @work(description="Log stdout and stderr in a collapsible")
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
         self.scroll.mount(widget_factory.cmd_result_collapsible(cmd_result=cmd_result))
@@ -52,3 +51,9 @@ class LogsTab(TabPane):
         if cmd_result is None:
             return
         self._log_cmd_result(cmd_result)
+
+    def watch_log_lines(self, log_lines: list[str] | None) -> None:
+        if log_lines is None:
+            return
+        for msg in log_lines:
+            self.scroll.mount(widget_factory.log_static(msg, ColorVar.secondary))

@@ -22,7 +22,7 @@ from chezmoi_mousse.gui.config_tab import ConfigTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import OperateTab, RightSideVertical
 from chezmoi_mousse.gui.splash_screen import SplashScreen
-from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts, ColorVar
+from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -181,7 +181,8 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
     if button is None or button.disabled:
         msg = f"No random operation button found for {op_tab}"
         pilot.app.notify(msg)
-        pilot.app.query_exactly_one(LogsTab).mount_line(msg, ColorVar.text_error)
+        logs_tab = pilot.app.query_exactly_one(LogsTab)
+        logs_tab.log_lines = [msg]
         return
     await WithChill.hover_and_click(pilot, button)
     modal = pilot.app.screen

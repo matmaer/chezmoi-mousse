@@ -7,15 +7,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse import path_funcs
-from chezmoi_mousse.str_enums import (
-    LabelStr,
-    LogStr,
-    ReadCmd,
-    StatusCode,
-    TreeName,
-    WriteCmd,
-)
+from chezmoi_mousse.str_enums import LabelStr, LogStr, ReadCmd, TreeName, WriteCmd
 
 if TYPE_CHECKING:
     from typing import Any
@@ -66,6 +58,8 @@ class CommandResult:
             else:
                 pretty_arg = ""
         elif self._verb_arg != "" and isinstance(self._verb_arg, str):
+            from chezmoi_mousse import path_funcs
+
             pretty_arg = path_funcs.get_rel_path_str(self._verb_arg)
         else:
             pretty_arg = ""

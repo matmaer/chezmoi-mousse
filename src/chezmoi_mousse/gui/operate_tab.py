@@ -6,7 +6,7 @@ from textual import on, work
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, RadioButton, RadioSet, Static, TabPane, Tree
 
-from chezmoi_mousse import path_funcs, store, tchezmoi
+from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common.actionables import (
     OperateBtnGroup,
     TreeBtnGroup,
@@ -197,8 +197,8 @@ class OperateTab(TabPane):
             elif node_data.path not in self.paths_without_git_log and (
                 node_data.managed or node_data.dir_data.dest_dir
             ):
-                cr = await tchezmoi.run_chezmoi_cmd(
-                    self.app, ReadCmd.git_log, verb_arg=node_data.source_path_str
+                cr = await self.app.run_chezmoi_cmd(
+                    ReadCmd.git_log, verb_arg=node_data.source_path_str
                 )
                 if cr.returncode != 0:
                     self.paths_without_git_log.add(node_data.path)
@@ -241,8 +241,7 @@ class OperateTab(TabPane):
 
     @work(description="refresh trees")
     async def refresh_trees(self) -> bool:
-        new_tree_paths = await tchezmoi.run_managed_commands(self.app)
-        await store.store_new_tree_paths(self.app, new_tree_paths)
+        await self.app.run_managed_commands()
         if not store.cm_changes.changes_available:
             return False
         for tree in self.left_side_vertical.query_children(OperateTree).results():

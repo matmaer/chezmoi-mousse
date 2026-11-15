@@ -8,7 +8,7 @@ from textual.containers import ScrollableContainer, Vertical, VerticalGroup
 from textual.screen import ModalScreen
 from textual.widgets import Button, Checkbox, Collapsible, Static
 
-from chezmoi_mousse import path_funcs, store, tchezmoi
+from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.gui.common.actionables import PromptBtnGroup
 from chezmoi_mousse.gui.common.messages import CommandResultMsg
@@ -147,6 +147,7 @@ class OperateModal(ModalScreen[None]):
     ) -> None:
         self.op_btn_label: BtnLabel = op_btn_label
         self.op_path = node_data.path
+
         self.path_str: str = (
             "" if self.op_path == store.cfg.dest_dir else str(self.op_path)
         )
@@ -198,6 +199,7 @@ class OperateModal(ModalScreen[None]):
         for button in self.prompt_buttons:
             if button.label in (BtnLabel.cancel, self.op_btn_label.run_label):
                 button.display = True
+        self.op_tab = self.app.operate_tab
         self.loading_timer = self.set_interval(
             interval=BUSY_POLL_INTERVAL, callback=self._check_busy
         )
@@ -328,13 +330,16 @@ class OperateModal(ModalScreen[None]):
             if selected := select_paths.selected_paths:
                 all_paths = [self.op_path, *selected]
                 verb_arg = [str(path) for path in all_paths]
-
         self.process_busy = True
         try:
-            result: CommandResult = await tchezmoi.run_chezmoi_interactive(
+            worker = self.app.run_chezmoi_interactive(
                 self.op_btn_label.write_cmd, verb_arg, handle_prompt, handle_output
             )
-            self._handle_cmd_result(result)
+            await self.app.workers.wait_for_complete([worker])
+            if worker.error is not None:
+                raise worker.error
+            assert worker.result is not None
+            self._handle_cmd_result(worker.result)
             for button in self.prompt_buttons:
                 button.display = button.label == BtnLabel.close
                 button.disabled = False
