@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import time
 from pathlib import Path
@@ -12,7 +13,7 @@ from textual import on, work
 from textual.app import App
 from textual.binding import Binding
 from textual.scrollbar import ScrollBar, ScrollBarRender
-from textual.widgets import Footer, RadioButton, TabbedContent, Tabs
+from textual.widgets import Button, Footer, RadioButton, TabbedContent, Tabs
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.asyncio_process_exec import (
@@ -22,9 +23,9 @@ from chezmoi_mousse.asyncio_process_exec import (
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import FlatBtnGroup, OperateBtnGroup
-from chezmoi_mousse.gui.common.operate_modal import OperateModal
 from chezmoi_mousse.gui.config_tab import ConfigTab
 from chezmoi_mousse.gui.init_tab import InitTab
+from chezmoi_mousse.gui.interactive_tab import InteractiveTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import (
     LeftSideVertical,
@@ -335,6 +336,7 @@ class ChezmoiGui(App[str]):
         self.operate_tab = self.query_exactly_one(OperateTab)
         tabbed_content.active = BtnLabel.operate.pane_id
         self.operate_tab.show_dest_dir()
+        await tabbed_content.add_pane(InteractiveTab(), after=BtnLabel.operate.pane_id)
         elapsed = time.perf_counter() - start_time
         self.logs_tab.log_lines = [f"Startup completed in {elapsed:.3f}s"]
         await self.splash_screen.dismiss_after_fade_loop()
@@ -385,73 +387,88 @@ class ChezmoiGui(App[str]):
         )
 
     async def collect_chezmoi_paths_in_scope(
-        self, path: Path, dry_dict: DryDefaultsDict
+        self, path_arg: Path, dry_dict: DryDefaultsDict
     ) -> dict[BtnLabel, str]:
-        needs_update: list[BtnLabel] = [
-            btn for btn, val in dry_dict.items() if val is None
-        ]
+
+        needs_update: list[BtnLabel] = [btn for btn, _ in dry_dict.items() if _ is None]
 
         async def ignore_output(_output: str) -> None:
             pass
 
-        async def collect_command(btn: BtnLabel) -> str:
+        async def collect_command(cmd_enum: WriteCmd) -> str:
             paths: list[str] = []
-            conflict_suffix = " has changed since chezmoi last wrote it"
 
             async def answer_no(
                 question: str, options: list[str], _output_before_prompt: str
             ) -> str:
-                if question.endswith(conflict_suffix):
-                    path_text = question.removesuffix(conflict_suffix)
-                else:
-                    _, separator, path_text = question.partition(" ")
-                    if not separator or not path_text:
-                        raise ValueError(f"Unexpected chezmoi question: {question!r}")
-                    if btn.dry_cmd is WriteCmd.dry_destroy:
-                        path_text = path_text.partition(
-                            f" and {store.cfg.source_dir_str}"
-                        )[0]
+                _, separator, path_text = question.partition(" ")
+                if not separator or not path_text:
+                    raise ValueError(f"Unexpected chezmoi question: {question!r}")
+                if cmd_enum is WriteCmd.dry_destroy:
+                    path_text = path_text.partition(f" and {store.cfg.source_dir_str}")[
+                        0
+                    ]
                 paths.append(path_text.strip())
 
-                if ChezmoiPrompts.no.prompt_item in options:
-                    return ChezmoiPrompts.no.reply
-                if ChezmoiPrompts.skip.prompt_item in options:
-                    return ChezmoiPrompts.skip.reply
-                return ChezmoiPrompts.quit.reply
+                if ChezmoiPrompts.no.prompt_item not in options:
+                    return ChezmoiPrompts.quit.reply
+                return ChezmoiPrompts.no.reply
 
-            worker = self.run_chezmoi_interactive(
-                btn.dry_cmd, path, answer_no, ignore_output
+            chezmoi_args: tuple[str, ...] | None = None
+            verb_arg = str(path_arg)
+            if path_arg == store.cfg.dest_dir:
+                chezmoi_args = (*cmd_enum.value,)
+                verb_arg = ""
+            else:
+                chezmoi_args = (*cmd_enum.value, str(path_arg))
+            cr: CommandResult = await create_interactive_process(
+                chezmoi_args,
+                answer_no,
+                ignore_output,
+                cmd_enum=cmd_enum,
+                verb_arg=verb_arg,
             )
-            await self.workers.wait_for_complete([worker])
-            if worker.error is not None:
-                raise worker.error
-            assert worker.result is not None
-            self.logs_tab.cmd_result = worker.result
-            if worker.result.out_list:
+            self.logs_tab.cmd_result = cr
+            if cr.out_list:
                 return "\n".join(f"{Chars.bullet} {item}" for item in paths)
             return ""
 
-        scope_workers: dict[BtnLabel, Worker[str]] = {
-            btn: self.run_worker(
-                collect_command(btn), name=f"scope_{btn.name}", exit_on_error=False
-            )
-            for btn in needs_update
-        }
-        await self.workers.wait_for_complete(list(scope_workers.values()))
-        for btn, worker in scope_workers.items():
-            if worker.error is not None:
-                raise worker.error
-            dry_dict[btn] = worker.result
+        tasks: dict[BtnLabel, asyncio.Task[str]] = {}
+        async with asyncio.TaskGroup() as task_group:
+            for btn in needs_update:
+                tasks[btn] = task_group.create_task(collect_command(btn.dry_cmd))
+        dry_dict.update({btn: output.result() for btn, output in tasks.items()})
         return {k: v for k, v in dry_dict.items() if v is not None}
 
-    # ##################
-    # # Action Methods #
-    # ##################
+    ############################
+    # Message Handling Methods #
+    ############################
+
+    @on(Button.Pressed)
+    async def handle_operate_button(self, event: Button.Pressed) -> None:
+        if event.button.label not in BtnLabel.op_chezmoi():
+            return
+        event.stop()
+        self.notify(f"handle btn {event.button.label} in {self}")
+        btn_label = BtnLabel(str(event.button.label))
+        dry_run_data = await store.cached.get_dry_results(self.current_node)
+        # update interactive tab first
+        interactive_tab = self.query_exactly_one(InteractiveTab)
+        interactive_tab.prepare_tab(
+            op_btn_label=btn_label,
+            node_data=self.current_node,
+            paths_in_scope=dry_run_data[btn_label],
+        )
+        self.query_exactly_one(TabbedContent).active = BtnLabel.interactive.pane_id
+
+    ##################
+    # Action Methods #
+    ##################
 
     def _update_binding_description(
         self, binding_action: BindingAction, new_description: str
     ) -> None:
-        if isinstance(self.screen, (SplashScreen, OperateModal)):
+        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
             return
         for key, binding in self._bindings:
             if binding.action == binding_action:
@@ -468,7 +485,7 @@ class ChezmoiGui(App[str]):
         self.refresh_bindings()
 
     def action_toggle_maximized(self) -> None:
-        if isinstance(self.screen, (SplashScreen, OperateModal)):
+        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
             return
         active_pane = self.query_exactly_one(TabbedContent).active_pane
         if active_pane is None:
@@ -515,7 +532,7 @@ class ChezmoiGui(App[str]):
         )
 
     def action_toggle_context(self) -> None:
-        if isinstance(self.screen, (SplashScreen, OperateModal)):
+        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
             return
         active_tab = self.query_exactly_one(TabbedContent).active
         if active_tab != BtnLabel.operate.pane_id:
@@ -532,7 +549,7 @@ class ChezmoiGui(App[str]):
         )
 
     def action_toggle_tree(self) -> None:
-        if isinstance(self.screen, (SplashScreen, OperateModal)):
+        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
             return
         active_tab = self.query_exactly_one(TabbedContent).active
         if active_tab != BtnLabel.operate.pane_id:
@@ -551,13 +568,13 @@ class ChezmoiGui(App[str]):
 
     @on(TabbedContent.TabActivated)
     def handle_tab_activated(self) -> None:
-        if isinstance(self.screen, (SplashScreen, OperateModal)):
+        if isinstance(self.screen, SplashScreen):
             return
         self.refresh_bindings()
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool:
         _ = parameters
-        if isinstance(self.screen, (SplashScreen, OperateModal)):
+        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
             return False
         if action in (BindingAction.toggle_tree, BindingAction.toggle_context):
             return (

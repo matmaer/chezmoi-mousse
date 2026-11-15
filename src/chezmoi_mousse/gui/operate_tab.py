@@ -13,7 +13,6 @@ from chezmoi_mousse.gui.common.actionables import (
     TreeSwitchGroup,
 )
 from chezmoi_mousse.gui.common.messages import ShowTreeQidMsg
-from chezmoi_mousse.gui.common.operate_modal import OperateModal
 from chezmoi_mousse.gui.common.operate_tree import OperateTree
 from chezmoi_mousse.gui.common.operate_views import (
     ContentView,
@@ -300,21 +299,6 @@ class OperateTab(TabPane):
         if event.button.label == BtnLabel.collapse:
             event.stop()
             self.current_displayed_tree.collapse_bottom_level()
-
-    @on(Button.Pressed)
-    async def handle_operate_button(self, event: Button.Pressed) -> None:
-        if event.button.label not in BtnLabel.op_chezmoi():
-            return
-        event.stop()
-        btn_label = BtnLabel(str(event.button.label))
-        dry_run_data = await store.cached.get_dry_results(self.app.current_node)
-        paths = dry_run_data[btn_label]
-        modal = OperateModal(
-            op_btn_label=btn_label,
-            node_data=self.app.current_node,
-            paths_in_scope=paths,
-        )
-        self.app.push_screen(modal)
 
     @on(ShowTreeQidMsg)
     def handle_show_tree(self, msg: ShowTreeQidMsg) -> None:

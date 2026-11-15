@@ -17,8 +17,8 @@ from chezmoi_mousse.gui.common.actionables import (
     TreeBtnGroup,
     TreeSwitchGroup,
 )
-from chezmoi_mousse.gui.common.operate_modal import OperateModal
 from chezmoi_mousse.gui.config_tab import ConfigTab
+from chezmoi_mousse.gui.interactive_tab import InteractiveTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import OperateTab, RightSideVertical
 from chezmoi_mousse.gui.splash_screen import SplashScreen
@@ -186,7 +186,7 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
         return
     await WithChill.hover_and_click(pilot, button)
     modal = pilot.app.screen
-    if not isinstance(modal, OperateModal):
+    if not isinstance(modal, InteractiveTab):
         raise RuntimeError("Operation button did not open the operate modal")
 
     while pilot.app.screen is modal:

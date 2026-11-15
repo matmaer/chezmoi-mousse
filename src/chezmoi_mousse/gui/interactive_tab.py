@@ -4,9 +4,8 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import ScrollableContainer, Vertical, VerticalGroup
-from textual.screen import ModalScreen
-from textual.widgets import Button, Checkbox, Collapsible, Static
+from textual.containers import ScrollableContainer, VerticalGroup
+from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common import widget_factory
@@ -27,7 +26,7 @@ if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import WriteCmd
 
 
-__all__ = ["OperateModal"]
+__all__ = ["InteractiveTab"]
 
 PROMPT_TIMEOUT = 120  # timeout to revert to quit if a modal is forgotten
 BUSY_POLL_INTERVAL = 0.05  # quick interval to check for toggling the loading reactive
@@ -138,13 +137,72 @@ class ShowCmDiff(VerticalGroup):
         )
 
 
-class OperateModal(ModalScreen[None]):
+class PlaceHolder(VerticalGroup):
+    def compose(self) -> ComposeResult:
+        yield Static(LabelStr.select_operation, classes=Tcss.main_label)
+
+
+class InteractiveTab(TabPane):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
 
-    def __init__(
+    def __init__(self) -> None:
+        self.op_btn_label: BtnLabel = BtnLabel.chezmoi_apply
+        self.op_path: Path = store.cfg.dest_dir
+        self.path_scope: str = ""
+        self.path_str: str = ""
+        self.path_arg: Path | None = None
+
+        self.process_busy: bool = False
+
+        super().__init__(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive)
+
+    def compose(self) -> ComposeResult:
+        yield Static(LabelStr.ready_to_run, classes=Tcss.blue_label)
+        with ScrollableContainer():
+            yield CmGitConfig()
+            yield PathsInScope(
+                self.op_btn_label.dry_cmd, self.path_str, self.path_scope
+            )
+        yield Static(
+            f"{self.op_btn_label.run_label} {self.path_str}".rstrip(),
+            markup=False,
+            classes=Tcss.main_label,
+        )
+        yield PromptBtnGroup(
+            labels=(
+                ChezmoiPrompts.diff.prompt_item,
+                ChezmoiPrompts.yes.prompt_item,
+                ChezmoiPrompts.no.prompt_item,
+                ChezmoiPrompts.no_to_all.prompt_item,
+                ChezmoiPrompts.edit.prompt_item,
+                ChezmoiPrompts.all.prompt_item,
+                ChezmoiPrompts.quit.prompt_item,
+                self.op_btn_label.run_label,
+                BtnLabel.cancel,
+                BtnLabel.close,
+            )
+        )
+
+    def on_mount(self) -> None:
+        self.prompt_future: asyncio.Future[str] | None = None
+        self.interaction = self.query_exactly_one(ScrollableContainer)
+        self.paths_in_scope = self.query_exactly_one(PathsInScope)
+        self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
+        self.prompt_buttons = self.prompt_btn_group.query(Button)
+        self.cmd_label = self.query_one(Tcss.blue_label.q, Static)
+        self.info_label = self.query_one(Tcss.main_label.q, Static)
+        for button in self.prompt_buttons:
+            if button.label in (BtnLabel.cancel, self.op_btn_label.run_label):
+                button.display = True
+        self.loading_timer = self.set_interval(
+            interval=BUSY_POLL_INTERVAL, callback=self._check_busy
+        )
+
+    def prepare_tab(
         self, *, op_btn_label: BtnLabel, node_data: NodeData, paths_in_scope: str
     ) -> None:
+
         self.op_btn_label: BtnLabel = op_btn_label
         self.op_path = node_data.path
 
@@ -156,53 +214,8 @@ class OperateModal(ModalScreen[None]):
         )
         self.process_busy: bool = False
         self.path_scope = paths_in_scope
-        super().__init__()
-
-    def compose(self) -> ComposeResult:
-        with Vertical():
-            yield Static(LabelStr.ready_to_run, classes=Tcss.blue_label)
-            with ScrollableContainer():
-                yield CmGitConfig()
-                yield PathsInScope(
-                    self.op_btn_label.dry_cmd, self.path_str, self.path_scope
-                )
-            yield Static(
-                f"{self.op_btn_label.run_label} {self.path_str}".rstrip(),
-                markup=False,
-                classes=Tcss.main_label,
-            )
-            yield PromptBtnGroup(
-                labels=(
-                    ChezmoiPrompts.diff.prompt_item,
-                    ChezmoiPrompts.yes.prompt_item,
-                    ChezmoiPrompts.no.prompt_item,
-                    ChezmoiPrompts.no_to_all.prompt_item,
-                    ChezmoiPrompts.edit.prompt_item,
-                    ChezmoiPrompts.all.prompt_item,
-                    ChezmoiPrompts.quit.prompt_item,
-                    self.op_btn_label.run_label,
-                    BtnLabel.cancel,
-                    BtnLabel.close,
-                )
-            )
-
-    def on_mount(self) -> None:
-        self.prompt_future: asyncio.Future[str] | None = None
-        self.interaction = self.query_exactly_one(ScrollableContainer)
         if self.op_btn_label == BtnLabel.chezmoi_add and self.op_path.is_dir():
             self.interaction.mount(SelectPaths(self.op_path))
-        self.paths_in_scope = self.query_exactly_one(PathsInScope)
-        self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
-        self.prompt_buttons = self.prompt_btn_group.query(Button)
-        self.cmd_label = self.query_one(Tcss.blue_label.q, Static)
-        self.info_label = self.query_one(Tcss.main_label.q, Static)
-        for button in self.prompt_buttons:
-            if button.label in (BtnLabel.cancel, self.op_btn_label.run_label):
-                button.display = True
-        self.op_tab = self.app.operate_tab
-        self.loading_timer = self.set_interval(
-            interval=BUSY_POLL_INTERVAL, callback=self._check_busy
-        )
 
     async def _check_busy(self) -> None:
         if not self.process_busy and self.prompt_btn_group.loading:
@@ -351,9 +364,7 @@ class OperateModal(ModalScreen[None]):
         event.stop()
         button_label = str(event.button.label)
 
-        if button_label in (BtnLabel.cancel, BtnLabel.close):
-            self.dismiss()
-        elif button_label == self.op_btn_label.run_label:
+        if button_label == self.op_btn_label.run_label:
             for button in self.prompt_buttons:
                 button.display = False
             self._run_interactive()

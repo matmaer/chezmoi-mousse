@@ -12,13 +12,14 @@ from chezmoi_mousse.str_enums import LabelStr, LogStr, ReadCmd, TreeName, WriteC
 if TYPE_CHECKING:
     from typing import Any
 
-    from chezmoi_mousse.str_enums import StatusCode
+    from chezmoi_mousse.str_enums import BtnLabel, StatusCode
 
 
 __all__ = [
     "CommandResult",
     "DirData",
     "InitData",
+    "InteractiveData",
     "IterDirResult",
     "NodeData",
     "ParsedDumpConfig",
@@ -126,6 +127,13 @@ class InitData:
     pilot_mode: bool
     home_dir: Path
     chezmoi: str
+
+
+@dataclass(slots=True)
+class InteractiveData:
+    op_btn_label: BtnLabel
+    path_scope: str
+    path_arg: str | None
 
 
 @dataclass(slots=True, frozen=True)

@@ -184,7 +184,7 @@ OperateBtnGroup {
   dock: bottom;
 }
 
-OperateModal {
+InteractiveTab {
   align: center middle;
 
   &>Vertical {

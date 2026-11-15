@@ -59,10 +59,14 @@ class BindingDescription(StrEnum):
 class BtnLabel(StrEnum):
     # Main tabs
     operate = "Operate"
+    interactive = "Interactive"
     config = "Config"
     logs = "Logs"
     debug = "Debug"
     init = "Init"
+
+    # Interactive Tab
+    placeholder = "PlaceHolder"
 
     # Config tab flat button labels
     cat_config = "Cat Config"
@@ -98,6 +102,7 @@ class BtnLabel(StrEnum):
     chezmoi_re_add = "chezmoi re-add"
     chezmoi_forget = "chezmoi forget"
     chezmoi_destroy = "chezmoi destroy"
+    cm_init = "chezmoi init"
 
     # Operate modal
     cancel = "Cancel"
@@ -253,6 +258,9 @@ class ContainerName(StrEnum):
 
 
 class LabelStr(StrEnum):
+    # Interactivve tab
+    select_operation = "Select an Operation"
+
     # Config tab
     cat_config_output = "Cat Config Output"
     diagram = "Chezmoi Diagram"
