@@ -15,12 +15,10 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import CommandResult
-from chezmoi_mousse.str_enums import ChezmoiPrompts, WriteCmd
+from chezmoi_mousse.str_enums import ChezmoiPrompts, LogStr, ReadCmd, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
-
-    from chezmoi_mousse.str_enums import ReadCmd
 
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
@@ -30,6 +28,36 @@ _INACTIVE_TIMEOUT = 15
 _SIGTERM_TIMEOUT = 2.0
 
 __all__ = ["create_interactive_process", "get_process_cmd_result"]
+
+
+type ProcessArgs = tuple[tuple[str, ...], str]  # exec_args, pretty_cmd
+
+
+def construct_chezmoi_args(
+    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
+) -> tuple[tuple[str, ...], str]:
+    exec_arg_list: list[str] = [store.init_data.chezmoi, *cmd_enum.value]
+    pretty_cmd: str = cmd_enum.pretty_cmd
+    # we don't have anything to do here
+    if verb_arg is None or verb_arg == "":
+        pass
+    elif isinstance(verb_arg, list):
+        assert cmd_enum is ReadCmd.source_path
+        # these are always managed paths, provided by chezmoi managed output
+        exec_arg_list.extend(*verb_arg)
+        first_path = Path(verb_arg[0])
+        is_dir = first_path in store.cm_paths.dir_node_data
+        pretty_cmd += " " + (
+            LogStr.on_managed_dirs if is_dir else LogStr.on_managed_files
+        )
+    elif (
+        isinstance(verb_arg, Path)
+        and verb_arg != store.cm_paths.dest_dir_node_data.path
+    ):
+        exec_arg_list.append(str(verb_arg))
+    elif verb_arg != str(store.cm_paths.dest_dir_node_data.path):
+        exec_arg_list.append(verb_arg)
+    return (tuple(exec_arg_list), pretty_cmd)
 
 
 async def get_process_cmd_result(
