@@ -7,19 +7,14 @@ from typing import TYPE_CHECKING
 from textual.content import Content
 from textual.highlight import HighlightTheme, highlight
 
-from chezmoi_mousse import store
-from chezmoi_mousse.asyncio_process_exec import (
-    create_interactive_process,
-    get_process_cmd_result,
-)
+from chezmoi_mousse.asyncio_process_exec import get_process_cmd_result
 from chezmoi_mousse.gui.common.messages import CommandResultMsg
-from chezmoi_mousse.str_enums import LogStr, ReadCmd, WriteCmd
+from chezmoi_mousse.str_enums import LogStr, ReadCmd
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
     from chezmoi_mousse.data_types import CommandResult
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
+    from chezmoi_mousse.str_enums import WriteCmd
 
 _PATH_PATTERN = re.compile(r"^diff --git a/.* b/(.*)$")
 
@@ -104,25 +99,3 @@ async def get_highlighted_chezmoi_cat_output(
     if not f_contents.strip():
         return Content("File is empty or contains only whitespace")
     return _highlight_str(f_contents, file_path)
-
-
-async def run_chezmoi_interactive(
-    cmd_enum: WriteCmd,
-    verb_arg: Path | list[str] | None,
-    prompt_handler: Callable[[str, list[str], str], Awaitable[str]],
-    output_handler: Callable[[str], Awaitable[None]],
-) -> CommandResult:
-    chezmoi_args: tuple[str, ...] | None = None
-    if cmd_enum in (WriteCmd.add, WriteCmd.destroy, WriteCmd.forget) and (
-        verb_arg is None or verb_arg == store.cfg.dest_dir
-    ):
-        raise ValueError(f"{cmd_enum.pretty_cmd} cannot run on the dest dir.")
-    if isinstance(verb_arg, list):
-        chezmoi_args = (*cmd_enum.value, *verb_arg)
-    elif verb_arg is None or verb_arg == store.cfg.dest_dir:
-        chezmoi_args = (*cmd_enum.value,)
-    else:
-        chezmoi_args = (*cmd_enum.value, str(verb_arg))
-    return await create_interactive_process(
-        chezmoi_args, prompt_handler, output_handler, cmd_enum=cmd_enum, verb_arg=""
-    )
