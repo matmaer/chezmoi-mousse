@@ -194,6 +194,7 @@ class ChezmoiPrompts(Enum):
     skip = "s"
     Skip_conflicts = "S"
     yes = "y"
+    has_conflict_str = " has changed since chezmoi last wrote it"
 
     @cached_property
     def prompt_item(self) -> str:
@@ -208,7 +209,8 @@ class ChezmoiPrompts(Enum):
         return tuple(
             reply.value
             for reply in cls
-            if reply in (cls.diff, cls.no, cls.no_to_all, cls.quit)
+            if reply
+            in (cls.skip, cls.Skip_conflicts, cls.diff, cls.no, cls.no_to_all, cls.quit)
         )
 
 
