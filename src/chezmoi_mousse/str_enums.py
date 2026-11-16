@@ -616,7 +616,7 @@ class _GlobalArgs(Enum):
     # --no-tty=true makes chezmoi prompt over stdin/stdout instead of /dev/tty
     interactive = (*_global_defaults, _interactive_true, _force_false)
     dry_interactive = (*interactive, _dry_run_arg)
-    dry_init_interactive = (*interactive, _dry_run_arg)
+    dry_init_interactive = (*non_interactive, _dry_run_arg)
 
 
 class _VerbArgs(StrEnum):
