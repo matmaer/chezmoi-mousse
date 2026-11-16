@@ -25,6 +25,20 @@ __all__ = [
 ]
 
 
+@dataclass(slots=True, kw_only=True)
+class AppState:
+    # unknown before running chezmoi or git commands, so defaults to None
+    init_completed: bool = False
+    cm_initialized: bool | None = None
+    dest_dir_parsed: bool | None = None
+    cm_repo_exists: bool | None = None
+    any_managed_paths: bool | None = None
+    any_status_paths: bool | None = None
+    un_managed_paths_in_dest_dir: bool | None = None
+    commit_history: bool | None = None
+    dest_dir_empty: bool | None = None
+
+
 @dataclass(slots=True, frozen=True, kw_only=True)
 class CommandResult:
     cmd_enum: WriteCmd | ReadCmd
