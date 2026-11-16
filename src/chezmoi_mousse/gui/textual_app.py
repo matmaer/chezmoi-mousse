@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import dataclasses
 import time
 from pathlib import Path
@@ -387,57 +386,63 @@ class ChezmoiGui(App[str]):
         )
 
     async def collect_chezmoi_paths_in_scope(
-        self, path_arg: Path, dry_dict: DryDefaultsDict
+        self, path: Path, dry_dict: DryDefaultsDict
     ) -> dict[BtnLabel, str]:
-
-        needs_update: list[BtnLabel] = [btn for btn, _ in dry_dict.items() if _ is None]
+        needs_update: list[BtnLabel] = [
+            btn for btn, val in dry_dict.items() if val is None
+        ]
 
         async def ignore_output(_output: str) -> None:
             pass
 
-        async def collect_command(cmd_enum: WriteCmd) -> str:
+        async def collect_command(btn: BtnLabel) -> str:
             paths: list[str] = []
+            conflict_suffix = " has changed since chezmoi last wrote it"
 
             async def answer_no(
                 question: str, options: list[str], _output_before_prompt: str
             ) -> str:
-                _, separator, path_text = question.partition(" ")
-                if not separator or not path_text:
-                    raise ValueError(f"Unexpected chezmoi question: {question!r}")
-                if cmd_enum is WriteCmd.dry_destroy:
-                    path_text = path_text.partition(f" and {store.cfg.source_dir_str}")[
-                        0
-                    ]
+                if question.endswith(conflict_suffix):
+                    path_text = question.removesuffix(conflict_suffix)
+                else:
+                    _, separator, path_text = question.partition(" ")
+                    if not separator or not path_text:
+                        raise ValueError(f"Unexpected chezmoi question: {question!r}")
+                    if btn.dry_cmd is WriteCmd.dry_destroy:
+                        path_text = path_text.partition(
+                            f" and {store.cfg.source_dir_str}"
+                        )[0]
                 paths.append(path_text.strip())
 
-                if ChezmoiPrompts.no.prompt_item not in options:
-                    return ChezmoiPrompts.quit.reply
-                return ChezmoiPrompts.no.reply
+                if ChezmoiPrompts.no.prompt_item in options:
+                    return ChezmoiPrompts.no.reply
+                if ChezmoiPrompts.skip.prompt_item in options:
+                    return ChezmoiPrompts.skip.reply
+                return ChezmoiPrompts.quit.reply
 
-            chezmoi_args: tuple[str, ...] | None = None
-            verb_arg = str(path_arg)
-            if path_arg == store.cfg.dest_dir:
-                chezmoi_args = (*cmd_enum.value,)
-                verb_arg = ""
-            else:
-                chezmoi_args = (*cmd_enum.value, str(path_arg))
-            cr: CommandResult = await create_interactive_process(
-                chezmoi_args,
-                answer_no,
-                ignore_output,
-                cmd_enum=cmd_enum,
-                verb_arg=verb_arg,
+            worker = self.run_chezmoi_interactive(
+                btn.dry_cmd, path, answer_no, ignore_output
             )
-            self.logs_tab.cmd_result = cr
-            if cr.out_list:
+            await self.workers.wait_for_complete([worker])
+            if worker.error is not None:
+                raise worker.error
+            assert worker.result is not None
+            self.logs_tab.cmd_result = worker.result
+            if worker.result.out_list:
                 return "\n".join(f"{Chars.bullet} {item}" for item in paths)
             return ""
 
-        tasks: dict[BtnLabel, asyncio.Task[str]] = {}
-        async with asyncio.TaskGroup() as task_group:
-            for btn in needs_update:
-                tasks[btn] = task_group.create_task(collect_command(btn.dry_cmd))
-        dry_dict.update({btn: output.result() for btn, output in tasks.items()})
+        scope_workers: dict[BtnLabel, Worker[str]] = {
+            btn: self.run_worker(
+                collect_command(btn), name=f"scope_{btn.name}", exit_on_error=False
+            )
+            for btn in needs_update
+        }
+        await self.workers.wait_for_complete(list(scope_workers.values()))
+        for btn, worker in scope_workers.items():
+            if worker.error is not None:
+                raise worker.error
+            dry_dict[btn] = worker.result
         return {k: v for k, v in dry_dict.items() if v is not None}
 
     ############################
