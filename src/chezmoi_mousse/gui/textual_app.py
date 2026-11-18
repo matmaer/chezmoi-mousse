@@ -451,20 +451,10 @@ class ChezmoiGui(App[str]):
 
     @on(Button.Pressed)
     async def handle_operate_button(self, event: Button.Pressed) -> None:
-        if event.button.label not in BtnLabel.op_chezmoi():
-            return
-        event.stop()
-        self.notify(f"handle btn {event.button.label} in {self}")
-        btn_label = BtnLabel(str(event.button.label))
-        dry_run_data = await store.cached.get_dry_results(self.current_node)
-        # update interactive tab first
-        interactive_tab = self.query_exactly_one(InteractiveTab)
-        interactive_tab.prepare_tab(
-            op_btn_label=btn_label,
-            node_data=self.current_node,
-            paths_in_scope=dry_run_data[btn_label],
-        )
-        self.query_exactly_one(TabbedContent).active = BtnLabel.interactive.pane_id
+        if str(event.button.id) not in BtnLabel.op_chezmoi():
+            event.stop()
+            tc = self.query_exactly_one(TabbedContent)
+            tc.active = BtnLabel.interactive.pane_id
 
     ##################
     # Action Methods #
@@ -473,7 +463,7 @@ class ChezmoiGui(App[str]):
     def _update_binding_description(
         self, binding_action: BindingAction, new_description: str
     ) -> None:
-        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
+        if isinstance(self.screen, SplashScreen):
             return
         for key, binding in self._bindings:
             if binding.action == binding_action:
@@ -490,7 +480,7 @@ class ChezmoiGui(App[str]):
         self.refresh_bindings()
 
     def action_toggle_maximized(self) -> None:
-        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
+        if isinstance(self.screen, SplashScreen):
             return
         active_pane = self.query_exactly_one(TabbedContent).active_pane
         if active_pane is None:
@@ -537,7 +527,7 @@ class ChezmoiGui(App[str]):
         )
 
     def action_toggle_context(self) -> None:
-        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
+        if isinstance(self.screen, SplashScreen):
             return
         active_tab = self.query_exactly_one(TabbedContent).active
         if active_tab != BtnLabel.operate.pane_id:
@@ -554,7 +544,7 @@ class ChezmoiGui(App[str]):
         )
 
     def action_toggle_tree(self) -> None:
-        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
+        if isinstance(self.screen, SplashScreen):
             return
         active_tab = self.query_exactly_one(TabbedContent).active
         if active_tab != BtnLabel.operate.pane_id:
@@ -575,11 +565,14 @@ class ChezmoiGui(App[str]):
     def handle_tab_activated(self) -> None:
         if isinstance(self.screen, SplashScreen):
             return
+        active_pane = self.query_exactly_one(TabbedContent).active_pane
+        if active_pane is None:
+            return
         self.refresh_bindings()
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool:
         _ = parameters
-        if isinstance(self.screen, (SplashScreen, InteractiveTab)):
+        if isinstance(self.screen, SplashScreen):
             return False
         if action in (BindingAction.toggle_tree, BindingAction.toggle_context):
             return (
