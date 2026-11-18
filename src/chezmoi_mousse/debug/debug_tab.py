@@ -4,7 +4,7 @@ import inspect
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import psutil
 from rich._inspect import Inspect
@@ -188,18 +188,31 @@ class DebugTab(TabPane):
     peak_rss_mb = process.memory_info().rss / MiB
     current_rss_mb = process.memory_info().rss / MiB
 
+    op_btn_map: ClassVar[dict[BtnLabel, tuple[BtnLabel, ...]]] = {
+        BtnLabel.dev_container: (
+            BtnLabel.next_commit,
+            BtnLabel.next_repo,
+            BtnLabel.purge,
+        ),
+        BtnLabel.test_paths: (
+            BtnLabel.list_paths,
+            BtnLabel.create_diffs,
+            BtnLabel.create_paths,
+            BtnLabel.remove_paths,
+        ),
+        BtnLabel.debug_log: (
+            BtnLabel.log_memory,
+            BtnLabel.start_auto_log,
+            BtnLabel.stop_auto_log,
+        ),
+        BtnLabel.dom_nodes: (),
+        BtnLabel.env_vars: (),
+        BtnLabel.colors: (),
+    }
+
     def compose(self) -> ComposeResult:
         with Horizontal():
-            yield FlatBtnGroup(
-                labels=(
-                    BtnLabel.dev_container,
-                    BtnLabel.test_paths,
-                    BtnLabel.debug_log,
-                    BtnLabel.dom_nodes,
-                    BtnLabel.env_vars,
-                    BtnLabel.colors,
-                )
-            )
+            yield FlatBtnGroup(labels=tuple(self.op_btn_map))
             with ContentSwitcher(initial=store.debug_ids.container.dev_container):
                 yield Vertical(
                     Static(LabelStr.dev_container, classes=Tcss.main_label),
@@ -208,16 +221,19 @@ class DebugTab(TabPane):
                             str(store.init_data.home_dir), classes=Tcss.info
                         )
                     ),
+                    OperateBtnGroup(labels=self.op_btn_map[BtnLabel.dev_container]),
                     id=store.debug_ids.container.dev_container,
                 )
                 yield Vertical(
                     Static(BtnLabel.test_paths, classes=Tcss.main_label),
                     ScrollableContainer(TestPathsStatic(classes=Tcss.info)),
+                    OperateBtnGroup(labels=self.op_btn_map[BtnLabel.test_paths]),
                     id=store.debug_ids.container.test_paths,
                 )
                 yield Vertical(
                     Static(BtnLabel.debug_log, classes=Tcss.main_label),
                     DebugLog(),
+                    OperateBtnGroup(labels=self.op_btn_map[BtnLabel.debug_log]),
                     id=store.debug_ids.container.debug_log,
                 )
                 yield Vertical(
@@ -243,20 +259,14 @@ class DebugTab(TabPane):
                     ColorVarStatic(LabelStr.not_set, markup=True),
                     id=store.debug_ids.container.color_vars,
                 )
-        yield OperateBtnGroup(
-            labels=(
-                *BtnLabel.op_dev_cont(),
-                *BtnLabel.op_chezmoi(),
-                *BtnLabel.op_test_path(),
-                *BtnLabel.op_memory(),
-            )
-        )
 
     def on_mount(self) -> None:
 
         self.test_paths = TestPaths()
-        self.op_btn_group = self.query_exactly_one(OperateBtnGroup)
-        self.op_buttons = self.op_btn_group.query_children(Button)
+        all_buttons = self.query(Button).results()
+        flat_btn_group = self.query_exactly_one(FlatBtnGroup)
+        self.cs_buttons = flat_btn_group.query(Button).results()
+        self.op_buttons = [b for b in all_buttons if b not in self.cs_buttons]
         self.switcher = self.query_exactly_one(ContentSwitcher)
         self.test_paths_static = self.query_exactly_one(TestPathsStatic)
         self.test_paths_static.update(self.test_paths.report_test_paths())
@@ -363,74 +373,61 @@ class DebugTab(TabPane):
 
     @on(Button.Pressed)
     def switch_content(self, event: Button.Pressed) -> None:
-        if event.button.label not in (
-            BtnLabel.dev_container,
-            BtnLabel.test_paths,
-            BtnLabel.debug_log,
-            BtnLabel.dom_nodes,
-            BtnLabel.env_vars,
-            BtnLabel.colors,
-        ):
-            return
-        if str(event.button.label) == BtnLabel.dev_container:
-            for btn in self.op_buttons:
-                btn.display = BtnLabel(str(btn.label)) in BtnLabel.op_dev_cont()
-            self.op_btn_group.display = True
-            self.switcher.current = store.debug_ids.container.dev_container
-        elif str(event.button.label) == BtnLabel.test_paths:
-            for btn in self.op_buttons:
-                btn.display = BtnLabel(str(btn.label)) in BtnLabel.op_test_path()
-            self.switcher.current = store.debug_ids.container.test_paths
-            self.op_btn_group.display = True
-        elif str(event.button.label) == BtnLabel.debug_log:
-            for btn in self.op_buttons:
-                btn.display = BtnLabel(str(btn.label)) in BtnLabel.op_memory()
-            self.op_btn_group.display = True
-            self.switcher.current = store.debug_ids.container.debug_log
-        elif str(event.button.label) == BtnLabel.dom_nodes:
-            self.op_btn_group.display = False
-            self.switcher.current = store.debug_ids.container.dom_nodes
-        elif str(event.button.label) == BtnLabel.env_vars:
-            self.op_btn_group.display = False
-            self.switcher.current = store.debug_ids.container.env_vars
-        elif str(event.button.label) == BtnLabel.colors:
-            self.op_btn_group.display = False
-            self.switcher.current = store.debug_ids.container.color_vars
-
-    @on(Button.Pressed)
-    def handle_operate_buttons(self, event: Button.Pressed) -> None:
-        if str(event.button.label) == BtnLabel.log_memory:
-            self._log_mem_usage(manual=True)
-            return
-        if str(event.button.label) in BtnLabel.op_memory():
-            return
-        elif str(event.button.label) == BtnLabel.start_auto_log:
-            event.button.disabled = True
-            for btn in self.op_buttons:
-                if str(btn.label) == BtnLabel.stop_auto_log:
-                    btn.disabled = False
-            self.debug_log.write_success(LogStr.auto_log_started)
-            self.auto_log_timer.resume()
-            self.auto_log = True
-            return
-        elif str(event.button.label) == BtnLabel.stop_auto_log:
-            event.button.disabled = True
-            for btn in self.op_buttons:
-                if str(btn.label) == BtnLabel.start_auto_log:
-                    btn.disabled = False
-            self.auto_log_timer.pause()
-            self.auto_log = False
-            self.debug_log.write_error(LogStr.auto_log_stopped)
-            return
-        elif str(event.button.label) == BtnLabel.list_paths:
-            result = self.test_paths.report_test_paths()
-        elif str(event.button.label) == BtnLabel.create_diffs:
-            result = self.test_paths.create_diffs()
-        elif str(event.button.label) == BtnLabel.remove_paths:
-            result = self.test_paths.remove_existing_test_paths()
-        elif str(event.button.label) == BtnLabel.create_paths:
-            result = self.test_paths.create_missing_test_paths()
-        else:
-            return
         event.stop()
-        self.test_paths_static.update(result)
+        label_str = str(event.button.label)
+        btn_enum = BtnLabel(label_str)
+        if btn_enum in self.op_btn_map:
+            if btn_enum == BtnLabel.dev_container:
+                self.switcher.current = store.debug_ids.container.dev_container
+            elif btn_enum == BtnLabel.test_paths:
+                self.switcher.current = store.debug_ids.container.test_paths
+            elif btn_enum == BtnLabel.debug_log:
+                self.switcher.current = store.debug_ids.container.debug_log
+            elif btn_enum == BtnLabel.dom_nodes:
+                self.switcher.current = store.debug_ids.container.dom_nodes
+            elif btn_enum == BtnLabel.env_vars:
+                self.switcher.current = store.debug_ids.container.env_vars
+            elif btn_enum == BtnLabel.colors:
+                self.switcher.current = store.debug_ids.container.color_vars
+
+        elif btn_enum in self.op_btn_map[BtnLabel.debug_log]:
+            if btn_enum is BtnLabel.log_memory:
+                self._log_mem_usage(manual=True)
+            elif btn_enum is BtnLabel.start_auto_log:
+                event.button.disabled = True
+                for btn in self.op_buttons:
+                    if str(btn.label) == BtnLabel.stop_auto_log:
+                        btn.disabled = False
+                self.debug_log.write_success(LogStr.auto_log_started)
+                self.auto_log_timer.resume()
+                self.auto_log = True
+                return
+            elif btn_enum is BtnLabel.stop_auto_log:
+                event.button.disabled = True
+                for btn in self.op_buttons:
+                    if str(btn.label) == BtnLabel.start_auto_log:
+                        btn.disabled = False
+                self.auto_log_timer.pause()
+                self.auto_log = False
+                self.debug_log.write_error(LogStr.auto_log_stopped)
+
+        elif btn_enum in (
+            BtnLabel.list_paths,
+            BtnLabel.create_diffs,
+            BtnLabel.remove_paths,
+            BtnLabel.create_paths,
+        ):
+            result: str | None = None
+            if btn_enum is BtnLabel.list_paths:
+                result = self.test_paths.report_test_paths()
+            elif btn_enum is BtnLabel.create_diffs:
+                result = self.test_paths.create_diffs()
+            elif btn_enum is BtnLabel.remove_paths:
+                result = self.test_paths.remove_existing_test_paths()
+            elif btn_enum is BtnLabel.create_paths:
+                result = self.test_paths.create_missing_test_paths()
+            if result is not None:
+                self.test_paths_static.update(result)
+
+        elif btn_enum in (BtnLabel.next_commit, BtnLabel.next_repo, BtnLabel.purge):
+            self.notify(LogStr.not_implemented)

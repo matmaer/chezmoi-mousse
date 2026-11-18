@@ -53,18 +53,11 @@ class OperateBtnGroup(HorizontalGroup):
             yield Button(label=btn_label.value, classes=Tcss.operate_btn)
 
     def on_mount(self) -> None:
-        buttons = self.query_children(Button).results()
-        for btn in buttons:
-            btn_enum = BtnLabel(str(btn.label))
-            if btn_enum in BtnLabel.op_dev_cont():
+        for btn in self.query_children(Button).results():
+            if str(btn.label) in BtnLabel.op_dev_cont():
                 btn.disabled = store.init_data.home_dir == Path("/home/mm")
-            elif btn_enum in BtnLabel.op_test_path():
-                btn.display = False
-            elif btn_enum in BtnLabel.op_memory():
-                btn.disabled = btn_enum == BtnLabel.start_auto_log
-                btn.display = False
-            elif btn_enum not in BtnLabel.op_chezmoi():
-                btn.display = False
+            if str(btn.label) == BtnLabel.stop_auto_log:
+                btn.disabled = True
 
 
 class PromptBtnGroup(HorizontalGroup):

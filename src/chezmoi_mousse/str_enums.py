@@ -129,26 +129,9 @@ class BtnLabel(StrEnum):
         return tuple(btn for btn in cls if btn.name.startswith("chezmoi_"))
 
     @classmethod
-    def op_test_path(cls) -> tuple[BtnLabel, ...]:
-        return tuple(
-            btn
-            for btn in cls
-            if btn
-            in (cls.create_diffs, cls.create_paths, cls.list_paths, cls.remove_paths)
-        )
-
-    @classmethod
     def op_dev_cont(cls) -> tuple[BtnLabel, ...]:
         return tuple(
             btn for btn in cls if btn in (cls.next_commit, cls.next_repo, cls.purge)
-        )
-
-    @classmethod
-    def op_memory(cls) -> tuple[BtnLabel, ...]:
-        return tuple(
-            btn
-            for btn in cls
-            if btn in (cls.start_auto_log, cls.stop_auto_log, cls.log_memory)
         )
 
     @property
@@ -334,10 +317,6 @@ class LabelStr(StrEnum):
     # CommandResult collapsible sections
     stderr_output = "Output from stderr"
     stdout_output = "Output from stdout"
-
-    @property
-    def label_id(self) -> str:
-        return f"{self.name}_label_id"
 
 
 class LogStr(StrEnum):
