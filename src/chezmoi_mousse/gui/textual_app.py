@@ -105,7 +105,6 @@ class ChezmoiGui(App[str]):
 
     def on_mount(self) -> None:
         self.pre_mount_results: list[CommandResult] = []
-        self.init_phase = True
         self.current_node: NodeData
         self.query_exactly_one(TabbedContent).border_title = TITLE
         self.maximize_toggle = False
@@ -116,7 +115,7 @@ class ChezmoiGui(App[str]):
         self._run_startup_worker()
 
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
-        if self.init_phase is False:
+        if store.app_state.init_completed is True:
             self.logs_tab.cmd_result = cmd_result
         if isinstance(self.screen, SplashScreen):
             await self.splash_screen.write_log_msg(cmd_result=cmd_result)
@@ -131,7 +130,7 @@ class ChezmoiGui(App[str]):
             ReadCmd.ignored,
         ):
             splash_worker = self.run_worker(
-                get_process_cmd_result(cmd.value, cmd_enum=cmd, verb_arg=None),
+                get_process_cmd_result(cmd_enum=cmd, verb_arg=None),
                 name=f"{cmd.name}",
                 group="splash_log_workers",
                 exit_on_error=False,
@@ -161,7 +160,7 @@ class ChezmoiGui(App[str]):
         # Run the 6 initial read commands in parallel
         cmd_workers: dict[ReadCmd, Worker[CommandResult]] = {
             cmd: self.run_worker(
-                get_process_cmd_result(cmd.value, cmd_enum=cmd, verb_arg=None),
+                get_process_cmd_result(cmd_enum=cmd, verb_arg=None),
                 name=cmd.name,
                 group="managed_read_workers",
                 exit_on_error=False,
@@ -179,28 +178,23 @@ class ChezmoiGui(App[str]):
             await self._log_cmd_result(worker.result)
 
         man_dirs_list = cmd_to_cr_map[ReadCmd.managed_dirs].out_list
+        # cache managed_dirs as they are needed in get_process_cmd_result for
+        # construct_chezmoi_args to construct the pretty_cmd for the source-path command
+        store.cached.managed_dirs = man_dirs_list
         man_files_list = cmd_to_cr_map[ReadCmd.managed_files].out_list
 
         # Run source-path workers in parallel (only for non-empty target lists)
         source_workers: dict[str, Worker[CommandResult]] = {}
         if man_files_list:
             source_workers["files"] = self.run_worker(
-                get_process_cmd_result(
-                    (*ReadCmd.source_path.value, *man_files_list),
-                    cmd_enum=ReadCmd.source_path,
-                    verb_arg=man_files_list,
-                ),
+                get_process_cmd_result(ReadCmd.source_path, man_files_list),
                 name="source_path_files",
                 group="source_path_workers",
                 exit_on_error=False,
             )
         if man_dirs_list:
             source_workers["dirs"] = self.run_worker(
-                get_process_cmd_result(
-                    (*ReadCmd.source_path.value, *man_dirs_list),
-                    cmd_enum=ReadCmd.source_path,
-                    verb_arg=man_dirs_list,
-                ),
+                get_process_cmd_result(ReadCmd.source_path, man_dirs_list),
                 name="source_path_dirs",
                 group="source_path_workers",
                 exit_on_error=False,
@@ -288,7 +282,6 @@ class ChezmoiGui(App[str]):
             _un_man_files=unmanaged_files,
         )
         await store.store_new_tree_paths(self, new_tree_paths)
-        await store.init_cached_commands(self)
 
     @work(description="app startup worker")
     async def _run_startup_worker(self) -> None:
@@ -320,7 +313,7 @@ class ChezmoiGui(App[str]):
 
         self.logs_tab = self.query_exactly_one(LogsTab)
         self.debug_log = self.query_exactly_one(DebugLog)
-        self.init_phase = False
+        store.app_state.init_completed = True
         await self.run_managed_commands()
         await self._run_splash_commands()
 
@@ -343,9 +336,8 @@ class ChezmoiGui(App[str]):
     async def run_chezmoi_cmd(
         self, cmd_enum: ReadCmd | WriteCmd, *, verb_arg: str | None = None
     ) -> CommandResult:
-        chezmoi_args = (*cmd_enum.value, verb_arg) if verb_arg else (*cmd_enum.value,)
         worker = self.run_worker(
-            get_process_cmd_result(chezmoi_args, cmd_enum=cmd_enum, verb_arg=verb_arg),
+            get_process_cmd_result(cmd_enum, verb_arg),
             name=cmd_enum.name,
             exit_on_error=False,
         )
@@ -359,7 +351,7 @@ class ChezmoiGui(App[str]):
     def run_chezmoi_interactive(
         self,
         cmd_enum: WriteCmd,
-        verb_arg: Path | list[str] | None,
+        verb_arg: str | list[str] | None,
         prompt_handler: Callable[[str, list[str], str], Awaitable[str]],
         output_handler: Callable[[str], Awaitable[None]],
     ) -> Worker[CommandResult]:
@@ -367,26 +359,19 @@ class ChezmoiGui(App[str]):
             verb_arg is None or verb_arg == store.cfg.dest_dir
         ):
             raise ValueError(f"{cmd_enum.pretty_cmd} cannot run on the dest dir.")
-        if isinstance(verb_arg, list):
-            chezmoi_args = (*cmd_enum.value, *verb_arg)
-        elif verb_arg is None or verb_arg == store.cfg.dest_dir:
-            chezmoi_args = (*cmd_enum.value,)
-        else:
-            chezmoi_args = (*cmd_enum.value, str(verb_arg))
         return self.run_worker(
             create_interactive_process(
-                chezmoi_args,
-                prompt_handler,
-                output_handler,
-                cmd_enum=cmd_enum,
-                verb_arg="",
+                cmd_enum,
+                verb_arg,
+                prompt_handler=prompt_handler,
+                output_handler=output_handler,
             ),
             name=f"interactive_{cmd_enum.name}",
             exit_on_error=False,
         )
 
     async def collect_chezmoi_paths_in_scope(
-        self, path: Path, dry_dict: DryDefaultsDict
+        self, path: str, dry_dict: DryDefaultsDict
     ) -> dict[BtnLabel, str]:
         needs_update: list[BtnLabel] = [
             btn for btn, val in dry_dict.items() if val is None

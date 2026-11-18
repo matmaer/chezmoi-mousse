@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from textual.content import Content
 from textual.highlight import HighlightTheme, highlight
 
+from chezmoi_mousse import store
 from chezmoi_mousse.asyncio_process_exec import get_process_cmd_result
 from chezmoi_mousse.gui.common.messages import CommandResultMsg
 from chezmoi_mousse.str_enums import LogStr, ReadCmd
@@ -38,23 +39,7 @@ def _highlight_str(to_highlight: str, file_path: Path) -> Content:
 async def run_chezmoi_cmd(
     app: ChezmoiGui, cmd_enum: ReadCmd | WriteCmd, *, verb_arg: str | list[str] | None
 ) -> CommandResult:
-    chezmoi_args: tuple[str, ...] | None = None
-    if cmd_enum is not ReadCmd.source_path and isinstance(verb_arg, list):
-        raise ValueError(
-            f"Passing verb args as strings is only allowed for "
-            f"{ReadCmd.source_path.pretty_cmd}"
-        )
-
-    if isinstance(verb_arg, list):
-        chezmoi_args = (*cmd_enum.value, *verb_arg)
-    elif isinstance(verb_arg, str) and verb_arg != "":
-        chezmoi_args = (*cmd_enum.value, verb_arg)
-    elif verb_arg is None or verb_arg == "":
-        chezmoi_args = (*cmd_enum.value,)
-
-    command_result = await get_process_cmd_result(
-        chezmoi_args, cmd_enum=cmd_enum, verb_arg=verb_arg
-    )
+    command_result = await get_process_cmd_result(cmd_enum, verb_arg=verb_arg)
     if app.screen.name == "splash_screen":
         if cmd_enum is ReadCmd.source_path and isinstance(verb_arg, list):
             suffix = (
@@ -66,7 +51,7 @@ async def run_chezmoi_cmd(
             await app.splash_screen.write_log_msg(prefix_suffix=prefix_suffix)
         else:
             await app.splash_screen.write_log_msg(cmd_result=command_result)
-    if app.init_phase is False:
+    if store.app_state.init_completed is False:
         app.logs_tab.cmd_result = command_result
     app.post_message(CommandResultMsg(command_result))
     return command_result

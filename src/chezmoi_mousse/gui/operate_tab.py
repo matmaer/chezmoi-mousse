@@ -7,6 +7,7 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, RadioButton, RadioSet, Static, TabPane, Tree
 
 from chezmoi_mousse import path_funcs, store
+from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.gui.common.actionables import (
     OperateBtnGroup,
     TreeBtnGroup,
@@ -165,7 +166,7 @@ class OperateTab(TabPane):
 
     @work(description="update operate buttons enabled/disabled state")
     async def _update_op_buttons(self, node_data: NodeData) -> None:
-        dry_results = await store.cached.get_dry_results(node_data)
+        dry_results = await store.cached.get_dry_results(self.app, node_data)
         for btn in self.op_buttons:
             btn.disabled = not bool(dry_results[BtnLabel(str(btn.label))])
 
@@ -244,7 +245,7 @@ class OperateTab(TabPane):
             return False
         for tree in self.left_side_vertical.query_children(OperateTree).results():
             await tree.update_nodes(store.cm_changes)
-        await store.init_cached_commands(self.app)
+        store.cached = CachedCommands()
         self.content_view.cache.clear()
         self.diff_view.cache.clear()
         self.diff_reverse_view.cache.clear()

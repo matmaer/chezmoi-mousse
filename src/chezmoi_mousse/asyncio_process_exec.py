@@ -36,7 +36,7 @@ type ProcessArgs = tuple[tuple[str, ...], str]  # exec_args, pretty_cmd
 def construct_chezmoi_args(
     cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
 ) -> tuple[tuple[str, ...], str]:
-    exec_arg_list: list[str] = [store.init_data.chezmoi, *cmd_enum.value]
+    chezmoi_args: list[str] = [*cmd_enum.value]
     pretty_cmd: str = cmd_enum.pretty_cmd
     # we don't have anything to do here
     if verb_arg is None or verb_arg == "":
@@ -44,9 +44,9 @@ def construct_chezmoi_args(
     elif isinstance(verb_arg, list):
         assert cmd_enum is ReadCmd.source_path
         # these are always managed paths, provided by chezmoi managed output
-        exec_arg_list.extend(*verb_arg)
+        chezmoi_args.extend(verb_arg)
         first_path = Path(verb_arg[0])
-        is_dir = first_path in store.cm_paths.dir_node_data
+        is_dir = first_path in store.cached.managed_dirs or first_path.exists()
         pretty_cmd += " " + (
             LogStr.on_managed_dirs if is_dir else LogStr.on_managed_files
         )
@@ -54,20 +54,18 @@ def construct_chezmoi_args(
         isinstance(verb_arg, Path)
         and verb_arg != store.cm_paths.dest_dir_node_data.path
     ):
-        exec_arg_list.append(str(verb_arg))
+        chezmoi_args.append(str(verb_arg))
     elif verb_arg != str(store.cm_paths.dest_dir_node_data.path):
-        exec_arg_list.append(verb_arg)
-    return (tuple(exec_arg_list), pretty_cmd)
+        chezmoi_args.append(verb_arg)
+    return (tuple(chezmoi_args), pretty_cmd)
 
 
 async def get_process_cmd_result(
-    chezmoi_args: tuple[str, ...],
-    *,
-    cmd_enum: ReadCmd | WriteCmd,
-    verb_arg: str | list[str] | None,
+    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
 ) -> CommandResult:
     if cmd_enum in WriteCmd.dry_commands():
         raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")
+    chezmoi_args, pretty_cmd = construct_chezmoi_args(cmd_enum, verb_arg)
     exec_args = (store.init_data.chezmoi, *chezmoi_args)
 
     async with _managed_process(*chezmoi_args, use_isolated_index=False) as process:
@@ -85,7 +83,7 @@ async def get_process_cmd_result(
     return CommandResult(
         cmd_enum=cmd_enum,
         full_cmd=" ".join(exec_args),
-        _verb_arg=verb_arg,
+        pretty_cmd=pretty_cmd,
         returncode=process.returncode,
         std_err=std_err,
         std_out=std_out,
@@ -143,15 +141,16 @@ async def _stop_process(process: asyncio.subprocess.Process) -> None:
 
 
 async def create_interactive_process(
-    chezmoi_args: tuple[str, ...],
+    cmd_enum: WriteCmd,
+    verb_arg: str | list[str] | None,
     prompt_handler: Callable[[str, list[str], str], Awaitable[str]],
     output_handler: Callable[[str], Awaitable[None]],
-    *,
-    cmd_enum: ReadCmd | WriteCmd,
-    verb_arg: str | None,
 ) -> CommandResult:
     read_timeout: float = 0.05
     interactive_approved = False
+    chezmoi_args, pretty_cmd = construct_chezmoi_args(
+        cmd_enum=cmd_enum, verb_arg=verb_arg
+    )
     async with _managed_process(
         *chezmoi_args, use_isolated_index=cmd_enum in WriteCmd.dry_commands()
     ) as process:
@@ -242,7 +241,7 @@ async def create_interactive_process(
             cmd_enum=cmd_enum,
             full_cmd=" ".join(["chezmoi", *chezmoi_args]),
             interactive_approved=interactive_approved,
-            _verb_arg=verb_arg,
+            pretty_cmd=pretty_cmd,
             returncode=returncode,
             std_err=std_err,
             std_out=b"".join(stdout_chunks).decode("utf-8", errors="replace"),

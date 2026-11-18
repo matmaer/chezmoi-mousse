@@ -7,12 +7,12 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse.str_enums import LabelStr, LogStr, ReadCmd, TreeName, WriteCmd
+from chezmoi_mousse.str_enums import LabelStr, TreeName, WriteCmd
 
 if TYPE_CHECKING:
     from typing import Any
 
-    from chezmoi_mousse.str_enums import BtnLabel, StatusCode
+    from chezmoi_mousse.str_enums import BtnLabel, ReadCmd, StatusCode
 
 
 __all__ = [
@@ -44,12 +44,12 @@ class AppState:
 class CommandResult:
     cmd_enum: WriteCmd | ReadCmd
     full_cmd: str
-    interactive_approved: bool | None = None
-    _verb_arg: str | list[str] | None
+    pretty_cmd: str
     returncode: int | None
     std_err: str
     std_out: str
     time_stamp: str
+    interactive_approved: bool | None = None
 
     @property
     def out_list(self) -> list[str]:
@@ -58,31 +58,6 @@ class CommandResult:
     @property
     def dry_run(self) -> bool:
         return self.cmd_enum in WriteCmd.dry_commands()
-
-    @property
-    def _pretty_verb_arg(self) -> str:
-        if self._verb_arg is None:
-            pretty_arg = ""
-        elif isinstance(self._verb_arg, list) and self.cmd_enum is ReadCmd.source_path:
-            if len(self._verb_arg) > 0:
-                pretty_arg = (
-                    LogStr.on_managed_dirs
-                    if Path(self._verb_arg[0]).is_dir()
-                    else LogStr.on_managed_files
-                )
-            else:
-                pretty_arg = ""
-        elif self._verb_arg != "" and isinstance(self._verb_arg, str):
-            from chezmoi_mousse import path_funcs
-
-            pretty_arg = path_funcs.get_rel_path_str(self._verb_arg)
-        else:
-            pretty_arg = ""
-        return pretty_arg
-
-    @property
-    def pretty_cmd(self) -> str:
-        return (f"{self.cmd_enum.pretty_cmd} {self._pretty_verb_arg}").rstrip()
 
 
 @dataclass(frozen=True)

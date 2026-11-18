@@ -337,13 +337,14 @@ class InteractiveTab(TabPane):
             )
             return response
 
-        verb_arg: Path | list[str] | None = self.path_arg
+        all_paths: list[Path] = [self.op_path]
         for select_paths in self.query(SelectPaths):
             select_paths.disabled = True
             if selected := select_paths.selected_paths:
-                all_paths = [self.op_path, *selected]
-                verb_arg = [str(path) for path in all_paths]
+                all_paths = [*selected]
+                all_paths.extend(selected)
         self.process_busy = True
+        verb_arg: list[str] = [str(path) for path in all_paths]
         try:
             worker = self.app.run_chezmoi_interactive(
                 self.op_btn_label.write_cmd, verb_arg, handle_prompt, handle_output

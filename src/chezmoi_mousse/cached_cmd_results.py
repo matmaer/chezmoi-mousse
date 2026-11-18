@@ -96,20 +96,25 @@ class _DryDefaults:
 
 @dataclass(slots=True)
 class CachedCommands:
-    _app: ChezmoiGui
     _complete_dicts: dict[Path, dict[BtnLabel, str]] = field(
         default_factory=dict[Path, dict[BtnLabel, str]]
     )
     _dry_defaults: dict[Path, _DryDefaults] = field(
         default_factory=dict[Path, _DryDefaults]
     )
+    managed_dirs: list[str] = field(default_factory=list[str])
 
-    def __post_init__(self) -> None:
+    async def set_dry_defaults(self) -> None:
         self._dry_defaults = {}
         for path, node_data in store.cm_paths.all_node_data.items():
             self._dry_defaults[path] = _DryDefaults(node_data)
 
-    async def get_dry_results(self, node_data: NodeData) -> dict[BtnLabel, str]:
+    async def get_dry_results(
+        self, app: ChezmoiGui, node_data: NodeData
+    ) -> dict[BtnLabel, str]:
+        if not self._dry_defaults:
+            await self.set_dry_defaults()
+
         if node_data.path in self._complete_dicts:
             return self._complete_dicts[node_data.path]
 
@@ -119,8 +124,8 @@ class CachedCommands:
             self._complete_dicts[node_data.path] = complete
             return complete
 
-        new_result = await self._app.collect_chezmoi_paths_in_scope(
-            node_data.path, self._dry_defaults[node_data.path].btn_dict
+        new_result = await app.collect_chezmoi_paths_in_scope(
+            str(node_data.path), self._dry_defaults[node_data.path].btn_dict
         )
         self._complete_dicts[node_data.path] = new_result
         return new_result
