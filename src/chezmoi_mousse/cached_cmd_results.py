@@ -156,3 +156,29 @@ class CachedCommands:
         new_result = await app.run_chezmoi_cmd(ReadCmd.git_log, path)
         self._git_log_results[store_path] = new_result
         return new_result
+
+    async def warm_top_level_cache(self, app: ChezmoiGui) -> None:
+        top_level_managed = [
+            node_data
+            for path, node_data in store.cm_paths.all_node_data.items()
+            if node_data.managed and path.parent == store.cfg.dest_dir
+        ]
+        if not top_level_managed:
+            return
+
+        async def warm_node(node_data: NodeData) -> None:
+            await self.get_dry_results(app, node_data)
+            source_path = await self.get_source_path(app, node_data.path)
+            if source_path is not None:
+                await self.get_git_log(app, str(source_path))
+
+        workers = [
+            app.run_worker(
+                warm_node(node_data),
+                name=f"warm_{node_data.path.name}",
+                group="warm_cache_workers",
+                exit_on_error=False,
+            )
+            for node_data in top_level_managed
+        ]
+        await app.workers.wait_for_complete(workers)

@@ -277,6 +277,7 @@ class ChezmoiGui(App[str]):
             self.run_managed_commands(), name="managed_commands", exit_on_error=False
         )
         await self.workers.wait_for_complete([splash_worker, managed_worker])
+        await store.cached.warm_top_level_cache(self)
 
         for cr in self.pre_mount_results:
             self.logs_tab.cmd_result = cr
