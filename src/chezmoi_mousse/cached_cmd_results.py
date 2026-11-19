@@ -129,9 +129,9 @@ class CachedCommands:
             complete = {k: v for k, v in defaults.btn_dict.items() if v is not None}
             self._complete_dicts[node_data.path] = complete
             return complete
-
+        path_arg = None if node_data.dir_data.dest_dir else str(node_data.path)
         new_result = await app.collect_chezmoi_paths_in_scope(
-            str(node_data.path), self._dry_defaults[node_data.path].btn_dict
+            path_arg, self._dry_defaults[node_data.path].btn_dict
         )
         self._complete_dicts[node_data.path] = new_result
         return new_result

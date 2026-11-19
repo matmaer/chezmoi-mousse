@@ -120,31 +120,44 @@ class ChezmoiGui(App[str]):
         if isinstance(self.screen, SplashScreen):
             await self.splash_screen.write_log_msg(cmd_result=cmd_result)
 
+    async def _run_and_log(
+        self,
+        cmd: ReadCmd | WriteCmd,
+        verb_arg: str | None = None,
+        on_result: Callable[[CommandResult], None] | None = None,
+    ) -> CommandResult:
+        result = await get_process_cmd_result(cmd_enum=cmd, verb_arg=verb_arg)
+        if on_result is not None:
+            on_result(result)
+        await self._log_cmd_result(result)
+        return result
+
     async def _run_splash_commands(self) -> None:
-        splash_workers: list[Worker[CommandResult]] = []
-        for cmd in (
-            ReadCmd.doctor,
-            ReadCmd.template_data,
-            ReadCmd.git_remote,
-            ReadCmd.cat_config,
-            ReadCmd.ignored,
-        ):
-            splash_worker = self.run_worker(
-                get_process_cmd_result(cmd_enum=cmd, verb_arg=None),
-                name=f"{cmd.name}",
+        config_tab = self.query_exactly_one(ConfigTab)
+
+        def update_config_tab(result: CommandResult) -> None:
+            if result.cmd_enum is not ReadCmd.git_remote:
+                config_tab.cmd_result = result
+
+        splash_workers: list[Worker[CommandResult]] = [
+            self.run_worker(
+                self._run_and_log(cmd, on_result=update_config_tab),
+                name=cmd.name,
                 group="splash_log_workers",
                 exit_on_error=False,
             )
-            splash_workers.append(splash_worker)
+            for cmd in (
+                ReadCmd.doctor,
+                ReadCmd.template_data,
+                ReadCmd.git_remote,
+                ReadCmd.cat_config,
+                ReadCmd.ignored,
+            )
+        ]
         await self.workers.wait_for_complete(splash_workers)
-        config_tab = self.query_exactly_one(ConfigTab)
         for worker in splash_workers:
-            if worker.result is None:
-                self.notify(f"Received no result for {worker.name}")
-                continue
-            if worker.result.cmd_enum is not ReadCmd.git_remote:
-                config_tab.cmd_result = worker.result
-            await self._log_cmd_result(worker.result)
+            if worker.error is not None:
+                self.notify(f"Command {worker.name} failed: {worker.error}")
 
     async def run_managed_commands(self) -> None:
         read_cmds = (
@@ -155,11 +168,9 @@ class ChezmoiGui(App[str]):
             ReadCmd.status_files,
             ReadCmd.status_dirs,
         )
-
-        # Run the 6 initial read commands in parallel
         cmd_workers: dict[ReadCmd, Worker[CommandResult]] = {
             cmd: self.run_worker(
-                get_process_cmd_result(cmd_enum=cmd, verb_arg=None),
+                self._run_and_log(cmd),
                 name=cmd.name,
                 group="managed_read_workers",
                 exit_on_error=False,
@@ -168,13 +179,14 @@ class ChezmoiGui(App[str]):
         }
         await self.workers.wait_for_complete(list(cmd_workers.values()))
 
-        cmd_to_cr_map: dict[ReadCmd, (CommandResult)] = {}
+        cmd_to_cr_map: dict[ReadCmd, CommandResult] = {}
         for cmd, worker in cmd_workers.items():
-            if worker.result is None:
-                self.notify(f"Received no result for {worker.name}")
+            if worker.error is not None or worker.result is None:
+                self.notify(
+                    f"Command {worker.name} has an error or no result: {worker.error}"
+                )
                 continue
             cmd_to_cr_map[cmd] = worker.result
-            await self._log_cmd_result(worker.result)
 
         # Parse paths & statuses in memory
         managed_dirs = {
@@ -257,8 +269,14 @@ class ChezmoiGui(App[str]):
         self.logs_tab = self.query_exactly_one(LogsTab)
         self.debug_log = self.query_exactly_one(DebugLog)
         store.app_state.init_completed = True
-        await self._run_splash_commands()
-        await self.run_managed_commands()
+
+        splash_worker = self.run_worker(
+            self._run_splash_commands(), name="splash_commands", exit_on_error=False
+        )
+        managed_worker = self.run_worker(
+            self.run_managed_commands(), name="managed_commands", exit_on_error=False
+        )
+        await self.workers.wait_for_complete([splash_worker, managed_worker])
 
         for cr in self.pre_mount_results:
             self.logs_tab.cmd_result = cr
@@ -280,7 +298,7 @@ class ChezmoiGui(App[str]):
         self, cmd_enum: ReadCmd | WriteCmd, verb_arg: str | None = None
     ) -> CommandResult:
         worker = self.run_worker(
-            get_process_cmd_result(cmd_enum, verb_arg),
+            self._run_and_log(cmd_enum, verb_arg),
             name=cmd_enum.name,
             exit_on_error=False,
         )
@@ -288,7 +306,6 @@ class ChezmoiGui(App[str]):
         if worker.error is not None:
             raise worker.error
         assert worker.result is not None
-        await self._log_cmd_result(worker.result)
         return worker.result
 
     def run_chezmoi_interactive(
@@ -310,7 +327,7 @@ class ChezmoiGui(App[str]):
         )
 
     async def collect_chezmoi_paths_in_scope(
-        self, path: str, dry_dict: DryDefaultsDict
+        self, path: str | None, dry_dict: DryDefaultsDict
     ) -> dict[BtnLabel, str]:
         needs_update: list[BtnLabel] = [
             btn for btn, val in dry_dict.items() if val is None
