@@ -286,7 +286,7 @@ class LabelStr(StrEnum):
     read_file_output = "Read file from disk output"
     select_file_path = "<- Select a file path to view its contents."
     select_status_path = "<- Select a path with a status to view its diff."
-    select_git_log_path = "<- Select a managed path to see the chezmoi git log."
+    no_git_log_path = "this path has no 'chezmoi git log' output"
 
     # Operate tab radio buttons
     radio_contents = "Contents View"

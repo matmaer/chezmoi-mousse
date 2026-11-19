@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from textual import getters
     from textual.app import ComposeResult
 
-    from chezmoi_mousse.data_types import NodeData
+    from chezmoi_mousse.data_types import CommandResult, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 
@@ -153,7 +153,7 @@ class OperateTab(TabPane):
     def show_dest_dir(self) -> None:
         if self.current_displayed_tree.root.data is None:
             return
-        self._update_widgets(self.current_displayed_tree.root.data)
+        self._update_widgets(store.cm_paths.dest_dir_node_data)
         self.current_displayed_tree.unselect()
         self.current_displayed_tree.scroll_home()
 
@@ -172,10 +172,14 @@ class OperateTab(TabPane):
 
     @work(description="update view widgets")
     async def _update_view_widgets(self, node_data: NodeData) -> None:
-        if node_data.source_path is None:
+        source_path: Path | None = None
+        if node_data.managed and not node_data.dir_data.dest_dir:
+            source_path = await store.cached.get_source_path(self.app, node_data.path)
+
+        if source_path is None:
             self.source_path_label.display = False
         else:
-            rel_source_path = path_funcs.get_rel_path_str(node_data.source_path_str)
+            rel_source_path = path_funcs.get_rel_path_str(str(source_path))
             self.source_path_label.update(f"source path: {rel_source_path}")
             self.source_path_label.display = True
         self.no_show_label.display = False
@@ -189,57 +193,18 @@ class OperateTab(TabPane):
             view.display = False
         assert self.radio_set.pressed_button is not None
         radio_label = str(self.radio_set.pressed_button.label)
-        if radio_label == LabelStr.radio_git_log:
-            if node_data.path in self.git_log_view.cache:
-                self.git_log_view.update_widgets(node_data, None)
+        if radio_label == LabelStr.radio_git_log and (
+            node_data.dir_data.dest_dir or source_path is not None
+        ):
+            git_log_arg = None if node_data.dir_data.dest_dir else str(source_path)
+            cr: CommandResult = await store.cached.get_git_log(self.app, git_log_arg)
+            if cr.returncode == 0:
+                await self.git_log_view.update_widgets(cr)
                 self.git_log_view.display = True
-            elif node_data.path not in self.paths_without_git_log and (
-                node_data.managed or node_data.dir_data.dest_dir
-            ):
-                cr = await self.app.run_chezmoi_cmd(
-                    ReadCmd.git_log, verb_arg=node_data.source_path_str
-                )
-                if cr.returncode != 0:
-                    self.paths_without_git_log.add(node_data.path)
-                else:
-                    self.git_log_view.update_widgets(node_data, cr.std_out)
-                    self.git_log_view.display = True
-        elif radio_label == LabelStr.radio_contents and (
-            node_data.file_path or node_data.path.is_file()
-        ):
-            self.content_view.node_data = node_data
-            self.content_view.display = True
-        elif radio_label == LabelStr.radio_diff and node_data.status_path:
-            self.diff_view.node_data = node_data
-            self.diff_view.display = True
-        elif radio_label == LabelStr.radio_diff_reverse and node_data.status_path:
-            self.diff_reverse_view.node_data = node_data
-            self.diff_reverse_view.display = True
-        elif radio_label == LabelStr.radio_path_view:
-            self.path_view.node_data = node_data
-            self.path_view.display = True
-        if (
-            not (
-                self.git_log_view.display
-                or self.content_view.display
-                or self.diff_view.display
-                or self.diff_reverse_view.display
-            )
-            and radio_label != LabelStr.radio_path_view
-        ):
-            map: dict[str, LabelStr] = {
-                LabelStr.radio_git_log: LabelStr.select_git_log_path,
-                LabelStr.radio_contents: LabelStr.select_file_path,
-                LabelStr.radio_diff: LabelStr.select_status_path,
-                LabelStr.radio_diff_reverse: LabelStr.select_status_path,
-            }
-            self.no_show_label.update(map[radio_label])
-            self.no_show_label.display = True
-            self.path_view.node_data = node_data
-            self.path_view.display = True
 
     @work(description="refresh trees")
     async def refresh_trees(self) -> bool:
+        await self.app.run_chezmoi_cmd(ReadCmd.git_log)
         await self.app.run_managed_commands()
         if not store.cm_changes.changes_available:
             return False
@@ -249,7 +214,6 @@ class OperateTab(TabPane):
         self.content_view.cache.clear()
         self.diff_view.cache.clear()
         self.diff_reverse_view.cache.clear()
-        self.git_log_view.cache.clear()
         self.paths_without_git_log.clear()
         tree_node = self.current_displayed_tree.node_map.get(self.app.current_node.path)
         if tree_node is None or tree_node.data is None:

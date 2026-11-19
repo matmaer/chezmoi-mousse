@@ -143,14 +143,9 @@ class NodeData:
     exists: bool
     managed: bool
     path: Path
-    source_path: Path | None
     status: StatusCode | None
     filtered: bool | None
     dir_data: DirData = field(default_factory=DirData.for_file)
-
-    @property
-    def source_path_str(self) -> str:
-        return str(self.source_path) if self.source_path is not None else ""
 
     @property
     def file_path(self) -> bool:

@@ -30,34 +30,72 @@ _SIGTERM_TIMEOUT = 2.0
 __all__ = ["create_interactive_process", "get_process_cmd_result"]
 
 
-type ProcessArgs = tuple[tuple[str, ...], str]  # exec_args, pretty_cmd
+type ExecItems = tuple[tuple[str, ...], str]  # chezmoi_args, pretty_cmd
 
 
-def construct_chezmoi_args(
-    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
-) -> tuple[tuple[str, ...], str]:
-    chezmoi_args: list[str] = [*cmd_enum.value]
-    pretty_cmd: str = cmd_enum.pretty_cmd
-    # we don't have anything to do here
-    if verb_arg is None or verb_arg == "":
-        pass
-    elif isinstance(verb_arg, list):
-        assert cmd_enum is ReadCmd.source_path
-        # these are always managed paths, provided by chezmoi managed output
-        chezmoi_args.extend(verb_arg)
-        first_path = Path(verb_arg[0])
-        is_dir = first_path in store.cached.managed_dirs or first_path.exists()
-        pretty_cmd += " " + (
-            LogStr.on_managed_dirs if is_dir else LogStr.on_managed_files
+def get_full_cmd(chezmoi_args: tuple[str, ...]) -> str:
+    return " ".join((store.init_data.chezmoi, *chezmoi_args))
+
+
+def _assert_not_dest_dir(verb_arg: str | list[str] | None) -> None:
+    if not store.app_state.init_completed or verb_arg is None:
+        return
+    dest_dir = store.cfg.dest_dir
+    if isinstance(verb_arg, str):
+        assert Path(verb_arg) != dest_dir, f"dest_dir must never be passed: {verb_arg}"
+    else:
+        assert all(Path(p) != dest_dir for p in verb_arg), (
+            f"dest_dir must never be passed in: {verb_arg}"
         )
-    elif (
-        isinstance(verb_arg, Path)
-        and verb_arg != store.cm_paths.dest_dir_node_data.path
-    ):
-        chezmoi_args.append(str(verb_arg))
-    elif verb_arg != str(store.cm_paths.dest_dir_node_data.path):
+
+
+def get_pretty_path_str(path: str | Path) -> str:
+    path_obj: Path = Path(path) if isinstance(path, str) else path
+    assert path_obj.is_absolute()
+    if not store.app_state.init_completed:
+        return str(path_obj)
+    return str(path_obj.relative_to(store.cfg.dest_dir))
+
+
+def create_exec_data(
+    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
+) -> ExecItems:
+    _assert_not_dest_dir(verb_arg)
+
+    chezmoi_args: list[str] = list(cmd_enum.value)
+    if isinstance(verb_arg, str):
         chezmoi_args.append(verb_arg)
-    return (tuple(chezmoi_args), pretty_cmd)
+    elif isinstance(verb_arg, list):
+        chezmoi_args.extend(verb_arg)
+
+    pretty_cmd_list: list[str] = [cmd_enum.pretty_cmd]
+    if verb_arg is None:
+        pass
+    elif cmd_enum is WriteCmd.init and isinstance(verb_arg, str):
+        pretty_cmd_list.append(verb_arg)
+    elif isinstance(verb_arg, (str, Path)):
+        pretty_cmd_list.append(get_pretty_path_str(verb_arg))
+    elif cmd_enum in (ReadCmd.source_path, WriteCmd.add, WriteCmd.dry_add):
+        assert verb_arg
+        if cmd_enum is ReadCmd.source_path and (
+            store.cached.managed_dirs or store.cached.managed_files
+        ):
+            first_path = Path(verb_arg[0])
+            is_dir = first_path in store.cached.managed_dirs or first_path.is_dir()
+            is_file = first_path in store.cached.managed_files or first_path.is_file()
+            assert is_dir != is_file
+            pretty_cmd_list.append(
+                LogStr.on_managed_dirs if is_dir else LogStr.on_managed_files
+            )
+        elif cmd_enum in (WriteCmd.add, WriteCmd.dry_add):
+            path_objects: list[Path] = [Path(p) for p in verb_arg]
+            rel_paths = [get_pretty_path_str(p) for p in path_objects]
+            pretty_cmd_list.extend(p_str for p_str in rel_paths)
+        else:
+            raise ValueError(f"Unexpected condition: {cmd_enum}, {verb_arg!r}")
+    else:
+        raise ValueError(f"Unexpected condition: {cmd_enum}, {verb_arg!r}")
+    return (tuple(chezmoi_args), " ".join(s for s in pretty_cmd_list if s))
 
 
 async def get_process_cmd_result(
@@ -65,10 +103,10 @@ async def get_process_cmd_result(
 ) -> CommandResult:
     if cmd_enum in WriteCmd.dry_commands():
         raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")
-    chezmoi_args, pretty_cmd = construct_chezmoi_args(cmd_enum, verb_arg)
+    chezmoi_args, pretty_cmd = create_exec_data(cmd_enum, verb_arg)
     exec_args = (store.init_data.chezmoi, *chezmoi_args)
 
-    async with _managed_process(*chezmoi_args, use_isolated_index=False) as process:
+    async with _managed_process(chezmoi_args, use_isolated_index=False) as process:
         try:
             async with asyncio.timeout(_INACTIVE_TIMEOUT):
                 stdout_bytes, stderr_bytes = await process.communicate()
@@ -82,7 +120,7 @@ async def get_process_cmd_result(
     assert process.returncode is not None, "process did not return a code"
     return CommandResult(
         cmd_enum=cmd_enum,
-        full_cmd=" ".join(exec_args),
+        full_cmd=get_full_cmd(chezmoi_args),
         pretty_cmd=pretty_cmd,
         returncode=process.returncode,
         std_err=std_err,
@@ -93,7 +131,7 @@ async def get_process_cmd_result(
 
 @asynccontextmanager
 async def _managed_process(
-    *cmd: str, use_isolated_index: bool = False
+    chezmoi_args: tuple[str, ...], use_isolated_index: bool = False
 ) -> AsyncGenerator[asyncio.subprocess.Process]:
     env_vars: dict[str, str] | None = None
     temp_index_path: Path | None = None
@@ -110,7 +148,7 @@ async def _managed_process(
 
         process = await asyncio.create_subprocess_exec(
             store.init_data.chezmoi,
-            *cmd,
+            *chezmoi_args,
             env=env_vars,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
@@ -148,11 +186,9 @@ async def create_interactive_process(
 ) -> CommandResult:
     read_timeout: float = 0.05
     interactive_approved = False
-    chezmoi_args, pretty_cmd = construct_chezmoi_args(
-        cmd_enum=cmd_enum, verb_arg=verb_arg
-    )
+    chezmoi_args, pretty_cmd = create_exec_data(cmd_enum=cmd_enum, verb_arg=verb_arg)
     async with _managed_process(
-        *chezmoi_args, use_isolated_index=cmd_enum in WriteCmd.dry_commands()
+        chezmoi_args, use_isolated_index=cmd_enum in WriteCmd.dry_commands()
     ) as process:
         pipe_stdout = process.stdout
         pipe_stdin = process.stdin
@@ -239,7 +275,7 @@ async def create_interactive_process(
             std_err = f"{std_err}\nChezmoi inactive for {_INACTIVE_TIMEOUT} seconds."
         return CommandResult(
             cmd_enum=cmd_enum,
-            full_cmd=" ".join(["chezmoi", *chezmoi_args]),
+            full_cmd=get_full_cmd(chezmoi_args),
             interactive_approved=interactive_approved,
             pretty_cmd=pretty_cmd,
             returncode=returncode,

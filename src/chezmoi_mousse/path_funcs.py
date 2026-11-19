@@ -232,7 +232,6 @@ def get_un_man_children(dir_path: Path) -> IterDirResult:
                     exists=True,
                     managed=False,
                     path=path,
-                    source_path=None,
                     status=None,
                     filtered=not is_extend_dir(path),
                 )
@@ -242,7 +241,6 @@ def get_un_man_children(dir_path: Path) -> IterDirResult:
                     exists=True,
                     managed=False,
                     path=path,
-                    source_path=None,
                     status=None,
                     filtered=not is_extend_file(path),
                 )

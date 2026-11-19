@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.content import Content
 
-    from chezmoi_mousse.data_types import NodeData
+    from chezmoi_mousse.data_types import CommandResult, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 
@@ -111,8 +111,6 @@ class GitLogView(Vertical):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
 
-    cache: ClassVar[dict[Path, list[list[str]]]] = {}
-
     def compose(self) -> ComposeResult:
         yield Static(markup=False, classes=Tcss.blue_label)
         yield DataTable[str](show_cursor=False)
@@ -157,19 +155,9 @@ class GitLogView(Vertical):
 
         return pretty_cells
 
-    @work(description="update git log widgets")
-    async def update_widgets(
-        self, node_data: NodeData, std_out: str | None = None
-    ) -> None:
-        assert node_data.managed or node_data.dir_data.dest_dir
-        if node_data.path in self.cache or std_out is None:
-            pretty_cells = self.cache[node_data.path]
-        else:
-            pretty_cells = self._get_styled_cells(std_out)
-            self.cache[node_data.path] = pretty_cells
-
-        label_path = node_data.path if not node_data.dir_data.dest_dir else ""
-        self.cmd_label.update((f"{ReadCmd.git_log} {label_path}").rstrip())
+    async def update_widgets(self, cmd_result: CommandResult) -> None:
+        pretty_cells = self._get_styled_cells(cmd_result.std_out)
+        self.cmd_label.update(cmd_result.pretty_cmd)
 
         self.data_table.clear()
         for row in pretty_cells:

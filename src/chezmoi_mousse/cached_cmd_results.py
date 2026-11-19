@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
-from chezmoi_mousse.str_enums import BtnLabel
+from chezmoi_mousse.data_types import CommandResult
+from chezmoi_mousse.str_enums import BtnLabel, ReadCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import NodeData
@@ -103,6 +104,13 @@ class CachedCommands:
         default_factory=dict[Path, _DryDefaults]
     )
     managed_dirs: list[str] = field(default_factory=list[str])
+    managed_files: list[str] = field(default_factory=list[str])
+    _git_log_results: dict[str, CommandResult] = field(
+        default_factory=dict[str, CommandResult]
+    )
+    _source_paths: dict[Path, Path | None] = field(
+        default_factory=dict[Path, Path | None]
+    )
 
     async def set_dry_defaults(self) -> None:
         self._dry_defaults = {}
@@ -128,4 +136,25 @@ class CachedCommands:
             str(node_data.path), self._dry_defaults[node_data.path].btn_dict
         )
         self._complete_dicts[node_data.path] = new_result
+        return new_result
+
+    async def get_source_path(self, app: ChezmoiGui, target_path: Path) -> Path | None:
+        if target_path in self._source_paths:
+            return self._source_paths[target_path]
+
+        cr = await app.run_chezmoi_cmd(ReadCmd.source_path, str(target_path))
+        source_path = (
+            Path(cr.out_list[0]) if cr.returncode == 0 and cr.out_list else None
+        )
+        self._source_paths[target_path] = source_path
+        return source_path
+
+    async def get_git_log(self, app: ChezmoiGui, path: str | None) -> CommandResult:
+        store_path = store.cfg.dest_dir_str if path is None else path
+
+        if store_path in self._git_log_results:
+            return self._git_log_results[store_path]
+
+        new_result = await app.run_chezmoi_cmd(ReadCmd.git_log, path)
+        self._git_log_results[store_path] = new_result
         return new_result

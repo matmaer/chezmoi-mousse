@@ -79,7 +79,7 @@ def get_highlighted_file_contents(file_path: Path) -> Content:
 async def get_highlighted_chezmoi_cat_output(
     app: ChezmoiGui, *, file_path: Path
 ) -> Content:
-    cmd_result = await run_chezmoi_cmd(app, ReadCmd.cat, verb_arg=str(file_path))
+    cmd_result = await app.run_chezmoi_cmd(ReadCmd.cat, str(file_path))
     f_contents = cmd_result.std_out
     if not f_contents.strip():
         return Content("File is empty or contains only whitespace")
