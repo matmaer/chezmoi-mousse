@@ -142,7 +142,7 @@ class ChezmoiGui(App[str]):
             if worker.result is None:
                 self.notify(f"Received no result for {worker.name}")
                 continue
-            if worker.result.cmd_enum is ReadCmd.git_remote:
+            if worker.result.cmd_enum is not ReadCmd.git_remote:
                 config_tab.cmd_result = worker.result
             await self._log_cmd_result(worker.result)
 
@@ -176,19 +176,13 @@ class ChezmoiGui(App[str]):
             cmd_to_cr_map[cmd] = worker.result
             await self._log_cmd_result(worker.result)
 
-        man_dirs_list = cmd_to_cr_map[ReadCmd.managed_dirs].out_list
-        # cache managed_dirs as they are needed in get_process_cmd_result for
-        # construct_chezmoi_args to construct the pretty_cmd for the source-path command
-        store.cached.managed_dirs = man_dirs_list
-
-        # 3. Parse paths & statuses in memory
+        # Parse paths & statuses in memory
         managed_dirs = {
             Path(line) for line in cmd_to_cr_map[ReadCmd.managed_dirs].out_list
         }
         managed_files = {
             Path(line) for line in cmd_to_cr_map[ReadCmd.managed_files].out_list
         }
-
         status_dirs = {
             Path(line[3:]): StatusCode(line[:2])
             for line in cmd_to_cr_map[ReadCmd.status_dirs].out_list
@@ -197,7 +191,6 @@ class ChezmoiGui(App[str]):
             Path(line[3:]): StatusCode(line[:2])
             for line in cmd_to_cr_map[ReadCmd.status_files].out_list
         }
-
         unmanaged_dirs = {
             Path(line)
             for line in cmd_to_cr_map[ReadCmd.unmanaged_dirs].out_list
@@ -224,8 +217,8 @@ class ChezmoiGui(App[str]):
 
         new_tree_paths = ChezmoiTreePaths(
             _dest_dir=store.cfg.dest_dir,
-            _man_dirs=managed_dirs,
-            _man_files=managed_files,
+            man_dirs=managed_dirs,
+            man_files=managed_files,
             _status_dirs=status_dirs,
             _status_files=status_files,
             _un_man_dirs=unmanaged_dirs,

@@ -78,11 +78,11 @@ def create_exec_data(
     elif cmd_enum in (ReadCmd.source_path, WriteCmd.add, WriteCmd.dry_add):
         assert verb_arg
         if cmd_enum is ReadCmd.source_path and (
-            store.cached.managed_dirs or store.cached.managed_files
+            store.cm_paths.man_dirs or store.cm_paths.man_files
         ):
             first_path = Path(verb_arg[0])
-            is_dir = first_path in store.cached.managed_dirs or first_path.is_dir()
-            is_file = first_path in store.cached.managed_files or first_path.is_file()
+            is_dir = first_path in store.cm_paths.man_dirs or first_path.is_dir()
+            is_file = first_path in store.cm_paths.man_files or first_path.is_file()
             assert is_dir != is_file
             pretty_cmd_list.append(
                 LogStr.on_managed_dirs if is_dir else LogStr.on_managed_files

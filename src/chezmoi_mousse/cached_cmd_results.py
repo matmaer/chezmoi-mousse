@@ -103,8 +103,6 @@ class CachedCommands:
     _dry_defaults: dict[Path, _DryDefaults] = field(
         default_factory=dict[Path, _DryDefaults]
     )
-    managed_dirs: list[str] = field(default_factory=list[str])
-    managed_files: list[str] = field(default_factory=list[str])
     _git_log_results: dict[str, CommandResult] = field(
         default_factory=dict[str, CommandResult]
     )

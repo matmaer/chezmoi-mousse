@@ -22,8 +22,8 @@ class ChezmoiTreePaths:
     """The raw source of truth received from chezmoi stdout."""
 
     _dest_dir: Path
-    _man_dirs: set[Path]
-    _man_files: set[Path]
+    man_dirs: set[Path]
+    man_files: set[Path]
     _status_dirs: dict[Path, Sc]
     _status_files: dict[Path, Sc]
     _un_man_dirs: set[Path]
@@ -33,7 +33,7 @@ class ChezmoiTreePaths:
     dir_node_data: NodeDict = field(default_factory=dict[Path, NodeData])
 
     def __post_init__(self) -> None:
-        managed_paths = self._man_dirs | self._man_files
+        managed_paths = self.man_dirs | self.man_files
         un_managed_paths = self._un_man_dirs | self._un_man_files
         status_paths = self._status_dirs.keys() | self._status_files.keys()
         extended_files = {p for p in self._un_man_files if path_funcs.is_extend_file(p)}
@@ -62,8 +62,8 @@ class ChezmoiTreePaths:
         return self.dir_node_data | self.file_node_data
 
     def _populate_file_node_data(self, *, filtered_files: set[Path]) -> None:
-        for path in self._man_files | self._un_man_files:
-            managed = path in self._man_files
+        for path in self.man_files | self._un_man_files:
+            managed = path in self.man_files
             exists = True if not managed else path.exists()
             status: Sc | None = self._status_files.get(path, None)
             self.file_node_data[path] = NodeData(
@@ -83,13 +83,13 @@ class ChezmoiTreePaths:
         un_managed_paths: set[Path],
         filtered_paths: set[Path],
     ) -> None:
-        for path in {self._dest_dir} | self._man_dirs | self._un_man_dirs:
+        for path in {self._dest_dir} | self.man_dirs | self._un_man_dirs:
             nested_status = False
             nested_managed = False
             nested_filtered = False
             nested_un_managed = False
 
-            managed = path in self._man_dirs
+            managed = path in self.man_dirs
             is_dest_dir = path == self._dest_dir
             status = self._status_dirs.get(path, None)
             exists = True if not managed else path.exists()
