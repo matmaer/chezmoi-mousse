@@ -211,7 +211,6 @@ class OperateTab(TabPane):
         for tree in self.left_side_vertical.query_children(OperateTree).results():
             await tree.update_nodes(store.cm_changes)
         store.cached = CachedCommands()
-        self.content_view.cache.clear()
         self.diff_view.cache.clear()
         self.diff_reverse_view.cache.clear()
         self.paths_without_git_log.clear()

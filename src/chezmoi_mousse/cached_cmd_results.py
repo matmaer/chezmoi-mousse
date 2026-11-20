@@ -4,7 +4,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse import store
+from textual.content import Content
+
+from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.data_types import CommandResult
 from chezmoi_mousse.str_enums import BtnLabel, ReadCmd
 
@@ -22,7 +24,7 @@ __all__ = ["CachedCommands", "DryDefaultsDict"]
 
 @dataclass(slots=True)
 class _DryDefaults:
-    _node_data: NodeData
+    _nd: NodeData
     chezmoi_add: str | None = None
     chezmoi_apply: str | None = None
     chezmoi_destroy: str | None = None
@@ -30,10 +32,10 @@ class _DryDefaults:
     chezmoi_re_add: str | None = None
 
     def __post_init__(self) -> None:
-        if self._node_data.dir_data.dest_dir:
+        if self._nd.dir_data.dest_dir:
             self._dest_dir_defaults()
-        elif self._node_data.managed:
-            if self._node_data.file_path:
+        elif self._nd.managed:
+            if self._nd.file_path:
                 self._managed_file_defaults()
             else:
                 self._managed_dir_defaults()
@@ -58,7 +60,7 @@ class _DryDefaults:
         self.chezmoi_add = ""
         self.chezmoi_forget = ""
         self.chezmoi_destroy = ""
-        if self._node_data.dir_data.nested_status is False:
+        if self._nd.dir_data.nested_status is False:
             self.chezmoi_apply = ""
             self.chezmoi_re_add = ""
         return
@@ -70,18 +72,18 @@ class _DryDefaults:
         self.chezmoi_re_add = ""
 
     def _managed_file_defaults(self) -> None:
-        if self._node_data.status is None:
+        if self._nd.status is None:
             self.chezmoi_apply = ""
             self.chezmoi_re_add = ""
         self._exists_defaults()
 
     def _managed_dir_defaults(self) -> None:
-        dir_data = self._node_data.dir_data
-        if self._node_data.status is None and not dir_data.nested_status:
+        dir_data = self._nd.dir_data
+        if self._nd.status is None and not dir_data.nested_status:
             self.chezmoi_apply = ""
             self.chezmoi_re_add = ""
         if (
-            self._node_data.status is None
+            self._nd.status is None
             and not dir_data.nested_status
             and not dir_data.nested_un_managed
         ):
@@ -89,7 +91,7 @@ class _DryDefaults:
         self._exists_defaults()
 
     def _exists_defaults(self) -> None:
-        if not self._node_data.exists:
+        if not self._nd.exists:
             self.chezmoi_add = ""
             self.chezmoi_destroy = ""
             self.chezmoi_re_add = ""
@@ -109,42 +111,43 @@ class CachedCommands:
     _source_paths: dict[Path, Path | None] = field(
         default_factory=dict[Path, Path | None]
     )
+    _file_content: dict[Path, Content] = field(default_factory=dict[Path, Content])
 
     async def set_dry_defaults(self) -> None:
         self._dry_defaults = {}
-        for path, node_data in store.cm_paths.all_node_data.items():
-            self._dry_defaults[path] = _DryDefaults(node_data)
+        for path, nd in store.cm_paths.all_node_data.items():
+            self._dry_defaults[path] = _DryDefaults(nd)
 
     async def get_dry_results(
-        self, app: ChezmoiGui, node_data: NodeData
+        self, app: ChezmoiGui, nd: NodeData
     ) -> dict[BtnLabel, str]:
         if not self._dry_defaults:
             await self.set_dry_defaults()
 
-        if node_data.path in self._complete_dicts:
-            return self._complete_dicts[node_data.path]
+        if nd.path in self._complete_dicts:
+            return self._complete_dicts[nd.path]
 
-        defaults = self._dry_defaults[node_data.path]
+        defaults = self._dry_defaults[nd.path]
         if defaults.is_complete:
             complete = {k: v for k, v in defaults.btn_dict.items() if v is not None}
-            self._complete_dicts[node_data.path] = complete
+            self._complete_dicts[nd.path] = complete
             return complete
-        path_arg = None if node_data.dir_data.dest_dir else str(node_data.path)
+        path_arg = None if nd.dir_data.dest_dir else str(nd.path)
         new_result = await app.collect_chezmoi_paths_in_scope(
-            path_arg, self._dry_defaults[node_data.path].btn_dict
+            path_arg, self._dry_defaults[nd.path].btn_dict
         )
-        self._complete_dicts[node_data.path] = new_result
+        self._complete_dicts[nd.path] = new_result
         return new_result
 
-    async def get_source_path(self, app: ChezmoiGui, target_path: Path) -> Path | None:
-        if target_path in self._source_paths:
-            return self._source_paths[target_path]
+    async def get_source_path(self, app: ChezmoiGui, target: Path) -> Path | None:
+        if target in self._source_paths:
+            return self._source_paths[target]
 
-        cr = await app.run_chezmoi_cmd(ReadCmd.source_path, str(target_path))
+        cr = await app.run_chezmoi_cmd(ReadCmd.source_path, str(target))
         source_path = (
             Path(cr.out_list[0]) if cr.returncode == 0 and cr.out_list else None
         )
-        self._source_paths[target_path] = source_path
+        self._source_paths[target] = source_path
         return source_path
 
     async def get_git_log(self, app: ChezmoiGui, path: str | None) -> CommandResult:
@@ -157,28 +160,60 @@ class CachedCommands:
         self._git_log_results[store_path] = new_result
         return new_result
 
+    async def get_file_content(
+        self, app: ChezmoiGui, path: Path, *, exists: bool
+    ) -> Content:
+        if path in self._file_content:
+            return self._file_content[path]
+
+        raw = "File is empty or contains only whitespace"
+        if not exists:
+            cmd_result = await app.run_chezmoi_cmd(ReadCmd.cat, str(path))
+            if cmd_result.returncode != 0:
+                raw = cmd_result.std_err
+            elif cmd_result.std_out.strip():
+                raw = cmd_result.std_out
+        else:
+            max_chars = 500000
+            limit_line = f"\n--- Read file limited to {max_chars} characters ---"
+            if path.is_dir():
+                raw = f"Trying to get file contents for a directory: {path}"
+            else:
+                try:
+                    with path.open("r", encoding="utf-8") as f:
+                        txt = f.read(max_chars + 2)
+                except (PermissionError, OSError, UnicodeDecodeError) as e:
+                    txt = str(e)
+                if txt.strip():
+                    raw = txt + limit_line if len(txt) > max_chars else txt
+
+        self._file_content[path] = tchezmoi.highlight_str(raw, path)
+        return self._file_content[path]
+
     async def warm_top_level_cache(self, app: ChezmoiGui) -> None:
         top_level_managed = [
-            node_data
-            for path, node_data in store.cm_paths.all_node_data.items()
-            if node_data.managed and path.parent == store.cfg.dest_dir
+            nd
+            for path, nd in store.cm_paths.all_node_data.items()
+            if nd.managed and path.parent == store.cfg.dest_dir
         ]
         if not top_level_managed:
             return
 
-        async def warm_node(node_data: NodeData) -> None:
-            await self.get_dry_results(app, node_data)
-            source_path = await self.get_source_path(app, node_data.path)
+        async def warm_node(nd: NodeData) -> None:
+            await self.get_dry_results(app, nd)
+            source_path = await self.get_source_path(app, nd.path)
             if source_path is not None:
                 await self.get_git_log(app, str(source_path))
+            if nd.managed and nd.file_path:
+                await self.get_file_content(app, nd.path, exists=nd.exists)
 
         workers = [
             app.run_worker(
-                warm_node(node_data),
-                name=f"warm_{node_data.path.name}",
+                warm_node(nd),
+                name=f"warm_{nd.path.name}",
                 group="warm_cache_workers",
                 exit_on_error=False,
             )
-            for node_data in top_level_managed
+            for nd in top_level_managed
         ]
         await app.workers.wait_for_complete(workers)

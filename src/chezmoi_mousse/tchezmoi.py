@@ -4,7 +4,6 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from textual.content import Content
 from textual.highlight import HighlightTheme, highlight
 
 from chezmoi_mousse import store
@@ -13,6 +12,8 @@ from chezmoi_mousse.gui.common.messages import CommandResultMsg
 from chezmoi_mousse.str_enums import LogStr, ReadCmd
 
 if TYPE_CHECKING:
+    from textual.content import Content
+
     from chezmoi_mousse.data_types import CommandResult
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
     from chezmoi_mousse.str_enums import WriteCmd
@@ -32,7 +33,7 @@ _NoErrorHighlightTheme.STYLES = {
 }
 
 
-def _highlight_str(to_highlight: str, file_path: Path) -> Content:
+def highlight_str(to_highlight: str, file_path: Path) -> Content:
     return highlight(to_highlight, path=str(file_path), theme=_NoErrorHighlightTheme)
 
 
@@ -55,32 +56,3 @@ async def run_chezmoi_cmd(
         app.logs_tab.cmd_result = command_result
     app.post_message(CommandResultMsg(command_result))
     return command_result
-
-
-def get_highlighted_file_contents(file_path: Path) -> Content:
-    if file_path.is_dir():
-        raise ValueError(f"Trying to get file contents for a directory: {file_path}")
-    try:
-        max_chars = 500000
-        with file_path.open("r", encoding="utf-8") as f:
-            # Over-read by 1 char to test truncation in 1 I/O btn_label
-            data = f.read(max_chars + 1)
-        truncated = len(data) > max_chars
-        f_contents = data[:max_chars]
-        if not f_contents.strip():
-            f_contents = "File is empty or contains only whitespace"
-        elif truncated:
-            f_contents += f"\n--- Read file limited to {max_chars} characters ---"
-    except (PermissionError, OSError, UnicodeDecodeError) as e:
-        return Content(str(e))
-    return _highlight_str(f_contents, file_path)
-
-
-async def get_highlighted_chezmoi_cat_output(
-    app: ChezmoiGui, *, file_path: Path
-) -> Content:
-    cmd_result = await app.run_chezmoi_cmd(ReadCmd.cat, str(file_path))
-    f_contents = cmd_result.std_out
-    if not f_contents.strip():
-        return Content("File is empty or contains only whitespace")
-    return _highlight_str(f_contents, file_path)

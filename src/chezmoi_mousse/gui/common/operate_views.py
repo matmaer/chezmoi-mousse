@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 from rich.markup import escape
 from textual import work
@@ -8,7 +8,7 @@ from textual.containers import ScrollableContainer, Vertical
 from textual.reactive import reactive
 from textual.widgets import DataTable, Static
 
-from chezmoi_mousse import tchezmoi
+from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import ColorVar, LabelStr, ReadCmd, Tcss
 
@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 
     from textual import getters
     from textual.app import ComposeResult
-    from textual.content import Content
 
     from chezmoi_mousse.data_types import CommandResult, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
@@ -32,8 +31,6 @@ class ContentView(Vertical):
 
     node_data: reactive[NodeData | None] = reactive(None, init=False)
 
-    cache: ClassVar[dict[Path, Content]] = {}
-
     def compose(self) -> ComposeResult:
         yield Static(markup=False, classes=Tcss.blue_label)
         yield ScrollableContainer(Static(markup=False))
@@ -44,25 +41,12 @@ class ContentView(Vertical):
         self.content_static = scrollable_container.query_exactly_one(Static)
 
     @work(description="update file contents in content view")
-    async def _update_file_content(self, node_data: NodeData) -> None:
-        path = node_data.path
-        if path in self.cache:
-            f_content = self.cache[path]
-        else:
-            if not node_data.exists:
-                f_content = await tchezmoi.get_highlighted_chezmoi_cat_output(
-                    self.app, file_path=path
-                )
-                self.cmd_label.update(escape(f"{ReadCmd.cat.pretty_cmd} {path}"))
-            else:
-                self.cmd_label.update(LabelStr.read_file_output)
-                f_content = tchezmoi.get_highlighted_file_contents(path)
-            self.cache[path] = f_content
-        self.content_static.update(f_content)
+    async def _update_file_content(self, path: Path, *, exists: bool) -> None:
+        content = await store.cached.get_file_content(self.app, path, exists=exists)
+        self.content_static.update(content)
 
     def watch_node_data(self, node_data: NodeData) -> None:
-        assert node_data.file_path, "ContentView requires a file path"
-        self._update_file_content(node_data)
+        self._update_file_content(node_data.path, exists=node_data.exists)
 
 
 class _DiffViewBase(Vertical):
