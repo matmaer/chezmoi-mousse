@@ -201,6 +201,39 @@ class OperateTab(TabPane):
             if cr.returncode == 0:
                 await self.git_log_view.update_widgets(cr)
                 self.git_log_view.display = True
+        elif radio_label == LabelStr.radio_contents and (
+            node_data.file_path or node_data.path.is_file()
+        ):
+            self.content_view.node_data = node_data
+            self.content_view.display = True
+        elif radio_label == LabelStr.radio_diff and node_data.status_path:
+            self.diff_view.node_data = node_data
+            self.diff_view.display = True
+        elif radio_label == LabelStr.radio_diff_reverse and node_data.status_path:
+            self.diff_reverse_view.node_data = node_data
+            self.diff_reverse_view.display = True
+        elif radio_label == LabelStr.radio_path_view:
+            self.path_view.node_data = node_data
+            self.path_view.display = True
+        if (
+            not (
+                self.git_log_view.display
+                or self.content_view.display
+                or self.diff_view.display
+                or self.diff_reverse_view.display
+            )
+            and radio_label != LabelStr.radio_path_view
+        ):
+            map: dict[str, LabelStr] = {
+                LabelStr.radio_git_log: LabelStr.no_git_log_path,
+                LabelStr.radio_contents: LabelStr.select_file_path,
+                LabelStr.radio_diff: LabelStr.select_status_path,
+                LabelStr.radio_diff_reverse: LabelStr.select_status_path,
+            }
+            self.no_show_label.update(map[radio_label])
+            self.no_show_label.display = True
+            self.path_view.node_data = node_data
+            self.path_view.display = True
 
     @work(description="refresh trees")
     async def refresh_trees(self) -> bool:

@@ -44,6 +44,10 @@ class ContentView(Vertical):
     async def _update_file_content(self, path: Path, *, exists: bool) -> None:
         content = await store.cached.get_file_content(self.app, path, exists=exists)
         self.content_static.update(content)
+        if not exists:
+            self.cmd_label.update(escape(f"{ReadCmd.cat.pretty_cmd} {path}"))
+        else:
+            self.cmd_label.update(LabelStr.read_file_output)
 
     def watch_node_data(self, node_data: NodeData) -> None:
         self._update_file_content(node_data.path, exists=node_data.exists)
