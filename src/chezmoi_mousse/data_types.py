@@ -80,17 +80,21 @@ class ParsedDumpConfig:
     def auto_push(self) -> bool:
         return self._parsed_cfg["git"]["autopush"]
 
+    @property
+    def dest_dir_str(self) -> str:
+        return self._parsed_cfg["destDir"]
+
     @cached_property
     def dest_dir(self) -> Path:
         return Path(self._parsed_cfg["destDir"])
 
     @property
-    def dest_dir_str(self) -> str:
-        return self._parsed_cfg["destDir"]
-
-    @property
     def source_dir_str(self) -> str:
         return self._parsed_cfg["sourceDir"]
+
+    @cached_property
+    def source_dir(self) -> Path:
+        return Path(self._parsed_cfg["sourceDir"])
 
     @cached_property
     def git_index(self) -> Path:

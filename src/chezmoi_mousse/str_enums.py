@@ -561,6 +561,62 @@ class TreeName(StrEnum):
 ##############################################
 
 
+def get_pretty_flag(flag: str, default: str | None) -> str:
+    flag_name, flag_value = flag.split("=", 1)
+    if (default == "false" and flag_value == "false") or (
+        default == "true" and flag_value == "true"
+    ):
+        return flag_name
+    return flag
+
+
+class _GlobalFlag(StrEnum):
+    """Flags which default to false if omitted, in a separate enum for pretty command
+    construction.
+    """
+
+    # Global flags (pure bool flag, default to false if omitted and
+    # true if specified without an argument
+    debug_false = "--debug=false"
+    dry_run_false = "--dry-run=false"
+    dry_run_true = "--dry-run=true"
+    error_on_conflict_false = "--error-on-conflict=false"
+    force_false = "--force=false"
+    force_true = "--force=true"
+    interactive_false = "--interactive=false"
+    interactive_true = "--interactive=true"
+    keep_going_false = "--keep-going=false"
+    less_interactive_false = "--less-interactive=false"
+    no_pager_true = "--no-pager=true"
+    no_tty_true = "--no-tty=true"
+    skip_secrets_true = "--skip-secrets=true"  # NOTE: not yet supported
+    source_path_false = "--source-path=false"
+
+    # not strickly boolean flags, defaults to auto or file
+    color_off = "--color=off"
+    progress_false = "--progress=false"
+    mode_file = "--mode=file"
+
+    @property
+    def hidden_flags(self) -> tuple[str, ...]:
+        return (
+            _GlobalFlag.color_off.value,
+            _GlobalFlag.progress_false.value,
+            _GlobalFlag.debug_false.value,
+            _GlobalFlag.less_interactive_false.value,
+            _GlobalFlag.no_pager_true.value,
+            _GlobalFlag.no_tty_true.value,
+            _GlobalFlag.skip_secrets_true.value,
+            _GlobalFlag.source_path_false.value,
+        )
+
+    @property
+    def pretty_flag(self) -> str:
+        if self.value in self.hidden_flags:
+            return ""
+        return get_pretty_flag(self.value, "false")
+
+
 class _ChezmoiGitArgs(Enum):
     _option_terminator = "--"
     global_args = ("--no-pager", "--no-advice")
@@ -580,57 +636,184 @@ class _ChezmoiGitArgs(Enum):
 
 class _GlobalArgs(Enum):
     _global_defaults = (
-        "--color=off",
-        "--keep-going=false",
-        "--less-interactive=false",
-        "--mode=file",
-        "--no-pager=true",
-        "--no-tty=true",
-        "--progress=false",
-        "--skip-secrets=true",  # NOTE: not yet supported
-        "--use-builtin-diff=true",
-        "--use-builtin-git=true",
-        # "--error-on-conflict=false", # noqa: ERA001 #TODO implement
+        _GlobalFlag.color_off,
+        _GlobalFlag.debug_false,
+        _GlobalFlag.error_on_conflict_false,
+        _GlobalFlag.keep_going_false,
+        _GlobalFlag.less_interactive_false,
+        _GlobalFlag.mode_file,
+        _GlobalFlag.no_pager_true,
+        _GlobalFlag.no_tty_true,
+        _GlobalFlag.progress_false,
+        _GlobalFlag.skip_secrets_true,
     )
-    _force_true = "--force=true"
-    _force_false = "--force=false"
-    _interactive_false = "--interactive=false"
-    _interactive_true = "--interactive=true"
-    _dry_run_arg = "--dry-run=true"
-    non_interactive = (*_global_defaults, _interactive_false, _force_true)
+    non_interactive = (
+        *_global_defaults,
+        _GlobalFlag.force_false,
+        _GlobalFlag.interactive_false,
+    )
     # --no-tty=true makes chezmoi prompt over stdin/stdout instead of /dev/tty
-    interactive = (*_global_defaults, _interactive_true, _force_false)
-    dry_interactive = (*interactive, _dry_run_arg)
-    dry_init_interactive = (*non_interactive, _dry_run_arg)
+    interactive = (
+        *_global_defaults,
+        _GlobalFlag.force_false,
+        _GlobalFlag.interactive_true,
+    )
+    dry_interactive = (*interactive, _GlobalFlag.dry_run_true)
+    dry_init_interactive = (*non_interactive, _GlobalFlag.dry_run_true)
+
+    @property
+    def _long_pretty_args(self) -> tuple[str, ...]:
+        flags: tuple[str, ...] = ()
+        if self is _GlobalArgs.non_interactive:
+            flags = tuple(f.pretty_flag for f in _GlobalArgs.non_interactive.value)
+        elif self is _GlobalArgs.interactive:
+            flags = tuple(f.pretty_flag for f in _GlobalArgs.interactive.value)
+        elif self is _GlobalArgs.dry_interactive:
+            flags = tuple(f.pretty_flag for f in _GlobalArgs.dry_interactive.value)
+        elif self is _GlobalArgs.dry_init_interactive:
+            flags = tuple(f.pretty_flag for f in _GlobalArgs.dry_init_interactive.value)
+        else:
+            raise ValueError(f"Unhandled _GlobalArgs value: {self}")
+        return tuple(pretty_flag for pretty_flag in flags if pretty_flag.strip())
+
+    @property
+    def long_pretty(self) -> str:
+        return " ".join(self._long_pretty_args)
+
+    @property
+    def short_pretty(self) -> str | None:
+        to_show = _GlobalFlag.interactive_true
+        return to_show.pretty_flag if to_show in self._long_pretty_args else None
 
 
-class _VerbArgs(StrEnum):
-    init_guess_repo_false = "--guess-repo-url=false"
-    init_apply_false = "--apply=false"
-    init_data_false = "--data=false"
-    init_exclude = "--exclude=encrypted,scripts,always,symlinks"
-    init_recurse = "--recurse-submodules"
-    format_json = "--format=json"
+class _InitFlags(StrEnum):
+    # booleans
+    apply_false = "--apply=false"
+    apply_true = "--apply=true"
+    data_false = "--data=false"
+    data_true = "--data=true"
+    exclude = "--exclude=encrypted,scripts,always,symlinks"
+    git_lfs_false = "--git-lfs=false"
+    git_lfs_true = "--git-lfs=true"
+    guess_repo_false = "--guess-repo-url=false"
+    guess_repo_true = "--guess-repo-url=true"
+    one_shot_false = "--one-shot=false"
+    one_shot_true = "--one-shot=true"
+    prompt_defaults_false = "--prompt-defaults=false"
+    prompt_defaults_true = "--prompt-defaults=true"
+    prompt_false = "--prompt=false"
+    prompt_true = "--prompt=true"
+    purge_binary_false = "--purge=false"
+    purge_binary_true = "--purge=true"
+    purge_source_dir_false = "--purge=false"
+    purge_source_dir_true = "--purge=true"
+    recurse_false = "--recurse-submodules=false"
+    recurse_true = "--recurse-submodules=true"
+    ssh_false = "--ssh=false"
+    ssh_true = "--ssh=true"
+    recursive_false = "--recursive=false"
+
+    @property
+    def default_true(self) -> tuple[str, ...]:
+        return (
+            _InitFlags.data_true.value,
+            _InitFlags.guess_repo_true.value,
+            _InitFlags.recurse_true.value,
+        )
+
+    @property
+    def default_false(self) -> tuple[str, ...]:
+        return (
+            _InitFlags.apply_false.value,
+            _InitFlags.git_lfs_false.value,
+            _InitFlags.one_shot_false.value,
+            _InitFlags.prompt_false.value,
+            _InitFlags.prompt_defaults_false.value,
+            _InitFlags.purge_source_dir_false.value,
+            _InitFlags.ssh_false.value,
+            _InitFlags.purge_binary_false.value,
+        )
+
+    @property
+    def pretty_flag(self) -> str | None:
+        default: str | None = None
+        default = "true" if self.value in self.default_true else None
+        default = "false" if self.value in self.default_false else default
+        return get_pretty_flag(self.value, default)
+
+
+class _ManagedFlags(StrEnum):
+    # booleans
     include_dirs = "--include=dirs"
     include_files = "--include=files"
     path_style_absolute = "--path-style=absolute"
-    prompt = "--prompt=true"
     recursive_false = "--recursive=false"
-    reverse = "--reverse"
-    tree = "--tree"
+    recursive_true = "--recursive=true"
+    tree_true = "--tree=true"
+    tree_false = "--tree=false"
+
+    @property
+    def bool_flags(self) -> tuple[str, ...]:
+        return (
+            _ManagedFlags.recursive_false.value,
+            _ManagedFlags.recursive_true.value,
+            _ManagedFlags.tree_false.value,
+            _ManagedFlags.tree_true.value,
+        )
+
+    @property
+    def pretty_flags(self) -> str | None:
+        pretty_flags: list[str] = []
+        for flag in _ManagedFlags:
+            flag_value = flag.value.split("=")[1]
+            default = flag_value
+            if self.value in self.bool_flags:
+                default = (
+                    "true"
+                    if self.value is _ManagedFlags.recursive_true.value
+                    else "false"
+                )
+                pretty_flags.append(get_pretty_flag(self.value, default))
+            elif self is not _ManagedFlags.path_style_absolute:
+                pretty_flags.append(get_pretty_flag(self.value, default))
+        if pretty_flags:
+            return " ".join(pretty_flags)
+
+
+class _ChezmoiAddFlags(StrEnum):
+    recursive_false = "--recursive=false"
+    recursive_true = "--recursive=true"
+    prompt_false = "--prompt=false"
+    prompt_true = "--prompt=true"
+
+    @property
+    def pretty_flag(self) -> str | None:
+        flag_name = self.value.split("=")[0]
+        default = "false" if flag_name == "--prompt" else "true"
+        return get_pretty_flag(self.value, default)
+
+
+class _ChezmoiDiffFlags(StrEnum):
+    reverse_true = "--reverse=true"
+    reverse_false = "--reverse=false"
+
+    @property
+    def pretty_flag(self) -> str | None:
+        return get_pretty_flag(self.value, "false")
 
 
 class ReadCmd(Enum):
+    _format_json = "--format=json"
     cat = (*_GlobalArgs.non_interactive.value, "cat")
     cat_config = (*_GlobalArgs.non_interactive.value, "cat-config")
     diff = (*_GlobalArgs.non_interactive.value, "diff")
-    diff_reverse = (*_GlobalArgs.non_interactive.value, "diff", _VerbArgs.reverse.value)
-    doctor = (*_GlobalArgs.non_interactive.value, "doctor")
-    dump_config = (
+    diff_reverse = (
         *_GlobalArgs.non_interactive.value,
-        "dump-config",
-        _VerbArgs.format_json.value,
+        "diff",
+        _ChezmoiDiffFlags.reverse_true.value,
     )
+    doctor = (*_GlobalArgs.non_interactive.value, "doctor")
+    dump_config = (*_GlobalArgs.non_interactive.value, "dump-config")
     git_dir = (
         *_GlobalArgs.non_interactive.value,
         "git",
@@ -650,45 +833,44 @@ class ReadCmd(Enum):
     managed_dirs = (
         *_GlobalArgs.non_interactive.value,
         "managed",
-        _VerbArgs.path_style_absolute.value,
-        _VerbArgs.include_dirs.value,
+        _ManagedFlags.path_style_absolute.value,
+        _ManagedFlags.include_dirs.value,
     )
     managed_files = (
         *_GlobalArgs.non_interactive.value,
         "managed",
-        _VerbArgs.path_style_absolute.value,
-        _VerbArgs.include_files.value,
+        _ManagedFlags.path_style_absolute.value,
+        _ManagedFlags.include_files.value,
     )
     source_path = (*_GlobalArgs.non_interactive.value, "source-path")
     status_dirs = (
         *_GlobalArgs.non_interactive.value,
         "status",
-        _VerbArgs.path_style_absolute.value,
-        _VerbArgs.include_dirs.value,
+        _ManagedFlags.path_style_absolute.value,
+        _ManagedFlags.include_dirs.value,
     )
     status_files = (
         *_GlobalArgs.non_interactive.value,
         "status",
-        _VerbArgs.path_style_absolute.value,
-        _VerbArgs.include_files.value,
+        _ManagedFlags.path_style_absolute.value,
+        _ManagedFlags.include_files.value,
     )
     unmanaged_dirs = (
         *_GlobalArgs.non_interactive.value,
         "unmanaged",
-        _VerbArgs.path_style_absolute.value,
-        _VerbArgs.include_dirs.value,
+        _ManagedFlags.path_style_absolute.value,
+        _ManagedFlags.include_dirs.value,
     )
     unmanaged_files = (
         *_GlobalArgs.non_interactive.value,
         "unmanaged",
-        _VerbArgs.path_style_absolute.value,
-        _VerbArgs.include_files.value,
+        _ManagedFlags.path_style_absolute.value,
+        _ManagedFlags.include_files.value,
     )
-    template_data = (
-        *_GlobalArgs.non_interactive.value,
-        "data",
-        _VerbArgs.format_json.value,
-    )
+    template_data = (*_GlobalArgs.non_interactive.value, "data", _format_json)
+
+    @cached_property
+    def pretty_full_cmd(self) -> str: ...
 
     @cached_property
     def pretty_cmd(self) -> str:
@@ -697,7 +879,8 @@ class ReadCmd(Enum):
             *_ChezmoiGitArgs.global_args.value,
             *_ChezmoiGitArgs.git_log_args.value,
             _ChezmoiGitArgs.verbose.value,
-            *(_VerbArgs.format_json.value, _VerbArgs.path_style_absolute.value),
+            ReadCmd._format_json.value,
+            _ManagedFlags.path_style_absolute.value,
         )
         verb_str = " ".join(a for a in self.value if a not in ugly_args)
         if "git" in verb_str and verb_str.count("--") == 1:
@@ -725,19 +908,19 @@ class WriteCmd(Enum):
     init_repo = (
         *_GlobalArgs.dry_init_interactive.value,
         _WriteVerb.init.value,
-        _VerbArgs.init_guess_repo_false.value,
-        _VerbArgs.init_apply_false.value,
-        _VerbArgs.init_data_false.value,
-        _VerbArgs.init_exclude.value,
-        _VerbArgs.init_recurse.value,
+        _InitFlags.guess_repo_false.value,
+        _InitFlags.apply_false.value,
+        _InitFlags.data_false.value,
+        _InitFlags.exclude.value,
+        _InitFlags.recurse_false.value,
     )
     purge = (*_GlobalArgs.interactive.value, _WriteVerb.purge.value)
 
     add = (
         *_GlobalArgs.interactive.value,
         _WriteVerb.add.value,
-        _VerbArgs.prompt.value,
-        _VerbArgs.recursive_false.value,
+        _ChezmoiAddFlags.prompt_true.value,
+        _ChezmoiAddFlags.recursive_false.value,
     )
     apply = (*_GlobalArgs.interactive.value, _WriteVerb.apply.value)
     destroy = (*_GlobalArgs.interactive.value, _WriteVerb.destroy.value)
@@ -747,8 +930,8 @@ class WriteCmd(Enum):
     dry_add = (
         *_GlobalArgs.dry_interactive.value,
         _WriteVerb.add.value,
-        _VerbArgs.prompt.value,
-        _VerbArgs.recursive_false.value,
+        _ChezmoiAddFlags.prompt_false.value,
+        _ChezmoiAddFlags.recursive_false.value,
     )
     dry_apply = (*_GlobalArgs.dry_interactive.value, _WriteVerb.apply.value)
     dry_destroy = (*_GlobalArgs.dry_interactive.value, _WriteVerb.destroy.value)

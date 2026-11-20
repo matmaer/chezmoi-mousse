@@ -15,10 +15,12 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import CommandResult
-from chezmoi_mousse.str_enums import ChezmoiPrompts, LogStr, ReadCmd, WriteCmd
+from chezmoi_mousse.str_enums import ChezmoiPrompts, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
+
+    from chezmoi_mousse.str_enums import ReadCmd
 
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
@@ -54,7 +56,12 @@ def get_pretty_path_str(path: str | Path) -> str:
     assert path_obj.is_absolute()
     if not store.app_state.init_completed:
         return str(path_obj)
-    return str(path_obj.relative_to(store.cfg.dest_dir))
+    elif path_obj.is_relative_to(store.cfg.dest_dir):
+        return str(path_obj.relative_to(store.cfg.dest_dir))
+    elif path_obj.is_relative_to(store.cfg.source_dir):
+        return str(path_obj.relative_to(store.cfg.source_dir))
+    else:
+        return ""
 
 
 def create_exec_data(
@@ -75,24 +82,10 @@ def create_exec_data(
         pretty_cmd_list.append(verb_arg)
     elif isinstance(verb_arg, (str, Path)):
         pretty_cmd_list.append(get_pretty_path_str(verb_arg))
-    elif cmd_enum in (ReadCmd.source_path, WriteCmd.add, WriteCmd.dry_add):
-        assert verb_arg
-        if cmd_enum is ReadCmd.source_path and (
-            store.cm_paths.man_dirs or store.cm_paths.man_files
-        ):
-            first_path = Path(verb_arg[0])
-            is_dir = first_path in store.cm_paths.man_dirs or first_path.is_dir()
-            is_file = first_path in store.cm_paths.man_files or first_path.is_file()
-            assert is_dir != is_file
-            pretty_cmd_list.append(
-                LogStr.on_managed_dirs if is_dir else LogStr.on_managed_files
-            )
-        elif cmd_enum in (WriteCmd.add, WriteCmd.dry_add):
-            path_objects: list[Path] = [Path(p) for p in verb_arg]
-            rel_paths = [get_pretty_path_str(p) for p in path_objects]
-            pretty_cmd_list.extend(p_str for p_str in rel_paths)
-        else:
-            raise ValueError(f"Unexpected condition: {cmd_enum}, {verb_arg!r}")
+    elif cmd_enum in (WriteCmd.add, WriteCmd.dry_add):
+        path_objects: list[Path] = [Path(p) for p in verb_arg]
+        rel_paths = [get_pretty_path_str(p) for p in path_objects]
+        pretty_cmd_list.extend(p_str for p_str in rel_paths)
     else:
         raise ValueError(f"Unexpected condition: {cmd_enum}, {verb_arg!r}")
     return (tuple(chezmoi_args), " ".join(s for s in pretty_cmd_list if s))
