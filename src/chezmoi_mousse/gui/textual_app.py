@@ -106,7 +106,6 @@ class ChezmoiGui(App[str]):
 
     def on_mount(self) -> None:
         self.cached = CachedCommands(self)
-        self.pre_mount_results: list[CommandResult] = []
         self.current_node: NodeData
         self.query_exactly_one(TabbedContent).border_title = TITLE
         self.maximize_toggle = False
@@ -119,6 +118,8 @@ class ChezmoiGui(App[str]):
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
         if store.app_state.init_completed is True:
             self.logs_tab.cmd_result = cmd_result
+            if cmd_result.cmd_enum is ReadCmd.doctor:
+                await self.logs_tab.log_doctor_summary(cmd_result)
         if isinstance(self.screen, SplashScreen):
             await self.splash_screen.write_log_msg(cmd_result=cmd_result)
 
@@ -145,6 +146,7 @@ class ChezmoiGui(App[str]):
             self.run_worker(
                 self._run_and_log(cmd, on_result=update_config_tab),
                 name=cmd.name,
+                description=f"{cmd.value} worker",
                 group="splash_log_workers",
                 exit_on_error=False,
             )
@@ -174,6 +176,7 @@ class ChezmoiGui(App[str]):
             cmd: self.run_worker(
                 self._run_and_log(cmd),
                 name=cmd.name,
+                description=f"managed {cmd.value} worker",
                 group="managed_read_workers",
                 exit_on_error=False,
             )
@@ -245,10 +248,11 @@ class ChezmoiGui(App[str]):
         start_time = time.perf_counter()
         await self.push_screen(self.splash_screen)
 
+        pre_mount_results: list[CommandResult] = []
         for cmd in (ReadCmd.git_dir, WriteCmd.init, ReadCmd.dump_config):
             cmd_result = await self.run_chezmoi_cmd(cmd, verb_arg=None)
-            self.pre_mount_results.append(cmd_result)
-        await store.decode_and_store_config(self.pre_mount_results[-1].std_out)
+            pre_mount_results.append(cmd_result)
+        await store.decode_and_store_config(pre_mount_results[-1].std_out)
         await self.splash_screen.write_log_msg(
             prefix_suffix=(ReadCmd.dump_config.pretty_cmd, LogStr.decoded)
         )
@@ -258,58 +262,45 @@ class ChezmoiGui(App[str]):
         await tabbed_content.add_pane(
             InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init)
         )
-        await tabbed_content.add_pane(
-            LogsTab(id=BtnLabel.logs.pane_id, title=BtnLabel.logs)
-        )
+        await tabbed_content.add_pane(LogsTab(pre_mount_results))
+        self.logs_tab = self.query_exactly_one(LogsTab)
         await tabbed_content.add_pane(
             ConfigTab(id=BtnLabel.config.pane_id, title=BtnLabel.config)
         )
         await tabbed_content.add_pane(
             DebugTab(id=BtnLabel.debug.pane_id, title=BtnLabel.debug)
         )
-
-        self.logs_tab = self.query_exactly_one(LogsTab)
         self.debug_log = self.query_exactly_one(DebugLog)
+
         store.app_state.init_completed = True
 
-        splash_worker = self.run_worker(
-            self._run_splash_commands(), name="splash_commands", exit_on_error=False
-        )
-        managed_worker = self.run_worker(
-            self.run_managed_commands(), name="managed_commands", exit_on_error=False
-        )
-        await self.workers.wait_for_complete([splash_worker, managed_worker])
-        await self.cached.warm_top_level_cache()
-
-        for cr in self.pre_mount_results:
-            self.logs_tab.cmd_result = cr
+        s_worker = self.run_worker(self._run_splash_commands(), exit_on_error=False)
+        m_worker = self.run_worker(self.run_managed_commands(), exit_on_error=False)
+        await self.workers.wait_for_complete([s_worker, m_worker])
+        await self.cached.create(self, store.cm_paths.all_node_data)
 
         await tabbed_content.add_pane(
             OperateTab(id=BtnLabel.operate.pane_id, title=BtnLabel.operate),
             before=BtnLabel.init.pane_id,
         )
-        self.current_node = store.cm_paths.dest_dir_node_data
         self.operate_tab = self.query_exactly_one(OperateTab)
-        tabbed_content.active = BtnLabel.operate.pane_id
+        self.current_node = store.cm_paths.dest_dir_node_data
         self.operate_tab.show_dest_dir()
         await tabbed_content.add_pane(InteractiveTab(), after=BtnLabel.operate.pane_id)
+        tabbed_content.active = BtnLabel.operate.pane_id
+        await self.splash_screen.dismiss_after_fade_loop()
         elapsed = time.perf_counter() - start_time
         self.logs_tab.log_lines = [f"Startup completed in {elapsed:.3f}s"]
-        await self.splash_screen.dismiss_after_fade_loop()
 
     async def run_chezmoi_cmd(
-        self, cmd_enum: ReadCmd | WriteCmd, verb_arg: str | None = None
+        self, cmd: ReadCmd | WriteCmd, verb_arg: str | None = None
     ) -> CommandResult:
-        worker = self.run_worker(
-            self._run_and_log(cmd_enum, verb_arg),
-            name=cmd_enum.name,
+        return await self.run_worker(
+            self._run_and_log(cmd, verb_arg),
+            name=cmd.name,
+            description=f"{cmd.value} worker",
             exit_on_error=False,
-        )
-        await self.workers.wait_for_complete([worker])
-        if worker.error is not None:
-            raise worker.error
-        assert worker.result is not None
-        return worker.result
+        ).wait()
 
     def run_chezmoi_interactive(
         self,
@@ -368,8 +359,6 @@ class ChezmoiGui(App[str]):
                 btn.dry_cmd, path, answer_no, ignore_output
             )
             await self.workers.wait_for_complete([worker])
-            if worker.error is not None:
-                raise worker.error
             assert worker.result is not None
             self.logs_tab.cmd_result = worker.result
             if worker.result.out_list:
@@ -378,14 +367,15 @@ class ChezmoiGui(App[str]):
 
         scope_workers: dict[BtnLabel, Worker[str]] = {
             btn: self.run_worker(
-                collect_command(btn), name=f"scope_{btn.name}", exit_on_error=False
+                collect_command(btn),
+                name=btn.name,
+                description=f"{btn.value} collect command worker",
+                exit_on_error=False,
             )
             for btn in needs_update
         }
         await self.workers.wait_for_complete(list(scope_workers.values()))
         for btn, worker in scope_workers.items():
-            if worker.error is not None:
-                raise worker.error
             dry_dict[btn] = worker.result
         return {k: v for k, v in dry_dict.items() if v is not None}
 

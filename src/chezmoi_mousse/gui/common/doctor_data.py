@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 from rich.text import Text
 from textual.widgets import DataTable
 
-from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import ColorVar
 
 if TYPE_CHECKING:
@@ -39,7 +38,7 @@ class DoctorTable(DataTable[Text]):
         for line in doctor_lines[1:]:
             row = tuple(line.split(maxsplit=2))
             if len(row) < 3:
-                widget_factory.log_static(
+                self.app.logs_tab.log_static(
                     f"Unable to parse row in git log: {row}", ColorVar.text_error
                 )
                 continue

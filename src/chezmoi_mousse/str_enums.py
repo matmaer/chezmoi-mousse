@@ -325,6 +325,7 @@ class LogStr(StrEnum):
     auto_log = "psutil is auto logging"
     auto_log_started = "auto log started"
     auto_log_stopped = "auto log stopped"
+    create_cache = "Create initial cache"
     debug_log_initialized = "Debug log initialized"
     debug_tab_enabled = "Debug tab enabled"
     doctor_errors_found = "See the Config tab for errors"

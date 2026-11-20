@@ -5,10 +5,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.content import Content
+from textual.widgets import Static
 
 from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.data_types import CommandResult
-from chezmoi_mousse.str_enums import BtnLabel, ReadCmd
+from chezmoi_mousse.str_enums import BtnLabel, ColorVar, LogStr, ReadCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import NodeData
@@ -25,6 +26,7 @@ __all__ = ["CachedCommands", "DryDefaultsDict"]
 @dataclass(slots=True)
 class _DryDefaults:
     _nd: NodeData
+    is_complete: bool = False
     chezmoi_add: str | None = None
     chezmoi_apply: str | None = None
     chezmoi_destroy: str | None = None
@@ -44,17 +46,14 @@ class _DryDefaults:
 
     @property
     def btn_dict(self) -> DryDefaultsDict:
-        return {label: getattr(self, label.name) for label in BtnLabel.op_chezmoi()}
-
-    @property
-    def is_complete(self) -> bool:
-        return None not in (
+        self.is_complete = None not in (
             self.chezmoi_add,
             self.chezmoi_apply,
             self.chezmoi_destroy,
             self.chezmoi_forget,
             self.chezmoi_re_add,
         )
+        return {label: getattr(self, label.name) for label in BtnLabel.op_chezmoi()}
 
     def _dest_dir_defaults(self) -> None:
         self.chezmoi_add = ""
@@ -113,34 +112,85 @@ class CachedCommands:
         default_factory=dict[Path, Path | None]
     )
     _file_content: dict[Path, Content] = field(default_factory=dict[Path, Content])
+    _git_diff_widgets: dict[Path, list[Static]] = field(
+        default_factory=dict[Path, list[Static]]
+    )
 
-    async def __post_init__(self) -> None:
-        self.set_dry_defaults()
+    @classmethod
+    async def create(
+        cls, app: ChezmoiGui, node_dict: dict[Path, NodeData]
+    ) -> CachedCommands:
+        start = LogStr.create_cache.start
+        static = app.logs_tab.log_static(start, ColorVar.accent_darken_3)
+        await app.logs_tab.scroll.mount(static)
+        instance = cls(_app=app)
+        await instance._init_dry_defaults(node_dict)
+        await instance._warm_top_level_cache(app, node_dict)
+        end = LogStr.create_cache.end
+        static = app.logs_tab.log_static(end, ColorVar.accent_darken_3)
+        await app.logs_tab.scroll.mount(static)
+        return instance
 
-    def set_dry_defaults(self) -> None:
-        self._dry_defaults = {}
-        for path, nd in store.cm_paths.all_node_data.items():
-            self._dry_defaults[path] = _DryDefaults(_nd=nd)
+    async def _init_dry_defaults(self, node_dict: dict[Path, NodeData]) -> None:
+        for path, nd in node_dict.items():
+            dry_defaults = _DryDefaults(_nd=nd)
+            self._dry_defaults[path] = dry_defaults
+            if dry_defaults.is_complete:
+                self._complete_dicts[path] = {
+                    label: getattr(dry_defaults, label.name)
+                    for label in BtnLabel.op_chezmoi()
+                }
+
+    async def _warm_top_level_cache(
+        self, app: ChezmoiGui, node_dict: dict[Path, NodeData]
+    ) -> None:
+        dest_dir = store.cfg.dest_dir
+        to_warm: list[NodeData] = [node_dict[dest_dir]]
+        to_warm.extend(
+            [nd for p, nd in node_dict.items() if nd.managed and p.parent == dest_dir]
+        )
+
+        async def warm_node(nd: NodeData) -> None:
+            await self.get_dry_results(nd)
+            if nd.dir_data.dest_dir:
+                await self.get_git_log(None)
+            else:
+                source_path = await self.get_source_path(nd.path)
+                if source_path is not None:
+                    await self.get_git_log(str(source_path))
+            if nd.managed and nd.file_path:
+                await self.get_file_content(nd.path, exists=nd.exists)
+
+        workers = [
+            app.run_worker(
+                warm_node(nd),
+                description=f"warm_{nd.path.name}",
+                group="warm_cache_workers",
+                exit_on_error=False,
+            )
+            for nd in to_warm
+        ]
+        await app.workers.wait_for_complete(workers)
 
     async def get_dry_results(self, nd: NodeData) -> dict[BtnLabel, str]:
-        if not self._dry_defaults:
-            self.set_dry_defaults()
+
+        if nd.path not in self._dry_defaults:
+            defaults = _DryDefaults(_nd=nd)
+            self._dry_defaults[nd.path] = defaults
+            if defaults.is_complete:
+                btn_dict = defaults.btn_dict
+                complete = {k: v for k, v in btn_dict.items() if v is not None}
+                assert len(complete.keys()) == len(btn_dict.keys())
+                self._complete_dicts[nd.path] = complete
 
         if nd.path in self._complete_dicts:
             return self._complete_dicts[nd.path]
 
-        if nd.path not in self._dry_defaults:
-            self.set_dry_defaults()
-
-        defaults = self._dry_defaults[nd.path]
-        if defaults.is_complete:
-            complete = {k: v for k, v in defaults.btn_dict.items() if v is not None}
-            self._complete_dicts[nd.path] = complete
-            return complete
         path_arg = None if nd.dir_data.dest_dir else str(nd.path)
         new_result = await self._app.collect_chezmoi_paths_in_scope(
             path_arg, self._dry_defaults[nd.path].btn_dict
         )
+
         self._complete_dicts[nd.path] = new_result
         return new_result
 
@@ -192,31 +242,3 @@ class CachedCommands:
 
         self._file_content[path] = tchezmoi.highlight_str(raw, path)
         return self._file_content[path]
-
-    async def warm_top_level_cache(self) -> None:
-        top_level_managed = [
-            nd
-            for path, nd in store.cm_paths.all_node_data.items()
-            if nd.managed and path.parent == store.cfg.dest_dir
-        ]
-        if not top_level_managed:
-            return
-
-        async def warm_node(nd: NodeData) -> None:
-            await self.get_dry_results(nd)
-            source_path = await self.get_source_path(nd.path)
-            if source_path is not None:
-                await self.get_git_log(str(source_path))
-            if nd.managed and nd.file_path:
-                await self.get_file_content(nd.path, exists=nd.exists)
-
-        workers = [
-            self._app.run_worker(
-                warm_node(nd),
-                name=f"warm_{nd.path.name}",
-                group="warm_cache_workers",
-                exit_on_error=False,
-            )
-            for nd in top_level_managed
-        ]
-        await self._app.workers.wait_for_complete(workers)

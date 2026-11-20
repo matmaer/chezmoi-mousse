@@ -1,19 +1,20 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING
 
+from rich.markup import escape
 from textual import work
 from textual.containers import ScrollableContainer
 from textual.reactive import reactive
-from textual.widgets import TabPane
+from textual.widgets import Static, TabPane
 
 from chezmoi_mousse.gui.common import widget_factory
-from chezmoi_mousse.str_enums import ColorVar as Cv, LogStr
+from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr
 
 if TYPE_CHECKING:
     from textual import getters
     from textual.app import ComposeResult
-    from textual.widgets import Static
 
     from chezmoi_mousse.data_types import CommandResult
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
@@ -29,6 +30,10 @@ class LogsTab(TabPane):
     cmd_result: reactive[CommandResult | None] = reactive(None, init=False)
     log_lines: reactive[list[str] | None] = reactive(None, init=False)
 
+    def __init__(self, pre_mount_results: list[CommandResult]) -> None:
+        self.pre_mount_results = pre_mount_results
+        super().__init__(id=BtnLabel.logs.pane_id, title=BtnLabel.logs)
+
     def compose(self) -> ComposeResult:
         yield ScrollableContainer()
 
@@ -36,29 +41,60 @@ class LogsTab(TabPane):
         self.scroll = self.query_exactly_one(ScrollableContainer)
         self._log_initial()
 
+    def log_static(self, msg: str, color: Cv) -> Static:
+        log_time = f"[{datetime.now().strftime('%H:%M:%S')}]"
+        return Static(f"  [${color}]{log_time} {escape(msg)}[/]")
+
     @work(description="Log initial application messages")
     async def _log_initial(self) -> None:
         log_statics: list[Static] = []
         log_tup = (LogStr.app_log_initialized, Cv.foreground_darken_1)
-        log_statics.append(widget_factory.log_static(*log_tup))
+        log_statics.append(self.log_static(*log_tup))
         if "debug" in self.app.features:
             msg = f"Running textual --dev: {LogStr.debug_tab_enabled}"
-            log_statics.append(widget_factory.log_static(msg, Cv.warning_darken_3))
+            log_statics.append(self.log_static(msg, Cv.warning_darken_3))
         await self.scroll.mount_all(log_statics)
+        for cmd_result in self.pre_mount_results:
+            self._log_cmd_result(cmd_result)
+
+    async def log_doctor_summary(self, cr: CommandResult) -> None:
+        log_static = self.log_static
+        lines: list[Static] = []
+        first_col: list[str] = [
+            line.split()[0] for line in cr.std_out.splitlines() if line.strip() != ""
+        ]
+        msg = f"{LogStr.doctor_section.start}"
+        lines.append(log_static(msg, Cv.accent_darken_3))
+        nothing_serious = True
+        if "error" in first_col:
+            lines.append(log_static(LogStr.doctor_errors_found, Cv.text_error))
+            nothing_serious = False
+        if "failed" in first_col:
+            lines.append(log_static(LogStr.doctor_failed_found, Cv.text_error))
+            nothing_serious = False
+        if "warning" in first_col:
+            lines.append(log_static(LogStr.doctor_warnings_found, Cv.text_warning))
+            nothing_serious = False
+        if "not set" in cr.std_out:
+            lines.append(log_static(LogStr.doctor_not_set_found, Cv.text_warning))
+        if nothing_serious:
+            lines.append(log_static(LogStr.doctor_no_issue_found, Cv.text_success))
+        else:
+            lines.append(log_static(LogStr.doctor_minor_issues_found, Cv.text_warning))
+        lines.append(log_static(LogStr.doctor_section.end, Cv.accent_darken_3))
+        self.scroll.mount_all(lines)
 
     @work(description="Log stdout and stderr in a collapsible")
-    async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
-        await self.scroll.mount(
-            widget_factory.cmd_result_collapsible(cmd_result=cmd_result)
-        )
-        if "doctor" in cmd_result.full_cmd:
-            await self.scroll.mount_all(widget_factory.doctor_log_lines(cmd_result))
+    async def _log_cmd_result(self, cr: CommandResult) -> None:
+        await self.scroll.mount(widget_factory.cmd_result_collapsible(cmd_result=cr))
 
     @work(description="Log command output lines")
-    async def _log_cmd_lines(self, log_lines: list[str]) -> None:
+    async def _log_cmd_lines(
+        self, log_lines: list[str], color_var: Cv = Cv.secondary
+    ) -> None:
         log_statics: list[Static] = []
         for line in log_lines:
-            log_statics.append(widget_factory.log_static(line, Cv.secondary))
+            log_statics.append(self.log_static(line, color_var))
         await self.scroll.mount_all(log_statics)
 
     def watch_cmd_result(self, cmd_result: CommandResult | None) -> None:
