@@ -581,12 +581,15 @@ class _GlobalArgs(Enum):
     _global_defaults = (
         "--color=off",
         "--keep-going=false",
+        "--less-interactive=false",
         "--mode=file",
         "--no-pager=true",
+        "--no-tty=true",
         "--progress=false",
+        "--skip-secrets=true",  # NOTE: not yet supported
         "--use-builtin-diff=true",
         "--use-builtin-git=true",
-        "--no-tty=true",
+        # "--error-on-conflict=false", # noqa: ERA001 #TODO implement
     )
     _force_true = "--force=true"
     _force_false = "--force=false"
