@@ -117,4 +117,4 @@ split-on-trailing-comma = false
 
 [tool.codespell]
 check-filenames = true
-ignore-words-list = "ReAdd,re-add,asend"
+ignore-words-list = "ReAdd,re-add,asend,nd"
