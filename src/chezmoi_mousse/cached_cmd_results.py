@@ -113,7 +113,10 @@ class CachedCommands:
     )
     _file_content: dict[Path, Content] = field(default_factory=dict[Path, Content])
 
-    async def set_dry_defaults(self) -> None:
+    async def __post_init__(self) -> None:
+        self.set_dry_defaults()
+
+    def set_dry_defaults(self) -> None:
         self._dry_defaults = {}
         for path, nd in store.cm_paths.all_node_data.items():
             self._dry_defaults[path] = _DryDefaults(nd)
@@ -122,10 +125,13 @@ class CachedCommands:
         self, app: ChezmoiGui, nd: NodeData
     ) -> dict[BtnLabel, str]:
         if not self._dry_defaults:
-            await self.set_dry_defaults()
+            self.set_dry_defaults()
 
         if nd.path in self._complete_dicts:
             return self._complete_dicts[nd.path]
+
+        if nd.path not in self._dry_defaults:
+            self.set_dry_defaults()
 
         defaults = self._dry_defaults[nd.path]
         if defaults.is_complete:
