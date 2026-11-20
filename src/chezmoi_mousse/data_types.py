@@ -45,6 +45,7 @@ class CommandResult:
     cmd_enum: WriteCmd | ReadCmd
     full_cmd: str
     pretty_cmd: str
+    long_cmd: str
     returncode: int | None
     std_err: str
     std_out: str

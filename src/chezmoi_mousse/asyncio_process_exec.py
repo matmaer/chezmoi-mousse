@@ -116,6 +116,7 @@ async def get_process_cmd_result(
         full_cmd=get_full_cmd(chezmoi_args),
         pretty_cmd=pretty_cmd,
         returncode=process.returncode,
+        long_cmd="",
         std_err=std_err,
         std_out=std_out,
         time_stamp=f"{datetime.now().strftime('%H:%M:%S')}",
@@ -269,6 +270,7 @@ async def create_interactive_process(
         return CommandResult(
             cmd_enum=cmd_enum,
             full_cmd=get_full_cmd(chezmoi_args),
+            long_cmd="",
             interactive_approved=interactive_approved,
             pretty_cmd=pretty_cmd,
             returncode=returncode,
