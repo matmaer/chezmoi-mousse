@@ -99,6 +99,7 @@ class _DryDefaults:
 
 @dataclass(slots=True)
 class CachedCommands:
+    _app: ChezmoiGui
     _complete_dicts: dict[Path, dict[BtnLabel, str]] = field(
         default_factory=dict[Path, dict[BtnLabel, str]]
     )
@@ -119,11 +120,9 @@ class CachedCommands:
     def set_dry_defaults(self) -> None:
         self._dry_defaults = {}
         for path, nd in store.cm_paths.all_node_data.items():
-            self._dry_defaults[path] = _DryDefaults(nd)
+            self._dry_defaults[path] = _DryDefaults(_nd=nd)
 
-    async def get_dry_results(
-        self, app: ChezmoiGui, nd: NodeData
-    ) -> dict[BtnLabel, str]:
+    async def get_dry_results(self, nd: NodeData) -> dict[BtnLabel, str]:
         if not self._dry_defaults:
             self.set_dry_defaults()
 
@@ -139,42 +138,40 @@ class CachedCommands:
             self._complete_dicts[nd.path] = complete
             return complete
         path_arg = None if nd.dir_data.dest_dir else str(nd.path)
-        new_result = await app.collect_chezmoi_paths_in_scope(
+        new_result = await self._app.collect_chezmoi_paths_in_scope(
             path_arg, self._dry_defaults[nd.path].btn_dict
         )
         self._complete_dicts[nd.path] = new_result
         return new_result
 
-    async def get_source_path(self, app: ChezmoiGui, target: Path) -> Path | None:
+    async def get_source_path(self, target: Path) -> Path | None:
         if target in self._source_paths:
             return self._source_paths[target]
 
-        cr = await app.run_chezmoi_cmd(ReadCmd.source_path, str(target))
+        cr = await self._app.run_chezmoi_cmd(ReadCmd.source_path, str(target))
         source_path = (
             Path(cr.out_list[0]) if cr.returncode == 0 and cr.out_list else None
         )
         self._source_paths[target] = source_path
         return source_path
 
-    async def get_git_log(self, app: ChezmoiGui, path: str | None) -> CommandResult:
+    async def get_git_log(self, path: str | None) -> CommandResult:
         store_path = store.cfg.dest_dir_str if path is None else path
 
         if store_path in self._git_log_results:
             return self._git_log_results[store_path]
 
-        new_result = await app.run_chezmoi_cmd(ReadCmd.git_log, path)
+        new_result = await self._app.run_chezmoi_cmd(ReadCmd.git_log, path)
         self._git_log_results[store_path] = new_result
         return new_result
 
-    async def get_file_content(
-        self, app: ChezmoiGui, path: Path, *, exists: bool
-    ) -> Content:
+    async def get_file_content(self, path: Path, *, exists: bool) -> Content:
         if path in self._file_content:
             return self._file_content[path]
 
         raw = "File is empty or contains only whitespace"
         if not exists:
-            cmd_result = await app.run_chezmoi_cmd(ReadCmd.cat, str(path))
+            cmd_result = await self._app.run_chezmoi_cmd(ReadCmd.cat, str(path))
             if cmd_result.returncode != 0:
                 raw = cmd_result.std_err
             elif cmd_result.std_out.strip():
@@ -196,7 +193,7 @@ class CachedCommands:
         self._file_content[path] = tchezmoi.highlight_str(raw, path)
         return self._file_content[path]
 
-    async def warm_top_level_cache(self, app: ChezmoiGui) -> None:
+    async def warm_top_level_cache(self) -> None:
         top_level_managed = [
             nd
             for path, nd in store.cm_paths.all_node_data.items()
@@ -206,15 +203,15 @@ class CachedCommands:
             return
 
         async def warm_node(nd: NodeData) -> None:
-            await self.get_dry_results(app, nd)
-            source_path = await self.get_source_path(app, nd.path)
+            await self.get_dry_results(nd)
+            source_path = await self.get_source_path(nd.path)
             if source_path is not None:
-                await self.get_git_log(app, str(source_path))
+                await self.get_git_log(str(source_path))
             if nd.managed and nd.file_path:
-                await self.get_file_content(app, nd.path, exists=nd.exists)
+                await self.get_file_content(nd.path, exists=nd.exists)
 
         workers = [
-            app.run_worker(
+            self._app.run_worker(
                 warm_node(nd),
                 name=f"warm_{nd.path.name}",
                 group="warm_cache_workers",
@@ -222,4 +219,4 @@ class CachedCommands:
             )
             for nd in top_level_managed
         ]
-        await app.workers.wait_for_complete(workers)
+        await self._app.workers.wait_for_complete(workers)

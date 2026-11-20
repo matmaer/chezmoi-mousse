@@ -8,7 +8,7 @@ from textual.containers import ScrollableContainer, Vertical
 from textual.reactive import reactive
 from textual.widgets import DataTable, Static
 
-from chezmoi_mousse import store, tchezmoi
+from chezmoi_mousse import tchezmoi
 from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import ColorVar, LabelStr, ReadCmd, Tcss
 
@@ -42,7 +42,7 @@ class ContentView(Vertical):
 
     @work(description="update file contents in content view")
     async def _update_file_content(self, path: Path, *, exists: bool) -> None:
-        content = await store.cached.get_file_content(self.app, path, exists=exists)
+        content = await self.app.cached.get_file_content(path, exists=exists)
         self.content_static.update(content)
         if not exists:
             self.cmd_label.update(escape(f"{ReadCmd.cat.pretty_cmd} {path}"))

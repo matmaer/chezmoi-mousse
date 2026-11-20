@@ -19,6 +19,7 @@ from chezmoi_mousse.asyncio_process_exec import (
     create_interactive_process,
     get_process_cmd_result,
 )
+from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import FlatBtnGroup, OperateBtnGroup
@@ -104,6 +105,7 @@ class ChezmoiGui(App[str]):
         yield Footer()
 
     def on_mount(self) -> None:
+        self.cached = CachedCommands(self)
         self.pre_mount_results: list[CommandResult] = []
         self.current_node: NodeData
         self.query_exactly_one(TabbedContent).border_title = TITLE
@@ -277,7 +279,7 @@ class ChezmoiGui(App[str]):
             self.run_managed_commands(), name="managed_commands", exit_on_error=False
         )
         await self.workers.wait_for_complete([splash_worker, managed_worker])
-        await store.cached.warm_top_level_cache(self)
+        await self.cached.warm_top_level_cache()
 
         for cr in self.pre_mount_results:
             self.logs_tab.cmd_result = cr

@@ -166,7 +166,7 @@ class OperateTab(TabPane):
 
     @work(description="update operate buttons enabled/disabled state")
     async def _update_op_buttons(self, node_data: NodeData) -> None:
-        dry_results = await store.cached.get_dry_results(self.app, node_data)
+        dry_results = await self.app.cached.get_dry_results(node_data)
         for btn in self.op_buttons:
             btn.disabled = not bool(dry_results[BtnLabel(str(btn.label))])
 
@@ -174,7 +174,7 @@ class OperateTab(TabPane):
     async def _update_view_widgets(self, node_data: NodeData) -> None:
         source_path: Path | None = None
         if node_data.managed and not node_data.dir_data.dest_dir:
-            source_path = await store.cached.get_source_path(self.app, node_data.path)
+            source_path = await self.app.cached.get_source_path(node_data.path)
 
         if source_path is None:
             self.source_path_label.display = False
@@ -197,7 +197,7 @@ class OperateTab(TabPane):
             node_data.dir_data.dest_dir or source_path is not None
         ):
             git_log_arg = None if node_data.dir_data.dest_dir else str(source_path)
-            cr: CommandResult = await store.cached.get_git_log(self.app, git_log_arg)
+            cr: CommandResult = await self.app.cached.get_git_log(git_log_arg)
             if cr.returncode == 0:
                 await self.git_log_view.update_widgets(cr)
                 self.git_log_view.display = True
@@ -243,7 +243,7 @@ class OperateTab(TabPane):
             return False
         for tree in self.left_side_vertical.query_children(OperateTree).results():
             await tree.update_nodes(store.cm_changes)
-        store.cached = CachedCommands()
+        self.app.cached = CachedCommands(self.app)
         self.diff_view.cache.clear()
         self.diff_reverse_view.cache.clear()
         self.paths_without_git_log.clear()
