@@ -392,8 +392,8 @@ class ChezmoiGui(App[str]):
     ############################
 
     @on(Button.Pressed)
-    async def handle_operate_button(self, event: Button.Pressed) -> None:
-        if str(event.button.id) not in BtnLabel.op_chezmoi():
+    def handle_operate_button(self, event: Button.Pressed) -> None:
+        if str(event.button.label) in BtnLabel.op_chezmoi():
             event.stop()
             tc = self.query_exactly_one(TabbedContent)
             tc.active = BtnLabel.interactive.pane_id

@@ -360,6 +360,12 @@ class InteractiveTab(TabPane):
         finally:
             self.process_busy = False
 
+    def on_show(self) -> None:
+        for btn in self.prompt_buttons:
+            if btn.display and btn.label == self.op_btn_label.run_label:
+                btn.focus()
+                break
+
     @on(Button.Pressed)
     def handle_prompt_btn_pressed(self, event: Button.Pressed) -> None:
         event.stop()
