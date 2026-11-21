@@ -327,7 +327,7 @@ class LogStr(StrEnum):
     auto_log_stopped = "auto log stopped"
     create_cache = "Create initial cache"
     debug_log_initialized = "Debug log initialized"
-    debug_tab_enabled = "Debug tab enabled"
+    debug_tab_enabled = "Running textual --dev: debug tab enabled"
     doctor_errors_found = "See the Config tab for errors"
     doctor_failed_found = "See the Config tab for failed checks"
     doctor_minor_issues_found = "Doctor issues are probably safe to ignore"

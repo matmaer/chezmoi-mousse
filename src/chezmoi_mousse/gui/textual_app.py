@@ -119,7 +119,7 @@ class ChezmoiGui(App[str]):
         if store.app_state.init_completed is True:
             self.logs_tab.cmd_result = cmd_result
             if cmd_result.cmd_enum is ReadCmd.doctor:
-                await self.logs_tab.log_doctor_summary(cmd_result)
+                await self.logs_tab.log_doctor_summary(cmd_result.out_list)
         if isinstance(self.screen, SplashScreen):
             await self.splash_screen.write_log_msg(cmd_result=cmd_result)
 

@@ -9,7 +9,7 @@ from textual.widgets import Static
 
 from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.data_types import CommandResult
-from chezmoi_mousse.str_enums import BtnLabel, ColorVar, LogStr, ReadCmd
+from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr, ReadCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import NodeData
@@ -121,14 +121,11 @@ class CachedCommands:
         cls, app: ChezmoiGui, node_dict: dict[Path, NodeData]
     ) -> CachedCommands:
         start = LogStr.create_cache.start
-        static = app.logs_tab.log_static(start, ColorVar.accent_darken_3)
-        await app.logs_tab.scroll.mount(static)
+        await app.logs_tab.mount_log_static(start, Cv.accent_darken_3)
         instance = cls(_app=app)
         await instance._init_dry_defaults(node_dict)
         await instance._warm_top_level_cache(app, node_dict)
-        end = LogStr.create_cache.end
-        static = app.logs_tab.log_static(end, ColorVar.accent_darken_3)
-        await app.logs_tab.scroll.mount(static)
+        await app.logs_tab.mount_log_static(LogStr.create_cache.end, Cv.accent_darken_3)
         return instance
 
     async def _init_dry_defaults(self, node_dict: dict[Path, NodeData]) -> None:

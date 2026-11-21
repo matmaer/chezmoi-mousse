@@ -27,18 +27,17 @@ class DoctorTable(DataTable[Text]):
             "error": self.app.theme_variables[ColorVar.text_error],
         }
 
-    def populate_dr_table(self, std_out: str) -> None:
-        doctor_lines = std_out.splitlines()
-        if not doctor_lines:
+    async def populate_dr_table(self, dr_lines: list[str]) -> None:
+        if not dr_lines:
             self.notify("No doctor output available to display.", severity="error")
             return
-        self.add_columns(*doctor_lines[0].split())
+        self.add_columns(*dr_lines[0].split())
         rows: list[list[Text]] = []
 
-        for line in doctor_lines[1:]:
+        for line in dr_lines[1:]:
             row = tuple(line.split(maxsplit=2))
             if len(row) < 3:
-                self.app.logs_tab.log_static(
+                await self.app.logs_tab.mount_in_log(
                     f"Unable to parse row in git log: {row}", ColorVar.text_error
                 )
                 continue

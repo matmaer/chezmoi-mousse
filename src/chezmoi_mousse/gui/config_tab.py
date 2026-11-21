@@ -85,35 +85,34 @@ class ConfigTab(TabPane):
                     id=store.config_ids.container.diagram,
                 )
 
-    def on_mount(self) -> None:
-        self.switcher = self.query_exactly_one(ContentSwitcher)
-        dump_config = self.switcher.query_exactly_one(DumpConfigStatic)
-        dump_config.update(highlight(store.cfg.dump_config_std_out, language="json"))
-
     @on(Button.Pressed)
     def switch_content(self, event: Button.Pressed) -> None:
         event.stop()
+        switcher = self.query_exactly_one(ContentSwitcher)
         if event.button.label == BtnLabel.doctor:
-            self.switcher.current = store.config_ids.container.doctor
+            switcher.current = store.config_ids.container.doctor
         elif event.button.label == BtnLabel.cat_config:
-            self.switcher.current = store.config_ids.container.cat_config
+            switcher.current = store.config_ids.container.cat_config
         elif event.button.label == BtnLabel.dump_config:
-            self.switcher.current = store.config_ids.container.dump_config
+            switcher.current = store.config_ids.container.dump_config
         elif event.button.label == BtnLabel.ignored:
-            self.switcher.current = store.config_ids.container.ignored
+            switcher.current = store.config_ids.container.ignored
         elif event.button.label == BtnLabel.template_data:
-            self.switcher.current = store.config_ids.container.template_data
+            switcher.current = store.config_ids.container.template_data
         elif event.button.label == BtnLabel.diagram:
-            self.switcher.current = store.config_ids.container.diagram
+            switcher.current = store.config_ids.container.diagram
 
     @work(description="update config tab sections")
     async def _update_widget(self, cmd_result: CommandResult) -> None:
         if cmd_result.cmd_enum == ReadCmd.doctor:
             widget = self.query_exactly_one(DoctorTable)
-            widget.populate_dr_table(cmd_result.std_out)
+            await widget.populate_dr_table(cmd_result.out_list)
         elif cmd_result.cmd_enum == ReadCmd.cat_config:
             widget = self.query_exactly_one(CatConfigStatic)
             widget.update(cmd_result.std_out)
+        elif cmd_result.cmd_enum == ReadCmd.dump_config:
+            widget = self.query_exactly_one(DumpConfigStatic)
+            widget.update(highlight(cmd_result.std_out, language="json"))
         elif cmd_result.cmd_enum == ReadCmd.ignored:
             widget = self.query_exactly_one(PrettyIgnored)
             widget.update(cmd_result.std_out)
