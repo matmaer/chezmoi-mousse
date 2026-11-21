@@ -9,7 +9,7 @@ from textual.widgets import Static
 
 from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.data_types import CommandResult
-from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr, ReadCmd
+from chezmoi_mousse.str_enums import BtnLabel, ReadCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import NodeData
@@ -24,7 +24,7 @@ __all__ = ["CachedCommands", "DryDefaultsDict"]
 
 
 @dataclass(slots=True)
-class _DryDefaults:
+class DryResults:
     _nd: NodeData
     is_complete: bool = False
     chezmoi_add: str | None = None
@@ -102,8 +102,8 @@ class CachedCommands:
     _complete_dicts: dict[Path, dict[BtnLabel, str]] = field(
         default_factory=dict[Path, dict[BtnLabel, str]]
     )
-    _dry_defaults: dict[Path, _DryDefaults] = field(
-        default_factory=dict[Path, _DryDefaults]
+    _dry_defaults: dict[Path, DryResults] = field(
+        default_factory=dict[Path, DryResults]
     )
     _git_log_results: dict[str, CommandResult] = field(
         default_factory=dict[str, CommandResult]
@@ -120,17 +120,18 @@ class CachedCommands:
     async def create(
         cls, app: ChezmoiGui, node_dict: dict[Path, NodeData]
     ) -> CachedCommands:
-        start = LogStr.create_cache.start
-        await app.logs_tab.mount_log_static(start, Cv.accent_darken_3)
+        # start = LogStr.create_cache.start # noqa: ERA001
+        # await app.logs_tab.mount_log_static(start, Cv.accent_darken_3) # noqa: ERA001
         instance = cls(_app=app)
         await instance._init_dry_defaults(node_dict)
         await instance._warm_top_level_cache(app, node_dict)
-        await app.logs_tab.mount_log_static(LogStr.create_cache.end, Cv.accent_darken_3)
+        # await app.logs_tab.mount_log_static(LogStr.create_cache.end,
+        # Cv.accent_darken_3)
         return instance
 
     async def _init_dry_defaults(self, node_dict: dict[Path, NodeData]) -> None:
         for path, nd in node_dict.items():
-            dry_defaults = _DryDefaults(_nd=nd)
+            dry_defaults = DryResults(_nd=nd)
             self._dry_defaults[path] = dry_defaults
             if dry_defaults.is_complete:
                 self._complete_dicts[path] = {
@@ -172,7 +173,7 @@ class CachedCommands:
     async def get_dry_results(self, nd: NodeData) -> dict[BtnLabel, str]:
 
         if nd.path not in self._dry_defaults:
-            defaults = _DryDefaults(_nd=nd)
+            defaults = DryResults(_nd=nd)
             self._dry_defaults[nd.path] = defaults
             if defaults.is_complete:
                 btn_dict = defaults.btn_dict
