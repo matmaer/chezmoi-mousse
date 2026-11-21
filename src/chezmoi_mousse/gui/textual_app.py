@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import json
 import time
@@ -15,7 +16,7 @@ from textual.binding import Binding
 from textual.scrollbar import ScrollBar, ScrollBarRender
 from textual.widgets import Button, Footer, RadioButton, TabbedContent, Tabs
 
-from chezmoi_mousse import path_funcs, store
+from chezmoi_mousse import store
 from chezmoi_mousse.asyncio_process_exec import (
     create_interactive_process,
     get_process_cmd_result,
@@ -44,6 +45,7 @@ from chezmoi_mousse.str_enums import (
     LogStr,
     ReadCmd,
     StatusCode,
+    WorkerName,
     WriteCmd,
 )
 from chezmoi_mousse.theme import chezmoi_mousse_dark, chezmoi_mousse_light
@@ -126,7 +128,7 @@ class ChezmoiGui(App[str]):
         if isinstance(self.screen, SplashScreen):
             await self.splash_screen.write_log_msg(cmd_result=cmd_result)
 
-    async def _run_and_log(
+    async def run_chezmoi_and_log(
         self,
         cmd: ReadCmd | WriteCmd,
         verb_arg: str | None = None,
@@ -136,6 +138,9 @@ class ChezmoiGui(App[str]):
         if on_result is not None:
             on_result(result)
         await self._log_cmd_result(result)
+        if cmd in ReadCmd.managed_commands():
+            msg = f"{cmd.pretty_cmd} parsed {len(result.out_list)} paths"
+            await self.logs_tab.mount_in_log(msg)
         return result
 
     async def _run_splash_commands(self) -> None:
@@ -145,104 +150,55 @@ class ChezmoiGui(App[str]):
             if result.cmd_enum is not ReadCmd.git_remote:
                 config_tab.cmd_result = result
 
-        splash_workers: list[Worker[CommandResult]] = [
+        for cmd in (
+            ReadCmd.doctor,
+            ReadCmd.template_data,
+            ReadCmd.cat_config,
+            ReadCmd.ignored,
+        ):
             self.run_worker(
-                self._run_and_log(cmd, on_result=update_config_tab),
+                self.run_chezmoi_and_log(cmd, on_result=update_config_tab),
                 name=cmd.name,
                 description=f"{cmd.value} worker",
-                group="splash_log_workers",
+                group=WorkerName.startup_group,
                 exit_on_error=False,
             )
-            for cmd in (
-                ReadCmd.doctor,
-                ReadCmd.template_data,
-                ReadCmd.git_remote,
-                ReadCmd.cat_config,
-                ReadCmd.ignored,
+
+        await self.cache_managed_outputs()
+
+    async def cache_managed_outputs(self) -> None:
+        def cache_managed_outputs(cr: CommandResult) -> None:
+            if cr.cmd_enum in (ReadCmd.status_files, ReadCmd.status_dirs):
+                parsed = {Path(line[3:]): StatusCode(line[:2]) for line in cr.out_list}
+            else:
+                parsed = {Path(line) for line in cr.out_list}
+            setattr(self.cached, cr.cmd_enum.name, parsed)
+
+        managed_cmd_workers: list[Worker[CommandResult]] = [
+            self.run_worker(
+                self.run_chezmoi_and_log(cmd, on_result=cache_managed_outputs),
+                name=cmd.name,
+                description=f"{cmd.value} worker",
+                group=WorkerName.startup_group,
+                exit_on_error=False,
             )
+            for cmd in ReadCmd.managed_commands()
         ]
-        await self.workers.wait_for_complete(splash_workers)
-        for worker in splash_workers:
+        await self.workers.wait_for_complete(managed_cmd_workers)
+        await self.construct_cm_paths()
+        for worker in managed_cmd_workers:
             if worker.error is not None:
                 self.notify(f"Command {worker.name} failed: {worker.error}")
 
-    async def run_managed_commands(self) -> None:
-        read_cmds = (
-            ReadCmd.unmanaged_files,
-            ReadCmd.unmanaged_dirs,
-            ReadCmd.managed_files,
-            ReadCmd.managed_dirs,
-            ReadCmd.status_files,
-            ReadCmd.status_dirs,
-        )
-        cmd_workers: dict[ReadCmd, Worker[CommandResult]] = {
-            cmd: self.run_worker(
-                self._run_and_log(cmd),
-                name=cmd.name,
-                description=f"managed {cmd.value} worker",
-                group="managed_read_workers",
-                exit_on_error=False,
-            )
-            for cmd in read_cmds
-        }
-        await self.workers.wait_for_complete(list(cmd_workers.values()))
-
-        cmd_to_cr_map: dict[ReadCmd, CommandResult] = {}
-        for cmd, worker in cmd_workers.items():
-            if worker.error is not None or worker.result is None:
-                self.notify(
-                    f"Command {worker.name} has an error or no result: {worker.error}"
-                )
-                continue
-            cmd_to_cr_map[cmd] = worker.result
-
-        # Parse paths & statuses in memory
-        managed_dirs = {
-            Path(line) for line in cmd_to_cr_map[ReadCmd.managed_dirs].out_list
-        }
-        managed_files = {
-            Path(line) for line in cmd_to_cr_map[ReadCmd.managed_files].out_list
-        }
-        status_dirs = {
-            Path(line[3:]): StatusCode(line[:2])
-            for line in cmd_to_cr_map[ReadCmd.status_dirs].out_list
-        }
-        status_files = {
-            Path(line[3:]): StatusCode(line[:2])
-            for line in cmd_to_cr_map[ReadCmd.status_files].out_list
-        }
-        unmanaged_dirs = {
-            Path(line)
-            for line in cmd_to_cr_map[ReadCmd.unmanaged_dirs].out_list
-            if not path_funcs.is_ignored_dir(Path(line))
-        }
-        unmanaged_files = {
-            Path(line)
-            for line in cmd_to_cr_map[ReadCmd.unmanaged_files].out_list
-            if not path_funcs.is_ignored_dir(Path(line))
-        }
-
-        parsed_counts: dict[ReadCmd, int] = {
-            ReadCmd.managed_dirs: len(managed_dirs),
-            ReadCmd.managed_files: len(managed_files),
-            ReadCmd.status_dirs: len(status_dirs),
-            ReadCmd.status_files: len(status_files),
-            ReadCmd.unmanaged_dirs: len(unmanaged_dirs),
-            ReadCmd.unmanaged_files: len(unmanaged_files),
-        }
-        lines: list[str] = []
-        for cmd, count in parsed_counts.items():
-            lines.append(f"{cmd.pretty_cmd} (parsed {count}) paths")
-        self.logs_tab.log_lines = lines
-
+    async def construct_cm_paths(self) -> None:
         new_tree_paths = ChezmoiTreePaths(
             _dest_dir=store.init_data.dest_dir,
-            man_dirs=managed_dirs,
-            man_files=managed_files,
-            _status_dirs=status_dirs,
-            _status_files=status_files,
-            _un_man_dirs=unmanaged_dirs,
-            _un_man_files=unmanaged_files,
+            man_dirs=self.cached.managed_dirs,
+            man_files=self.cached.managed_files,
+            _status_dirs=self.cached.status_dirs,
+            _status_files=self.cached.status_files,
+            _un_man_dirs=self.cached.unmanaged_dirs,
+            _un_man_files=self.cached.unmanaged_files,
         )
         await store.store_new_tree_paths(self, new_tree_paths)
 
@@ -253,7 +209,7 @@ class ChezmoiGui(App[str]):
 
         pre_mount_results: list[CommandResult] = []
         for cmd in (ReadCmd.git_dir, WriteCmd.init, ReadCmd.dump_config):
-            cmd_result = await self.run_chezmoi_cmd(cmd, verb_arg=None)
+            cmd_result = await self.run_chezmoi_and_log(cmd, verb_arg=None)
             pre_mount_results.append(cmd_result)
         store.init_data.parsed_cfg = json.loads(pre_mount_results[-1].std_out)
         await self.splash_screen.write_log_msg(
@@ -278,7 +234,6 @@ class ChezmoiGui(App[str]):
         store.init_data.init_completed = True
 
         await self._run_splash_commands()
-        await self.run_managed_commands()
         await self.cached.create(self, store.cm_paths.all_node_data)
 
         await tabbed_content.add_pane(
@@ -290,19 +245,14 @@ class ChezmoiGui(App[str]):
         self.operate_tab.show_dest_dir()
         await tabbed_content.add_pane(InteractiveTab(), after=BtnLabel.operate.pane_id)
         tabbed_content.active = BtnLabel.operate.pane_id
+        startup_workers = [
+            w for w in self.workers if w.group == WorkerName.startup_group
+        ]
+        while not all(w.is_finished for w in startup_workers):
+            await asyncio.sleep(0.05)
         await self.splash_screen.dismiss_after_fade_loop()
         elapsed = time.perf_counter() - start_time
         self.logs_tab.log_lines = [f"Startup completed in {elapsed:.3f}s"]
-
-    async def run_chezmoi_cmd(
-        self, cmd: ReadCmd | WriteCmd, verb_arg: str | None = None
-    ) -> CommandResult:
-        return await self.run_worker(
-            self._run_and_log(cmd, verb_arg),
-            name=cmd.name,
-            description=f"{cmd.value} worker",
-            exit_on_error=False,
-        ).wait()
 
     def run_chezmoi_interactive(
         self,

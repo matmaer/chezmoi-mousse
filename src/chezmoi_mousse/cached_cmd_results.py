@@ -9,7 +9,13 @@ from textual.widgets import Static
 
 from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.data_types import CommandResult
-from chezmoi_mousse.str_enums import BtnLabel, ReadCmd, StatusCode as Sc
+from chezmoi_mousse.str_enums import (
+    BtnLabel,
+    ColorVar as Cv,
+    LogStr,
+    ReadCmd,
+    StatusCode as Sc,
+)
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import NodeData
@@ -127,13 +133,12 @@ class CachedCommands:
     async def create(
         cls, app: ChezmoiGui, node_dict: dict[Path, NodeData]
     ) -> CachedCommands:
-        # start = LogStr.create_cache.start # noqa: ERA001
-        # await app.logs_tab.mount_log_static(start, Cv.accent_darken_3) # noqa: ERA001
+        start = LogStr.create_cache.start
+        await app.logs_tab.mount_in_log(start, Cv.accent_darken_3)
         instance = cls(_app=app)
         await instance._init_dry_defaults(node_dict)
         await instance._warm_top_level_cache(app, node_dict)
-        # await app.logs_tab.mount_log_static(LogStr.create_cache.end,
-        # Cv.accent_darken_3)
+        await app.logs_tab.mount_in_log(LogStr.create_cache.end, Cv.accent_darken_3)
         return instance
 
     async def _init_dry_defaults(self, node_dict: dict[Path, NodeData]) -> None:
@@ -203,7 +208,7 @@ class CachedCommands:
         if target in self._source_paths:
             return self._source_paths[target]
 
-        cr = await self._app.run_chezmoi_cmd(ReadCmd.source_path, str(target))
+        cr = await self._app.run_chezmoi_and_log(ReadCmd.source_path, str(target))
         source_path = (
             Path(cr.out_list[0]) if cr.returncode == 0 and cr.out_list else None
         )
@@ -216,7 +221,7 @@ class CachedCommands:
         if store_path in self._git_log_results:
             return self._git_log_results[store_path]
 
-        new_result = await self._app.run_chezmoi_cmd(ReadCmd.git_log, path)
+        new_result = await self._app.run_chezmoi_and_log(ReadCmd.git_log, path)
         self._git_log_results[store_path] = new_result
         return new_result
 
@@ -226,7 +231,7 @@ class CachedCommands:
 
         raw = "File is empty or contains only whitespace"
         if not exists:
-            cmd_result = await self._app.run_chezmoi_cmd(ReadCmd.cat, str(path))
+            cmd_result = await self._app.run_chezmoi_and_log(ReadCmd.cat, str(path))
             if cmd_result.returncode != 0:
                 raw = cmd_result.std_err
             elif cmd_result.std_out.strip():

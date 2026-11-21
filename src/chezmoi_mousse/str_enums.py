@@ -472,6 +472,10 @@ class ValidatorName(StrEnum):
     guess_ssh = auto()
 
 
+class WorkerName(StrEnum):
+    startup_group = auto()
+
+
 class StatusCode(StrEnum):
     """
     Status pairs used for coloring and parsing, the comments are potentially not 100%
@@ -872,12 +876,12 @@ class ReadCmd(Enum):
     @classmethod
     def managed_commands(cls) -> list[ReadCmd]:
         return [
-            cls.managed_dirs,
-            cls.managed_files,
-            cls.status_dirs,
-            cls.status_files,
-            cls.unmanaged_dirs,
             cls.unmanaged_files,
+            cls.unmanaged_dirs,
+            cls.managed_files,
+            cls.managed_dirs,
+            cls.status_files,
+            cls.status_dirs,
         ]
 
     @cached_property

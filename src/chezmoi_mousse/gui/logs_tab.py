@@ -50,7 +50,7 @@ class LogsTab(TabPane):
     async def _mount_collapsible(self, cr: CommandResult) -> None:
         await self.scroll.mount(widget_factory.cmd_result_collapsible(cmd_result=cr))
 
-    async def mount_in_log(self, msg: str, color: Cv) -> None:
+    async def mount_in_log(self, msg: str, color: Cv = Cv.secondary) -> None:
         log_static = self._log_static(msg, color)
         await self.scroll.mount(log_static)
 
