@@ -16,9 +16,9 @@ __all__ = ["run_app"]
 def run_app() -> None:
     which_chezmoi = _PreRunChecks.sys_exit_if_cannot_run()
     store.init_data = InitData(
-        pilot_mode=("--pilot-mode" in sys.argv),
-        home_dir=Path.home(),
         chezmoi=which_chezmoi,
+        home_dir=Path.home(),
+        pilot_mode=("--pilot-mode" in sys.argv),
     )
     try:
         app = ChezmoiGui()

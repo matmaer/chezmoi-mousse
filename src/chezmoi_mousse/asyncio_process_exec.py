@@ -33,7 +33,7 @@ __all__ = ["create_interactive_process", "get_process_cmd_result"]
 
 
 def _assert_not_dest_dir(verb_arg: str | list[str] | None) -> None:
-    if not store.init_data.init_completed or verb_arg is None:
+    if not store.init_data.app_init_completed or verb_arg is None:
         return
     dest_dir = store.init_data.dest_dir
     if isinstance(verb_arg, str):
@@ -47,7 +47,7 @@ def _assert_not_dest_dir(verb_arg: str | list[str] | None) -> None:
 def _get_pretty_path_str(path: str | Path) -> str:
     path_obj: Path = Path(path) if isinstance(path, str) else path
     assert path_obj.is_absolute(), AssertStr.path_not_absolute
-    if not store.init_data.init_completed:
+    if not store.init_data.app_init_completed:
         return str(path_obj)
     elif path_obj.is_relative_to(store.init_data.dest_dir):
         return str(path_obj.relative_to(store.init_data.dest_dir))

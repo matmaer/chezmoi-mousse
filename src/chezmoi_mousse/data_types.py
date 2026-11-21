@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 
 
 __all__ = [
-    "AppState",
     "CommandResult",
     "DirData",
     "ExecData",
@@ -22,19 +21,6 @@ __all__ = [
     "IterDirResult",
     "NodeData",
 ]
-
-
-@dataclass(slots=True, kw_only=True)
-class AppState:
-    # unknown before running chezmoi or git commands, so defaults to None
-    cm_initialized: bool | None = None
-    dest_dir_parsed: bool | None = None
-    cm_repo_exists: bool | None = None
-    any_managed_paths: bool | None = None
-    any_status_paths: bool | None = None
-    un_managed_paths_in_dest_dir: bool | None = None
-    commit_history: bool | None = None
-    dest_dir_empty: bool | None = None
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
@@ -66,11 +52,18 @@ class ExecData:
 
 @dataclass
 class InitData:
-    pilot_mode: bool
-    home_dir: Path
     chezmoi: str
+    home_dir: Path
+    pilot_mode: bool
+    app_init_completed: bool = False
+    source_dir_str: str = field(init=False)
+    cm_initialized: bool = field(init=False)
+    cm_repo_exists: bool = field(init=False)
+    commit_history: bool = field(init=False)
+    managed_paths: bool = field(init=False)
+    status_paths: bool = field(init=False)
+    un_managed_paths: bool = field(init=False)
     parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
-    init_completed: bool = False
 
     @property
     def auto_add(self) -> bool:
@@ -87,10 +80,6 @@ class InitData:
     @property
     def dest_dir_str(self) -> str:
         return self.parsed_cfg["destDir"]
-
-    @property
-    def source_dir_str(self) -> str:
-        return self.parsed_cfg["sourceDir"]
 
     @cached_property
     def dest_dir(self) -> Path:

@@ -23,7 +23,6 @@ from chezmoi_mousse.asyncio_process_exec import (
 )
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
-from chezmoi_mousse.data_types import AppState
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import FlatBtnGroup, OperateBtnGroup
 from chezmoi_mousse.gui.config_tab import ConfigTab
@@ -111,18 +110,17 @@ class ChezmoiGui(App[str]):
 
     def on_mount(self) -> None:
         self.cached = CachedCommands(self)
-        self.app_state: AppState = AppState()
         self.current_node: NodeData
         self.query_exactly_one(TabbedContent).border_title = TITLE
         self.maximize_toggle = False
         self.register_theme(chezmoi_mousse_dark)
-        self.theme = "chezmoi-mousse-dark"
+        self.theme = chezmoi_mousse_dark.name
         self.splash_screen = SplashScreen(name="splash_screen")
         self.register_theme(chezmoi_mousse_light)
         self._run_startup_worker()
 
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
-        if store.init_data.init_completed is True:
+        if store.init_data.app_init_completed is True:
             self.logs_tab.cmd_result = cmd_result
             if cmd_result.cmd_enum is ReadCmd.doctor:
                 await self.logs_tab.log_doctor_summary(cmd_result.out_list)
