@@ -250,9 +250,6 @@ class ContainerName(StrEnum):
 
 
 class LabelStr(StrEnum):
-    # Interactivve tab
-    select_operation = "Select an Operation"
-
     # Config tab
     cat_config_output = "Cat Config Output"
     diagram = "Chezmoi Diagram"
@@ -332,7 +329,6 @@ class LogStr(StrEnum):
     auto_log = "psutil is auto logging"
     auto_log_started = "auto log started"
     auto_log_stopped = "auto log stopped"
-    cm_paths_updated = "Updated cm_paths and cm_changes in store.py"
     create_cache = "Create initial cache"
     debug_log_initialized = "Debug log initialized"
     debug_tab_enabled = "Running textual --dev: debug tab enabled"
@@ -734,21 +730,6 @@ class _GlobalArgs(Enum):
     )
     dry_interactive = (*interactive, _GlobalFlag.dry_run_true)
     dry_init_interactive = (*non_interactive, _GlobalFlag.dry_run_true)
-
-    @property
-    def _long_pretty_args(self) -> tuple[str, ...]:
-        flags: tuple[str, ...] = ()
-        if self is _GlobalArgs.non_interactive:
-            flags = tuple(f.pretty_flag for f in _GlobalArgs.non_interactive.value)
-        elif self is _GlobalArgs.interactive:
-            flags = tuple(f.pretty_flag for f in _GlobalArgs.interactive.value)
-        elif self is _GlobalArgs.dry_interactive:
-            flags = tuple(f.pretty_flag for f in _GlobalArgs.dry_interactive.value)
-        elif self is _GlobalArgs.dry_init_interactive:
-            flags = tuple(f.pretty_flag for f in _GlobalArgs.dry_init_interactive.value)
-        else:
-            raise ValueError(f"Unhandled _GlobalArgs value: {self}")
-        return tuple(pretty_flag for pretty_flag in flags if pretty_flag.strip())
 
 
 class _InitFlags(StrEnum):

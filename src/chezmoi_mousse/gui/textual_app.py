@@ -194,8 +194,8 @@ class ChezmoiGui(App[str]):
     async def _construct_cm_paths(self) -> None:
         new_tree_paths = ChezmoiTreePaths(
             _dest_dir=store.init_data.dest_dir,
-            man_dirs=self.cached.managed_dirs,
-            man_files=self.cached.managed_files,
+            _man_dirs=self.cached.managed_dirs,
+            _man_files=self.cached.managed_files,
             _status_dirs=self.cached.status_dirs,
             _status_files=self.cached.status_files,
             _un_man_dirs=self.cached.unmanaged_dirs,

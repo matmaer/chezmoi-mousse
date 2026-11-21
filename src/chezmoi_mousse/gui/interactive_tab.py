@@ -148,11 +148,6 @@ class ShowCmDiff(VerticalGroup):
         )
 
 
-class PlaceHolder(VerticalGroup):
-    def compose(self) -> ComposeResult:
-        yield Static(LabelStr.select_operation, classes=Tcss.main_label)
-
-
 class InteractiveTab(TabPane):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
