@@ -11,7 +11,14 @@ from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.gui.common.actionables import PromptBtnGroup
 from chezmoi_mousse.gui.common.messages import CommandResultMsg
-from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts, ColorVar, LabelStr, Tcss
+from chezmoi_mousse.str_enums import (
+    AssertStr,
+    BtnLabel,
+    ChezmoiPrompts,
+    ColorVar,
+    LabelStr,
+    Tcss,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -356,7 +363,7 @@ class InteractiveTab(TabPane):
             await self.app.workers.wait_for_complete([worker])
             if worker.error is not None:
                 raise worker.error
-            assert worker.result is not None
+            assert worker.result is not None, AssertStr.unexpected_none
             self._handle_cmd_result(worker.result)
             for button in self.prompt_buttons:
                 button.display = button.label == BtnLabel.close

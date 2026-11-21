@@ -22,7 +22,7 @@ from chezmoi_mousse.gui.interactive_tab import InteractiveTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import OperateTab, RightSideVertical
 from chezmoi_mousse.gui.splash_screen import SplashScreen
-from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts
+from chezmoi_mousse.str_enums import AssertStr, BtnLabel, ChezmoiPrompts
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -166,7 +166,7 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
     random_tree_node = await WithChill.select_random_tree_node(
         pilot, op_tab.current_displayed_tree
     )
-    assert random_tree_node.data is not None
+    assert random_tree_node.data is not None, AssertStr.node_data_missing
 
     right_side = op_tab.query_exactly_one(RightSideVertical)
     await WithChill.hover_and_click(pilot, right_side.path_info_btn)

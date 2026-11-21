@@ -13,7 +13,7 @@ from chezmoi_mousse import store
 from chezmoi_mousse.gui.common.actionables import TreeSwitchGroup
 from chezmoi_mousse.gui.common.operate_tree import OperateTree
 from chezmoi_mousse.gui.operate_tab import OperateTab
-from chezmoi_mousse.str_enums import BtnLabel
+from chezmoi_mousse.str_enums import AssertStr, BtnLabel
 
 if TYPE_CHECKING:
     from textual.pilot import Pilot
@@ -192,7 +192,7 @@ class WithChill:
             tree.move_cursor(first_node)
             cursor_node = first_node
 
-        assert cursor_node.data is not None
+        assert cursor_node.data is not None, AssertStr.node_data_missing
 
         choices = {
             p: n

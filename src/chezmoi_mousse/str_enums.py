@@ -30,7 +30,13 @@ __all__ = [
 
 
 class AssertStr(StrEnum):
+    dry_results_incomplete = "A complete dict of dry results should have all keys"
+    home_dir_remove = "Trying to remove home directory, rejected"
+    node_data_missing = "Node data is missing (None) for the given path"
     path_count_mismatch = "Mismatch between all paths and node data paths"
+    path_not_absolute = "Path needs to be absolute, got relative path"
+    process_not_returned = "Process did not return a code"
+    unexpected_none = "The value is None, which is unexpected"
 
 
 class Chars(StrEnum):

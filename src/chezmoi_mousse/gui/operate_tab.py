@@ -22,7 +22,14 @@ from chezmoi_mousse.gui.common.operate_views import (
     GitLogView,
     PathView,
 )
-from chezmoi_mousse.str_enums import BtnLabel, LabelStr, ReadCmd, Tcss, TreeName
+from chezmoi_mousse.str_enums import (
+    AssertStr,
+    BtnLabel,
+    LabelStr,
+    ReadCmd,
+    Tcss,
+    TreeName,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -191,7 +198,7 @@ class OperateTab(TabPane):
             self.path_view,
         ):
             view.display = False
-        assert self.radio_set.pressed_button is not None
+        assert self.radio_set.pressed_button is not None, AssertStr.unexpected_none
         radio_label = str(self.radio_set.pressed_button.label)
         if radio_label == LabelStr.radio_git_log and (
             nd.dir_data.dest_dir or source_path is not None

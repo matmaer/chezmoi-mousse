@@ -37,6 +37,7 @@ from chezmoi_mousse.gui.operate_tab import (
 )
 from chezmoi_mousse.gui.splash_screen import SplashScreen
 from chezmoi_mousse.str_enums import (
+    AssertStr,
     BindingAction,
     BindingDescription,
     BtnLabel,
@@ -311,7 +312,7 @@ class ChezmoiGui(App[str]):
                 btn.dry_cmd, path, answer_no, ignore_output
             )
             await self.workers.wait_for_complete([worker])
-            assert worker.result is not None
+            assert worker.result is not None, AssertStr.unexpected_none
             self.logs_tab.cmd_result = worker.result
             if worker.result.out_list:
                 return "\n".join(f"{Chars.bullet} {item}" for item in paths)

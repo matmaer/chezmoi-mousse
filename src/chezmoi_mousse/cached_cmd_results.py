@@ -11,6 +11,7 @@ from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.data_types import CommandResult
 from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import (
+    AssertStr,
     BtnLabel,
     ColorVar as Cv,
     LogStr,
@@ -194,7 +195,9 @@ class CachedCommands:
             if defaults.is_complete:
                 btn_dict = defaults.btn_dict
                 complete = {k: v for k, v in btn_dict.items() if v is not None}
-                assert len(complete.keys()) == len(btn_dict.keys())
+                assert len(complete.keys()) == len(btn_dict.keys()), (
+                    AssertStr.dry_results_incomplete
+                )
                 self._complete_dicts[nd.path] = complete
 
         if nd.path in self._complete_dicts:

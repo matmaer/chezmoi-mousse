@@ -8,6 +8,7 @@ from chezmoi_mousse import store
 from chezmoi_mousse.data_types import InitData
 from chezmoi_mousse.debug.pilot_mode import run_with_pilot
 from chezmoi_mousse.gui.textual_app import ChezmoiGui
+from chezmoi_mousse.str_enums import AssertStr
 
 __all__ = ["run_app"]
 
@@ -97,5 +98,5 @@ class _PreRunChecks:
             all_info = success_info + error_info
             all_info.append(feedback)
             sys.exit("\n".join(all_info))
-        assert which_chezmoi is not None
+        assert which_chezmoi is not None, AssertStr.unexpected_none
         return which_chezmoi

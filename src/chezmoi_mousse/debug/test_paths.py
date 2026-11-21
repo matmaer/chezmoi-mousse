@@ -10,7 +10,7 @@ from rich.markup import escape
 
 from chezmoi_mousse import path_funcs
 from chezmoi_mousse.debug import test_path_funcs as gen_path
-from chezmoi_mousse.str_enums import ColorVar
+from chezmoi_mousse.str_enums import AssertStr, ColorVar
 
 __all__ = ["TestPaths"]
 
@@ -358,7 +358,7 @@ class TestPaths:
             return self.no_existing_msg
         top_level = path_funcs.get_common_top_level(dir_paths=existing_dirs_before)
         for path in top_level:
-            assert path != HOME_DIR
+            assert path != HOME_DIR, AssertStr.home_dir_remove
             shutil.rmtree(path)
         for path in self.paths.existing_files:
             path.unlink()
