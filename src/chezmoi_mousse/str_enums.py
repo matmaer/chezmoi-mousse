@@ -567,11 +567,71 @@ class TreeName(StrEnum):
 
 def get_pretty_flag(flag: str, default: str | None) -> str:
     flag_name, flag_value = flag.split("=", 1)
-    if (default == "false" and flag_value == "false") or (
-        default == "true" and flag_value == "true"
-    ):
+    if flag_value == default:
+        return ""
+    if default == "false" and flag_value == "true":
         return flag_name
     return flag
+
+
+def _format_pretty_cmd(args: tuple[str, ...]) -> str:
+    # Only flags explicitly listed here are shown in the short pretty_cmd,
+    # mapped to their clean .pretty_flag form.
+    short_flag_map: dict[str, str] = {
+        _GlobalFlag.dry_run_true: _GlobalFlag.dry_run_true.pretty_flag,
+        _ChezmoiDiffFlags.reverse_true: _ChezmoiDiffFlags.reverse_true.pretty_flag,
+        _ManagedFlags.include_dirs: _ManagedFlags.include_dirs.pretty_flag,
+        _ManagedFlags.include_files: _ManagedFlags.include_files.pretty_flag,
+    }
+
+    # Plumbing/noise tokens that aren't key=value flags
+    ignored_tokens = {
+        *_ChezmoiGitArgs.global_args.value,
+        *_ChezmoiGitArgs.git_log_args.value,
+        _ChezmoiGitArgs.verbose.value,
+    }
+
+    parts: list[str] = []
+    for arg in args:
+        if arg in short_flag_map:
+            pretty = short_flag_map[arg]
+            if pretty:
+                parts.append(pretty)
+        elif arg.startswith("--") and arg != _ChezmoiGitArgs.option_terminator.value:
+            # Drop all other global and subcommand flags
+            continue
+        elif arg in ignored_tokens:
+            continue
+        else:
+            parts.append(arg)
+
+    verb_str = " ".join(parts)
+    if "git" in verb_str and verb_str.count("--") == 1:
+        # remove the option terminator
+        verb_str = verb_str.replace(" --", "")
+    return f"chezmoi {verb_str}"
+
+
+def _format_long_pretty_cmd(args: tuple[str, ...]) -> str:
+    flag_map: dict[str, str] = {f.value: f.pretty_flag for f in _GlobalFlag}
+    if "init" in args:
+        flag_map.update({f.value: f.pretty_flag for f in _InitFlags})
+    elif "add" in args:
+        flag_map.update({f.value: f.pretty_flag for f in _ChezmoiAddFlags})
+    elif "diff" in args:
+        flag_map.update({f.value: f.pretty_flag for f in _ChezmoiDiffFlags})
+    elif any(verb in args for verb in ("managed", "status", "unmanaged")):
+        flag_map.update({f.value: f.pretty_flag for f in _ManagedFlags})
+
+    parts: list[str] = []
+    for arg in args:
+        if arg in flag_map:
+            pretty = flag_map[arg]
+            if pretty:
+                parts.append(pretty)
+        else:
+            parts.append(arg)
+    return f"chezmoi {' '.join(parts)}"
 
 
 class _GlobalFlag(StrEnum):
@@ -580,7 +640,7 @@ class _GlobalFlag(StrEnum):
     """
 
     # Global flags (pure bool flag, default to false if omitted and
-    # true if specified without an argument
+    # true if specified without an argument)
     debug_false = "--debug=false"
     dry_run_false = "--dry-run=false"
     dry_run_true = "--dry-run=true"
@@ -596,7 +656,7 @@ class _GlobalFlag(StrEnum):
     skip_secrets_true = "--skip-secrets=true"  # NOTE: not yet supported
     source_path_false = "--source-path=false"
 
-    # not strickly boolean flags, defaults to auto or file
+    # not strictly boolean flags, defaults to auto or file
     color_off = "--color=off"
     progress_false = "--progress=false"
     mode_file = "--mode=file"
@@ -618,11 +678,13 @@ class _GlobalFlag(StrEnum):
     def pretty_flag(self) -> str:
         if self.value in self.hidden_flags:
             return ""
+        if self is _GlobalFlag.mode_file:
+            return self.value
         return get_pretty_flag(self.value, "false")
 
 
 class _ChezmoiGitArgs(Enum):
-    _option_terminator = "--"
+    option_terminator = "--"
     global_args = ("--no-pager", "--no-advice")
     verbose = "--verbose"
     git_log_args = (
@@ -633,9 +695,9 @@ class _ChezmoiGitArgs(Enum):
         "--no-decorate",
         "--no-expand-tabs",
     )
-    git_dir = (_option_terminator, *global_args, "rev-parse", "--git-dir")
-    git_log = (_option_terminator, *global_args, "log", *git_log_args)
-    git_remote = (_option_terminator, *global_args, "remote", verbose)
+    git_dir = (option_terminator, *global_args, "rev-parse", "--git-dir")
+    git_log = (option_terminator, *global_args, "log", *git_log_args)
+    git_remote = (option_terminator, *global_args, "remote", verbose)
 
 
 class _GlobalArgs(Enum):
@@ -686,8 +748,8 @@ class _GlobalArgs(Enum):
 
     @property
     def short_pretty(self) -> str | None:
-        to_show = _GlobalFlag.interactive_true
-        return to_show.pretty_flag if to_show in self._long_pretty_args else None
+        to_show = _GlobalFlag.interactive_true.pretty_flag
+        return to_show if to_show in self._long_pretty_args else None
 
 
 class _InitFlags(StrEnum):
@@ -718,36 +780,29 @@ class _InitFlags(StrEnum):
     recursive_false = "--recursive=false"
 
     @property
-    def default_true(self) -> tuple[str, ...]:
-        return (
-            _InitFlags.data_true.value,
-            _InitFlags.guess_repo_true.value,
-            _InitFlags.recurse_true.value,
+    def pretty_flag(self) -> str:
+        flag_name = self.value.split("=", 1)[0]
+        true_by_default = ("--data", "--guess-repo-url", "--recurse-submodules")
+        false_by_default = (
+            "--apply",
+            "--git-lfs",
+            "--one-shot",
+            "--prompt",
+            "--prompt-defaults",
+            "--purge",
+            "--ssh",
+            "--recursive",
         )
-
-    @property
-    def default_false(self) -> tuple[str, ...]:
-        return (
-            _InitFlags.apply_false.value,
-            _InitFlags.git_lfs_false.value,
-            _InitFlags.one_shot_false.value,
-            _InitFlags.prompt_false.value,
-            _InitFlags.prompt_defaults_false.value,
-            _InitFlags.purge_source_dir_false.value,
-            _InitFlags.ssh_false.value,
-            _InitFlags.purge_binary_false.value,
-        )
-
-    @property
-    def pretty_flag(self) -> str | None:
-        default: str | None = None
-        default = "true" if self.value in self.default_true else None
-        default = "false" if self.value in self.default_false else default
+        if flag_name in true_by_default:
+            default = "true"
+        elif flag_name in false_by_default:
+            default = "false"
+        else:
+            default = None
         return get_pretty_flag(self.value, default)
 
 
 class _ManagedFlags(StrEnum):
-    # booleans
     include_dirs = "--include=dirs"
     include_files = "--include=files"
     path_style_absolute = "--path-style=absolute"
@@ -757,31 +812,15 @@ class _ManagedFlags(StrEnum):
     tree_false = "--tree=false"
 
     @property
-    def bool_flags(self) -> tuple[str, ...]:
-        return (
-            _ManagedFlags.recursive_false.value,
-            _ManagedFlags.recursive_true.value,
-            _ManagedFlags.tree_false.value,
-            _ManagedFlags.tree_true.value,
-        )
-
-    @property
-    def pretty_flags(self) -> str | None:
-        pretty_flags: list[str] = []
-        for flag in _ManagedFlags:
-            flag_value = flag.value.split("=")[1]
-            default = flag_value
-            if self.value in self.bool_flags:
-                default = (
-                    "true"
-                    if self.value is _ManagedFlags.recursive_true.value
-                    else "false"
-                )
-                pretty_flags.append(get_pretty_flag(self.value, default))
-            elif self is not _ManagedFlags.path_style_absolute:
-                pretty_flags.append(get_pretty_flag(self.value, default))
-        if pretty_flags:
-            return " ".join(pretty_flags)
+    def pretty_flag(self) -> str:
+        if self is _ManagedFlags.path_style_absolute:
+            return ""
+        flag_name = self.value.split("=", 1)[0]
+        if flag_name == "--recursive":
+            return get_pretty_flag(self.value, "true")
+        if flag_name == "--tree":
+            return get_pretty_flag(self.value, "false")
+        return self.value
 
 
 class _ChezmoiAddFlags(StrEnum):
@@ -791,8 +830,8 @@ class _ChezmoiAddFlags(StrEnum):
     prompt_true = "--prompt=true"
 
     @property
-    def pretty_flag(self) -> str | None:
-        flag_name = self.value.split("=")[0]
+    def pretty_flag(self) -> str:
+        flag_name = self.value.split("=", 1)[0]
         default = "false" if flag_name == "--prompt" else "true"
         return get_pretty_flag(self.value, default)
 
@@ -802,12 +841,11 @@ class _ChezmoiDiffFlags(StrEnum):
     reverse_false = "--reverse=false"
 
     @property
-    def pretty_flag(self) -> str | None:
+    def pretty_flag(self) -> str:
         return get_pretty_flag(self.value, "false")
 
 
 class ReadCmd(Enum):
-    _format_json = "--format=json"
     cat = (*_GlobalArgs.non_interactive.value, "cat")
     cat_config = (*_GlobalArgs.non_interactive.value, "cat-config")
     diff = (*_GlobalArgs.non_interactive.value, "diff")
@@ -871,7 +909,7 @@ class ReadCmd(Enum):
         _ManagedFlags.path_style_absolute.value,
         _ManagedFlags.include_files.value,
     )
-    template_data = (*_GlobalArgs.non_interactive.value, "data", _format_json)
+    template_data = (*_GlobalArgs.non_interactive.value, "data")
 
     @classmethod
     def managed_commands(cls) -> list[ReadCmd]:
@@ -885,23 +923,12 @@ class ReadCmd(Enum):
         ]
 
     @cached_property
-    def pretty_full_cmd(self) -> str: ...
+    def pretty_cmd(self) -> str:
+        return _format_pretty_cmd(self.value)
 
     @cached_property
-    def pretty_cmd(self) -> str:
-        ugly_args: tuple[str, ...] = (
-            *_GlobalArgs.non_interactive.value,
-            *_ChezmoiGitArgs.global_args.value,
-            *_ChezmoiGitArgs.git_log_args.value,
-            _ChezmoiGitArgs.verbose.value,
-            ReadCmd._format_json.value,
-            _ManagedFlags.path_style_absolute.value,
-        )
-        verb_str = " ".join(a for a in self.value if a not in ugly_args)
-        if "git" in verb_str and verb_str.count("--") == 1:
-            # remove the option terminator
-            verb_str = verb_str.replace(" --", "")
-        return f"chezmoi {verb_str}"
+    def long_pretty_cmd(self) -> str:
+        return _format_long_pretty_cmd(self.value)
 
     @cached_property
     def pretty_splash_cmd(self) -> str:
@@ -955,12 +982,11 @@ class WriteCmd(Enum):
 
     @cached_property
     def pretty_cmd(self) -> str:
-        ugly_args: tuple[str, ...] = (
-            *_GlobalArgs.interactive.value,
-            *_GlobalArgs.non_interactive.value,
-        )
-        verb_str = " ".join(a for a in self.value if a not in ugly_args)
-        return f"chezmoi {verb_str}"
+        return _format_pretty_cmd(self.value)
+
+    @cached_property
+    def long_pretty_cmd(self) -> str:
+        return _format_long_pretty_cmd(self.value)
 
     @property
     def btn_label(self) -> BtnLabel:

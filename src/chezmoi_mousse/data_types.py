@@ -15,11 +15,11 @@ if TYPE_CHECKING:
 __all__ = [
     "CommandResult",
     "DirData",
+    "ExecData",
     "InitData",
     "InteractiveData",
     "IterDirResult",
     "NodeData",
-    # "ParsedDumpConfig",
 ]
 
 
@@ -39,7 +39,6 @@ class AppState:
 @dataclass(slots=True, frozen=True, kw_only=True)
 class CommandResult:
     cmd_enum: WriteCmd | ReadCmd
-    full_cmd: str
     pretty_cmd: str
     long_cmd: str
     returncode: int | None
@@ -55,6 +54,13 @@ class CommandResult:
     @property
     def dry_run(self) -> bool:
         return self.cmd_enum in WriteCmd.dry_commands()
+
+
+@dataclass(slots=True, frozen=True)
+class ExecData:
+    chezmoi_args: tuple[str, ...]
+    pretty_cmd: str
+    pretty_long_cmd: str
 
 
 @dataclass

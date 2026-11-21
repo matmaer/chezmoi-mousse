@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
-from chezmoi_mousse.data_types import CommandResult
+from chezmoi_mousse.data_types import CommandResult, ExecData
 from chezmoi_mousse.str_enums import ChezmoiPrompts, WriteCmd
 
 if TYPE_CHECKING:
@@ -30,9 +30,6 @@ _INACTIVE_TIMEOUT = 15
 _SIGTERM_TIMEOUT = 2.0
 
 __all__ = ["create_interactive_process", "get_process_cmd_result"]
-
-
-type ExecItems = tuple[tuple[str, ...], str]  # chezmoi_args, pretty_cmd
 
 
 def get_full_cmd(chezmoi_args: tuple[str, ...]) -> str:
@@ -66,7 +63,7 @@ def get_pretty_path_str(path: str | Path) -> str:
 
 def create_exec_data(
     cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
-) -> ExecItems:
+) -> ExecData:
     _assert_not_dest_dir(verb_arg)
 
     chezmoi_args: list[str] = list(cmd_enum.value)
@@ -75,20 +72,26 @@ def create_exec_data(
     elif isinstance(verb_arg, list):
         chezmoi_args.extend(verb_arg)
 
+    pretty_long_cmd_list = [cmd_enum.long_pretty_cmd]
     pretty_cmd_list: list[str] = [cmd_enum.pretty_cmd]
     if verb_arg is None:
         pass
     elif cmd_enum is WriteCmd.init and isinstance(verb_arg, str):
         pretty_cmd_list.append(verb_arg)
+        pretty_long_cmd_list.append(verb_arg)
     elif isinstance(verb_arg, (str, Path)):
         pretty_cmd_list.append(get_pretty_path_str(verb_arg))
+        pretty_long_cmd_list.append(get_pretty_path_str(verb_arg))
     elif cmd_enum in (WriteCmd.add, WriteCmd.dry_add):
         path_objects: list[Path] = [Path(p) for p in verb_arg]
         rel_paths = [get_pretty_path_str(p) for p in path_objects]
         pretty_cmd_list.extend(p_str for p_str in rel_paths)
+        pretty_long_cmd_list.extend(p_str for p_str in rel_paths)
     else:
         raise ValueError(f"Unexpected condition: {cmd_enum}, {verb_arg!r}")
-    return (tuple(chezmoi_args), " ".join(s for s in pretty_cmd_list if s))
+    pretty_cmd = " ".join(s for s in pretty_cmd_list if s)
+    pretty_long_cmd = " ".join(s for s in pretty_long_cmd_list if s)
+    return ExecData(tuple(chezmoi_args), pretty_cmd, pretty_long_cmd)
 
 
 async def get_process_cmd_result(
@@ -96,10 +99,12 @@ async def get_process_cmd_result(
 ) -> CommandResult:
     if cmd_enum in WriteCmd.dry_commands():
         raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")
-    chezmoi_args, pretty_cmd = create_exec_data(cmd_enum, verb_arg)
-    exec_args = (store.init_data.chezmoi, *chezmoi_args)
+    exec_data = create_exec_data(cmd_enum, verb_arg)
+    exec_args = (store.init_data.chezmoi, *exec_data.chezmoi_args)
 
-    async with _managed_process(chezmoi_args, use_isolated_index=False) as process:
+    async with _managed_process(
+        exec_data.chezmoi_args, use_isolated_index=False
+    ) as process:
         try:
             async with asyncio.timeout(_INACTIVE_TIMEOUT):
                 stdout_bytes, stderr_bytes = await process.communicate()
@@ -113,10 +118,9 @@ async def get_process_cmd_result(
     assert process.returncode is not None, "process did not return a code"
     return CommandResult(
         cmd_enum=cmd_enum,
-        full_cmd=get_full_cmd(chezmoi_args),
-        pretty_cmd=pretty_cmd,
+        pretty_cmd=exec_data.pretty_cmd,
         returncode=process.returncode,
-        long_cmd="",
+        long_cmd=exec_data.pretty_long_cmd,
         std_err=std_err,
         std_out=std_out,
         time_stamp=f"{datetime.now().strftime('%H:%M:%S')}",
@@ -180,9 +184,10 @@ async def create_interactive_process(
 ) -> CommandResult:
     read_timeout: float = 0.05
     interactive_approved = False
-    chezmoi_args, pretty_cmd = create_exec_data(cmd_enum=cmd_enum, verb_arg=verb_arg)
+
+    exec_data = create_exec_data(cmd_enum=cmd_enum, verb_arg=verb_arg)
     async with _managed_process(
-        chezmoi_args, use_isolated_index=cmd_enum in WriteCmd.dry_commands()
+        exec_data.chezmoi_args, use_isolated_index=cmd_enum in WriteCmd.dry_commands()
     ) as process:
         pipe_stdout = process.stdout
         pipe_stdin = process.stdin
@@ -269,10 +274,9 @@ async def create_interactive_process(
             std_err = f"{std_err}\nChezmoi inactive for {_INACTIVE_TIMEOUT} seconds."
         return CommandResult(
             cmd_enum=cmd_enum,
-            full_cmd=get_full_cmd(chezmoi_args),
-            long_cmd="",
+            long_cmd=exec_data.pretty_long_cmd,
             interactive_approved=interactive_approved,
-            pretty_cmd=pretty_cmd,
+            pretty_cmd=exec_data.pretty_cmd,
             returncode=returncode,
             std_err=std_err,
             std_out=b"".join(stdout_chunks).decode("utf-8", errors="replace"),

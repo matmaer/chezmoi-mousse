@@ -28,7 +28,7 @@ def cmd_result_collapsible(cmd_result: CommandResult) -> Collapsible:
     rc = cmd_result.returncode
     appr = cmd_result.interactive_approved
     color = f"${ColorVar.text_success}" if rc == 0 else f"${ColorVar.text_warning}"
-    if "--dry-run" in cmd_result.full_cmd:
+    if "--dry-run" in cmd_result.long_cmd:
         suffix = "(dry-run)"
     else:
         suffix = "(no operations approved)" if appr is False else f"(returncode {rc})"
@@ -37,7 +37,7 @@ def cmd_result_collapsible(cmd_result: CommandResult) -> Collapsible:
     curated_stdout = cmd_result.std_out or f"{LogStr.no_stdout}"
     curated_stderr = cmd_result.std_err or f"{LogStr.no_stderr}"
     contents: list[Label | Static] = [
-        Static(cmd_result.full_cmd, markup=False, classes=Tcss.blue_label)
+        Static(cmd_result.long_cmd, markup=False, classes=Tcss.blue_label)
     ]
     contents.append(Static(LabelStr.stdout_output, classes=Tcss.green_label))
     contents.append(Static(f"{curated_stdout}", markup=False, classes=Tcss.cmd_output))

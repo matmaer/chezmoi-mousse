@@ -125,7 +125,7 @@ class InitTab(TabPane):
         finally:
             self.init_btn.disabled = False
 
-        self.cmd_output.update(f"$ {cr.full_cmd}")
+        self.cmd_output.update(f"$ {cr.long_cmd}")
         self.cmd_output.update(f"Exit code: {cr.returncode}")
         if cr.std_out:
             self.cmd_output.update(f"STDOUT:\n{cr.std_out}")
