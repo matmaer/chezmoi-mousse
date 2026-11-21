@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -50,48 +51,67 @@ class ExecData:
     pretty_long_cmd: str
 
 
-@dataclass
+@dataclass(kw_only=True)
 class InitData:
     chezmoi: str
     home_dir: Path
     pilot_mode: bool
-    app_init_completed: bool = False
-    source_dir_str: str = field(init=False)
-    cm_initialized: bool = field(init=False)
-    cm_repo_exists: bool = field(init=False)
-    commit_history: bool = field(init=False)
-    managed_paths: bool = field(init=False)
-    status_paths: bool = field(init=False)
-    un_managed_paths: bool = field(init=False)
-    parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
+    config_parsed: bool = False
+    logs_tab_mounted: bool = False
+    repo_exists: bool = False
+    commits_exist: bool = False
+    managed_paths: bool = False
+    status_paths: bool = False
+    unmanaged_paths: bool = False
+    _parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
+
+    async def parse_config(self, dump_config_std_out: str) -> bool:
+        try:
+            self._parsed_cfg = json.loads(dump_config_std_out)
+            return True
+        except json.JSONDecodeError:
+            self._parsed_cfg = {}
+            return False
 
     @property
     def auto_add(self) -> bool:
-        return self.parsed_cfg["git"]["autoadd"]
+        return self._parsed_cfg["git"]["autoadd"]
 
     @property
     def auto_commit(self) -> bool:
-        return self.parsed_cfg["git"]["autocommit"]
+        return self._parsed_cfg["git"]["autocommit"]
 
     @property
     def auto_push(self) -> bool:
-        return self.parsed_cfg["git"]["autopush"]
+        return self._parsed_cfg["git"]["autopush"]
 
     @property
     def dest_dir_str(self) -> str:
-        return self.parsed_cfg["destDir"]
+        return self._parsed_cfg["destDir"]
 
     @cached_property
     def dest_dir(self) -> Path:
         return Path(self.dest_dir_str)
 
     @cached_property
+    def source_dir_str(self) -> str:
+        return self._parsed_cfg["sourceDir"]
+
+    @cached_property
     def source_dir(self) -> Path:
         return Path(self.source_dir_str)
 
     @cached_property
+    def source_dir_exists(self) -> bool:
+        return self.source_dir.exists()
+
+    @cached_property
+    def git_dir(self) -> Path:
+        return Path(self.source_dir / ".git")
+
+    @cached_property
     def git_index(self) -> Path:
-        return Path(self.parsed_cfg["sourceDir"]) / ".git" / "index"
+        return Path(self.git_dir / "index")
 
 
 @dataclass(slots=True)

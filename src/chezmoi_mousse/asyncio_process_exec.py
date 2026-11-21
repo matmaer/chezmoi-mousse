@@ -15,12 +15,10 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import CommandResult, ExecData
-from chezmoi_mousse.str_enums import AssertStr, ChezmoiPrompts, WriteCmd
+from chezmoi_mousse.str_enums import AssertStr, ChezmoiPrompts, ReadCmd, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
-
-    from chezmoi_mousse.str_enums import ReadCmd
 
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
@@ -32,62 +30,92 @@ _SIGTERM_TIMEOUT = 2.0
 __all__ = ["create_interactive_process", "get_process_cmd_result"]
 
 
-def _assert_not_dest_dir(verb_arg: str | list[str] | None) -> None:
-    if not store.init_data.app_init_completed or verb_arg is None:
-        return
-    dest_dir = store.init_data.dest_dir
-    if isinstance(verb_arg, str):
-        assert Path(verb_arg) != dest_dir, f"dest_dir must never be passed: {verb_arg}"
-    else:
-        assert all(Path(p) != store.init_data.dest_dir for p in verb_arg), (
-            f"dest_dir must never be passed in: {verb_arg}"
-        )
+def _assert_verb_arg(
+    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
+) -> None:
+    if verb_arg is not None:
+        msg = f"dest_dir must never be passed: {verb_arg}"
+        if isinstance(verb_arg, str):
+            assert Path(verb_arg) != store.init_data.dest_dir, msg
+        else:
+            assert all(Path(p) != store.init_data.dest_dir for p in verb_arg), msg
+    if cmd_enum in (
+        ReadCmd.cat_config,
+        ReadCmd.cm_commits_exist,
+        ReadCmd.doctor,
+        ReadCmd.dump_config,
+        ReadCmd.git_remote,
+        ReadCmd.ignored,
+        ReadCmd.template_data,
+        ReadCmd.managed_commands(),
+        WriteCmd.purge,
+    ):
+        assert verb_arg is None
+    elif cmd_enum in (
+        ReadCmd.cat,
+        ReadCmd.diff_reverse,
+        ReadCmd.diff,
+        WriteCmd.destroy,
+        WriteCmd.dry_destroy,
+        WriteCmd.dry_forget,
+        WriteCmd.forget,
+        WriteCmd.init_repo,
+    ):
+        assert isinstance(verb_arg, str)
+    elif cmd_enum in (
+        ReadCmd.cm_repo_exists,
+        ReadCmd.git_log,
+        ReadCmd.source_path,
+        WriteCmd.apply,
+        WriteCmd.dry_apply,
+        WriteCmd.dry_re_add,
+        WriteCmd.init_repo,
+        WriteCmd.init,
+        WriteCmd.re_add,
+    ):
+        assert verb_arg is None or isinstance(verb_arg, str)
+    elif cmd_enum in (WriteCmd.add, WriteCmd.dry_add):
+        assert isinstance(verb_arg, (str, list))
 
 
-def _get_pretty_path_str(path: str | Path) -> str:
-    path_obj: Path = Path(path) if isinstance(path, str) else path
-    assert path_obj.is_absolute(), AssertStr.path_not_absolute
-    if not store.init_data.app_init_completed:
-        return str(path_obj)
-    elif path_obj.is_relative_to(store.init_data.dest_dir):
-        return str(path_obj.relative_to(store.init_data.dest_dir))
-    elif path_obj.is_relative_to(store.init_data.source_dir):
-        return str(path_obj.relative_to(store.init_data.source_dir))
+def _get_relative_path_str(path: Path) -> str:
+    assert path.is_absolute(), AssertStr.path_not_absolute
+    if path.is_relative_to(store.init_data.dest_dir):
+        return str(path.relative_to(store.init_data.dest_dir))
     else:
-        return ""
+        return str(path.relative_to(store.init_data.source_dir))
 
 
 def _create_exec_data(
     cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
 ) -> ExecData:
-    _assert_not_dest_dir(verb_arg)
 
-    chezmoi_args: list[str] = list(cmd_enum.value)
-    if isinstance(verb_arg, str):
-        chezmoi_args.append(verb_arg)
-    elif isinstance(verb_arg, list):
-        chezmoi_args.extend(verb_arg)
+    _assert_verb_arg(cmd_enum, verb_arg)
 
-    pretty_long_cmd_list = [cmd_enum.long_pretty_cmd]
-    pretty_cmd_list: list[str] = [cmd_enum.pretty_cmd]
+    chezmoi_args: tuple[str, ...] = cmd_enum.value
+    pretty_long_cmd: str = cmd_enum.long_pretty_cmd
+    pretty_cmd: str = cmd_enum.pretty_cmd
+
     if verb_arg is None:
-        pass
-    elif cmd_enum is WriteCmd.init and isinstance(verb_arg, str):
-        pretty_cmd_list.append(verb_arg)
-        pretty_long_cmd_list.append(verb_arg)
-    elif isinstance(verb_arg, (str, Path)):
-        pretty_cmd_list.append(_get_pretty_path_str(verb_arg))
-        pretty_long_cmd_list.append(_get_pretty_path_str(verb_arg))
-    elif cmd_enum in (WriteCmd.add, WriteCmd.dry_add):
-        path_objects: list[Path] = [Path(p) for p in verb_arg]
-        rel_paths = [_get_pretty_path_str(p) for p in path_objects]
-        pretty_cmd_list.extend(p_str for p_str in rel_paths)
-        pretty_long_cmd_list.extend(p_str for p_str in rel_paths)
+        cm_arg = None
+        pretty_arg = None
+    elif isinstance(verb_arg, str):
+        if cmd_enum is WriteCmd.init:
+            cm_arg = (verb_arg,)
+            pretty_arg = verb_arg
+        else:
+            cm_arg = (verb_arg,)
+            pretty_arg = _get_relative_path_str(Path(verb_arg))
     else:
-        raise ValueError(f"Unexpected condition: {cmd_enum}, {verb_arg!r}")
-    pretty_cmd = " ".join(s for s in pretty_cmd_list if s)
-    pretty_long_cmd = " ".join(s for s in pretty_long_cmd_list if s)
-    return ExecData(tuple(chezmoi_args), pretty_cmd, pretty_long_cmd)
+        path_objects: list[Path] = [Path(p) for p in verb_arg]
+        cm_arg = tuple(verb_arg)
+        pretty_arg = str([_get_relative_path_str(p) for p in path_objects])
+    if pretty_arg is not None and cm_arg is not None:
+        pretty_cmd += f" {pretty_arg}"
+        pretty_long_cmd += f" {pretty_arg}"
+        chezmoi_args += cm_arg
+
+    return ExecData(chezmoi_args, pretty_cmd, pretty_long_cmd)
 
 
 async def get_process_cmd_result(

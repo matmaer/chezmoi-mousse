@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-import json
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -42,6 +41,7 @@ from chezmoi_mousse.str_enums import (
     BtnLabel,
     Chars,
     ChezmoiPrompts,
+    ColorVar as Cv,
     LogStr,
     ReadCmd,
     StatusCode,
@@ -120,10 +120,10 @@ class ChezmoiGui(App[str]):
         self._run_startup_worker()
 
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
-        if store.init_data.app_init_completed is True:
+        if cmd_result.cmd_enum is ReadCmd.doctor:
+            await self.logs_tab.log_chezmoi_doctor(cmd_result)
+        else:
             self.logs_tab.cmd_result = cmd_result
-            if cmd_result.cmd_enum is ReadCmd.doctor:
-                await self.logs_tab.log_doctor_summary(cmd_result.out_list)
         if isinstance(self.screen, SplashScreen):
             await self.splash_screen.write_log_msg(cmd_result=cmd_result)
 
@@ -142,7 +142,9 @@ class ChezmoiGui(App[str]):
             await self.logs_tab.mount_in_log(msg)
         return result
 
-    async def _run_splash_commands(self) -> None:
+    async def _run_config_tab_commands(self) -> None:
+        msg = LogStr.start_config_tab_commands
+        await self.logs_tab.mount_in_log(msg, Cv.accent_darken_3)
         config_tab = self.query_exactly_one(ConfigTab)
 
         def update_config_tab(result: CommandResult) -> None:
@@ -163,9 +165,10 @@ class ChezmoiGui(App[str]):
                 exit_on_error=False,
             )
 
-        await self.cache_managed_outputs()
+    async def run_managed_commands(self) -> None:
+        msg = LogStr.start_managed_commands
+        await self.logs_tab.mount_in_log(msg, Cv.accent_darken_3)
 
-    async def cache_managed_outputs(self) -> None:
         def cache_managed_outputs(cr: CommandResult) -> None:
             if cr.cmd_enum in (ReadCmd.status_files, ReadCmd.status_dirs):
                 parsed = {Path(line[3:]): StatusCode(line[:2]) for line in cr.out_list}
@@ -183,13 +186,20 @@ class ChezmoiGui(App[str]):
             )
             for cmd in ReadCmd.managed_commands()
         ]
+        if self.cached.status_dirs or self.cached.status_files:
+            store.init_data.status_paths = True
+        if self.cached.managed_dirs or self.cached.managed_files:
+            store.init_data.managed_paths = True
+        if self.cached.unmanaged_dirs or self.cached.unmanaged_files:
+            store.init_data.unmanaged_paths = True
         await self.workers.wait_for_complete(managed_cmd_workers)
-        await self._construct_cm_paths()
         for worker in managed_cmd_workers:
             if worker.error is not None:
                 self.notify(f"Command {worker.name} failed: {worker.error}")
 
-    async def _construct_cm_paths(self) -> None:
+    async def construct_cm_paths(self) -> None:
+        msg = LogStr.start_warming_top_level_cache
+        await self.logs_tab.mount_in_log(msg, Cv.accent_darken_3)
         new_tree_paths = ChezmoiTreePaths(
             _dest_dir=store.init_data.dest_dir,
             _man_dirs=self.cached.managed_dirs,
@@ -206,44 +216,50 @@ class ChezmoiGui(App[str]):
         start_time = time.perf_counter()
         await self.push_screen(self.splash_screen)
 
-        pre_mount_results: list[CommandResult] = []
-        for cmd in (ReadCmd.git_dir, WriteCmd.init, ReadCmd.dump_config):
-            cmd_result = await self.run_chezmoi_and_log(cmd, verb_arg=None)
-            pre_mount_results.append(cmd_result)
-        store.init_data.parsed_cfg = json.loads(pre_mount_results[-1].std_out)
-        await self.splash_screen.write_log_msg(
-            prefix_suffix=(ReadCmd.dump_config.pretty_cmd, LogStr.decoded)
+        dump_cfg_cr = await get_process_cmd_result(
+            cmd_enum=ReadCmd.dump_config, verb_arg=None
         )
+        parsed = await store.init_data.parse_config(dump_cfg_cr.std_out)
+        assert parsed, AssertStr.failed_to_parse_config
+        store.init_data.config_parsed = True
 
-        tabbed_content = self.query_exactly_one(TabbedContent)
+        tc = self.query_exactly_one(TabbedContent)
 
-        await tabbed_content.add_pane(
-            InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init)
-        )
-        await tabbed_content.add_pane(LogsTab(pre_mount_results))
+        await tc.add_pane(InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init))
+
+        await tc.add_pane(LogsTab(dump_cfg_cr))
         self.logs_tab = self.query_exactly_one(LogsTab)
-        await tabbed_content.add_pane(
-            ConfigTab(id=BtnLabel.config.pane_id, title=BtnLabel.config)
-        )
-        await tabbed_content.add_pane(
-            DebugTab(id=BtnLabel.debug.pane_id, title=BtnLabel.debug)
-        )
+        store.init_data.logs_tab_mounted = True
+
+        if store.init_data.source_dir_exists:
+            cr = await self.run_chezmoi_and_log(
+                ReadCmd.cm_repo_exists, verb_arg=str(store.init_data.git_dir)
+            )
+            store.init_data.repo_exists = cr.returncode == 0
+        if store.init_data.repo_exists:
+            cr = await self.run_chezmoi_and_log(ReadCmd.cm_commits_exist)
+            store.init_data.commits_exist = cr.returncode == 0
+
+        await tc.add_pane(ConfigTab(id=BtnLabel.config.pane_id, title=BtnLabel.config))
+        await self._run_config_tab_commands()
+        await tc.add_pane(DebugTab(id=BtnLabel.debug.pane_id, title=BtnLabel.debug))
         self.debug_log = self.query_exactly_one(DebugLog)
 
-        store.init_data.init_completed = True
+        await self.run_managed_commands()
+        await self.construct_cm_paths()
+        await self.cached.warm_top_level_cache(store.cm_paths.all_node_data)
 
-        await self._run_splash_commands()
-        await self.cached.create(self, store.cm_paths.all_node_data)
-
-        await tabbed_content.add_pane(
+        await tc.add_pane(
             OperateTab(id=BtnLabel.operate.pane_id, title=BtnLabel.operate),
             before=BtnLabel.init.pane_id,
         )
         self.operate_tab = self.query_exactly_one(OperateTab)
+
         self.current_node = store.cm_paths.dest_dir_node_data
         self.operate_tab.show_dest_dir()
-        await tabbed_content.add_pane(InteractiveTab(), after=BtnLabel.operate.pane_id)
-        tabbed_content.active = BtnLabel.operate.pane_id
+
+        await tc.add_pane(InteractiveTab(), after=BtnLabel.operate.pane_id)
+        tc.active = BtnLabel.operate.pane_id
         startup_workers = [
             w for w in self.workers if w.group == WorkerName.startup_group
         ]
@@ -336,9 +352,10 @@ class ChezmoiGui(App[str]):
 
     @on(Button.Pressed)
     def handle_operate_button(self, event: Button.Pressed) -> None:
-        if str(event.button.label) in BtnLabel.op_chezmoi():
+        btn_enum = BtnLabel(str(event.button.label))
+        tc = self.query_exactly_one(TabbedContent)
+        if btn_enum in BtnLabel.op_chezmoi():
             event.stop()
-            tc = self.query_exactly_one(TabbedContent)
             tc.active = BtnLabel.interactive.pane_id
 
     ##################

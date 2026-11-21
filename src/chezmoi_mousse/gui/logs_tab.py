@@ -31,8 +31,8 @@ class LogsTab(TabPane):
 
     cmd_result: reactive[CommandResult | None] = reactive(None, init=False)
 
-    def __init__(self, pre_mount_results: list[CommandResult]) -> None:
-        self.pre_mount_results = pre_mount_results
+    def __init__(self, dump_config_result: CommandResult) -> None:
+        self.dump_config_result = dump_config_result
         super().__init__(id=BtnLabel.logs.pane_id, title=BtnLabel.logs)
 
     def compose(self) -> ComposeResult:
@@ -47,6 +47,13 @@ class LogsTab(TabPane):
         log_time = f"[{datetime.now().strftime('%H:%M:%S')}]"
         return Static(f"  [${color}]{log_time} {escape(msg)}[/]")
 
+    @work(description="Log initial application messages")
+    async def _log_initial(self) -> None:
+        if "debug" in self.app.features:
+            msg = f"Running textual --dev: {LogStr.debug_tab_enabled}"
+            await self.mount_in_log(msg, Cv.warning_darken_3)
+        self._mount_collapsible(self.dump_config_result)
+
     @work(description="Log stdout and stderr in a collapsible")
     async def _mount_collapsible(self, cr: CommandResult) -> None:
         await self.scroll.mount(widget_factory.cmd_result_collapsible(cmd_result=cr))
@@ -55,17 +62,11 @@ class LogsTab(TabPane):
         log_static = self._log_static(msg, color)
         await self.scroll.mount(log_static)
 
-    @work(description="Log initial application messages")
-    async def _log_initial(self) -> None:
-        if "debug" in self.app.features:
-            msg = f"Running textual --dev: {LogStr.debug_tab_enabled}"
-            await self.mount_in_log(msg, Cv.warning_darken_3)
-        for cmd_result in self.pre_mount_results:
-            self._mount_collapsible(cmd_result)
-
-    async def log_doctor_summary(self, dr_lines: list[str]) -> None:
-        start = LogStr.doctor_section.start
-        log_statics: Iterable[Static] = [self._log_static(start, Cv.accent_darken_3)]
+    async def log_chezmoi_doctor(self, cr: CommandResult) -> None:
+        await self.mount_in_log(LogStr.doctor_section.start, Cv.accent_darken_3)
+        self.cmd_result = cr
+        log_statics: Iterable[Static] = []
+        dr_lines = cr.out_list
         first_col: list[str] = [line.split()[0] for line in dr_lines if line.strip()]
         nothing_serious = True
         if "error" in first_col:
@@ -89,8 +90,8 @@ class LogsTab(TabPane):
         else:
             static = self._log_static(LogStr.doctor_minor_issues_found, Cv.text_warning)
             log_statics.append(static)
-        static = self._log_static(LogStr.doctor_section.end, Cv.accent_darken_3)
-        log_statics.append(static)
+        end_msg = self._log_static(LogStr.doctor_section.end, Cv.accent_darken_3)
+        log_statics.append(end_msg)
         await self.scroll.mount_all(log_statics)
 
     def watch_cmd_result(self, cmd_result: CommandResult | None) -> None:

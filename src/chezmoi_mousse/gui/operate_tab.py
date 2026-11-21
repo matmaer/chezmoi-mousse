@@ -249,7 +249,7 @@ class OperateTab(TabPane):
     @work(description="refresh trees")
     async def refresh_trees(self) -> bool:
         await self.app.run_chezmoi_and_log(ReadCmd.git_log)
-        await self.app.cache_managed_outputs()
+        await self.app.run_managed_commands()
         if not store.cm_changes.changes_available:
             return False
         for tree in self.left_side_vertical.query_children(OperateTree).results():

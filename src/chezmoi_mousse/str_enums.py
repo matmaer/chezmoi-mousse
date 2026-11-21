@@ -31,6 +31,7 @@ __all__ = [
 
 class AssertStr(StrEnum):
     dry_results_incomplete = "A complete dict of dry results should have all keys"
+    failed_to_parse_config = "Failed to parse config"
     home_dir_remove = "Trying to remove home directory, rejected"
     node_data_missing = "Node data is missing (None) for the given path"
     path_count_mismatch = "Mismatch between all paths and node data paths"
@@ -329,7 +330,11 @@ class LogStr(StrEnum):
     auto_log = "psutil is auto logging"
     auto_log_started = "auto log started"
     auto_log_stopped = "auto log stopped"
-    create_cache = "Create initial cache"
+    set_no_op_defaults = "Set chezmoi no-op defaults for known paths"
+    start_warming_top_level_cache = "Start warming top-level cache"
+    start_managed_commands = "Start managed commands"
+    start_config_tab_commands = "Start Config tab commands"
+    start_cm_paths_construction = "Start constructing cm_paths"
     debug_log_initialized = "Debug log initialized"
     debug_tab_enabled = "Running textual --dev: debug tab enabled"
     doctor_errors_found = "See the Config tab for errors"
@@ -691,6 +696,9 @@ class _ChezmoiGitArgs(Enum):
     option_terminator = "--"
     global_args = ("--no-pager", "--no-advice")
     verbose = "--verbose"
+    _rev_parse = "rev-parse"
+    _resolve_git_dir = "--resolve-git-dir"
+    _HEAD = "HEAD"
     git_log_args = (
         "--date-order",
         "--format=%ar%x1f%cn%x1f%B%x00",
@@ -699,9 +707,11 @@ class _ChezmoiGitArgs(Enum):
         "--no-decorate",
         "--no-expand-tabs",
     )
-    git_dir = (option_terminator, *global_args, "rev-parse", "--git-dir")
+    # GIT_DIR=/path/to/repo/.git GIT_WORK_TREE=/path/to/repo git status --porcelain
+    cm_commits_exist = (option_terminator, *global_args, _rev_parse, _HEAD)
+    cm_repo_exists = (option_terminator, *global_args, _rev_parse, _resolve_git_dir)
     git_log = (option_terminator, *global_args, "log", *git_log_args)
-    git_remote = (option_terminator, *global_args, "remote", verbose)
+    git_remote = (option_terminator, *global_args, "remote", *verbose)
 
 
 class _GlobalArgs(Enum):
@@ -836,10 +846,15 @@ class ReadCmd(Enum):
     )
     doctor = (*_GlobalArgs.non_interactive.value, "doctor")
     dump_config = (*_GlobalArgs.non_interactive.value, "dump-config")
-    git_dir = (
+    cm_repo_exists = (
         *_GlobalArgs.non_interactive.value,
         "git",
-        *_ChezmoiGitArgs.git_dir.value,
+        *_ChezmoiGitArgs.cm_repo_exists.value,
+    )
+    cm_commits_exist = (
+        *_GlobalArgs.non_interactive.value,
+        "git",
+        *_ChezmoiGitArgs.cm_commits_exist.value,
     )
     git_log = (
         *_GlobalArgs.non_interactive.value,
@@ -952,7 +967,7 @@ class WriteCmd(Enum):
     dry_add = (
         *_GlobalArgs.dry_interactive.value,
         _WriteVerb.add.value,
-        _ChezmoiAddFlags.prompt_false.value,
+        _ChezmoiAddFlags.prompt_true.value,
         _ChezmoiAddFlags.recursive_false.value,
     )
     dry_apply = (*_GlobalArgs.dry_interactive.value, _WriteVerb.apply.value)
@@ -967,17 +982,6 @@ class WriteCmd(Enum):
     @cached_property
     def long_pretty_cmd(self) -> str:
         return _format_long_pretty_cmd(self.value)
-
-    @property
-    def btn_label(self) -> BtnLabel:
-        map = {
-            WriteCmd.dry_add: BtnLabel.chezmoi_add,
-            WriteCmd.dry_apply: BtnLabel.chezmoi_apply,
-            WriteCmd.dry_destroy: BtnLabel.chezmoi_destroy,
-            WriteCmd.dry_forget: BtnLabel.chezmoi_forget,
-            WriteCmd.dry_re_add: BtnLabel.chezmoi_re_add,
-        }
-        return map[self]
 
     @classmethod
     def dry_commands(cls) -> tuple[WriteCmd, ...]:

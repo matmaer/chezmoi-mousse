@@ -134,19 +134,8 @@ class CachedCommands:
     unmanaged_dirs: set[Path] = field(default_factory=set[Path])
     unmanaged_files: set[Path] = field(default_factory=set[Path])
 
-    @classmethod
-    async def create(
-        cls, app: ChezmoiGui, node_dict: dict[Path, NodeData]
-    ) -> CachedCommands:
-        start = LogStr.create_cache.start
-        await app.logs_tab.mount_in_log(start, Cv.accent_darken_3)
-        instance = cls(_app=app)
-        await instance._init_dry_defaults(node_dict)
-        await instance._warm_top_level_cache(app, node_dict)
-        await app.logs_tab.mount_in_log(LogStr.create_cache.end, Cv.accent_darken_3)
-        return instance
-
-    async def _init_dry_defaults(self, node_dict: dict[Path, NodeData]) -> None:
+    async def _set_no_op_defaults(self, node_dict: dict[Path, NodeData]) -> None:
+        await self._app.logs_tab.mount_in_log(LogStr.set_no_op_defaults)
         for path, nd in node_dict.items():
             dry_defaults = DryResults(_nd=nd)
             self._dry_defaults[path] = dry_defaults
@@ -155,10 +144,12 @@ class CachedCommands:
                     label: getattr(dry_defaults, label.name)
                     for label in BtnLabel.op_chezmoi()
                 }
+                await self._app.logs_tab.mount_in_log(
+                    f"Set no-op defaults dict complete for {path}", Cv.accent_darken_3
+                )
 
-    async def _warm_top_level_cache(
-        self, app: ChezmoiGui, node_dict: dict[Path, NodeData]
-    ) -> None:
+    async def warm_top_level_cache(self, node_dict: dict[Path, NodeData]) -> None:
+        await self._set_no_op_defaults(node_dict)
         dest_dir = store.init_data.dest_dir
         to_warm: list[NodeData] = [node_dict[dest_dir]]
         to_warm.extend(
@@ -177,7 +168,7 @@ class CachedCommands:
                 await self.get_file_content(nd.path, exists=nd.exists)
 
         workers = [
-            app.run_worker(
+            self._app.run_worker(
                 warm_node(nd),
                 description=f"warm_{nd.path.name}",
                 group="warm_cache_workers",
@@ -185,10 +176,9 @@ class CachedCommands:
             )
             for nd in to_warm
         ]
-        await app.workers.wait_for_complete(workers)
+        await self._app.workers.wait_for_complete(workers)
 
     async def get_dry_results(self, nd: NodeData) -> dict[BtnLabel, str]:
-
         if nd.path not in self._dry_defaults:
             defaults = DryResults(_nd=nd)
             self._dry_defaults[nd.path] = defaults
