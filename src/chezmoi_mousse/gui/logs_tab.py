@@ -13,6 +13,8 @@ from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from textual import getters
     from textual.app import ComposeResult
 
@@ -28,7 +30,6 @@ class LogsTab(TabPane):
         app = getters.app(ChezmoiGui)
 
     cmd_result: reactive[CommandResult | None] = reactive(None, init=False)
-    log_lines: reactive[list[str] | None] = reactive(None, init=False)
 
     def __init__(self, pre_mount_results: list[CommandResult]) -> None:
         self.pre_mount_results = pre_mount_results
@@ -54,12 +55,6 @@ class LogsTab(TabPane):
         log_static = self._log_static(msg, color)
         await self.scroll.mount(log_static)
 
-    async def _mount_all_in_log(self, tuples: list[tuple[str, Cv]]) -> None:
-        for tup in tuples:
-            msg, color = tup
-            log_static = self._log_static(msg, color)
-            await self.scroll.mount(log_static)
-
     @work(description="Log initial application messages")
     async def _log_initial(self) -> None:
         if "debug" in self.app.features:
@@ -69,36 +64,36 @@ class LogsTab(TabPane):
             self._mount_collapsible(cmd_result)
 
     async def log_doctor_summary(self, dr_lines: list[str]) -> None:
-        await self.mount_in_log(LogStr.doctor_section.start, Cv.accent_darken_3)
-        tuples: list[tuple[str, Cv]] = []
+        start = LogStr.doctor_section.start
+        log_statics: Iterable[Static] = [self._log_static(start, Cv.accent_darken_3)]
         first_col: list[str] = [line.split()[0] for line in dr_lines if line.strip()]
         nothing_serious = True
         if "error" in first_col:
-            tuples.append((LogStr.doctor_errors_found, Cv.text_error))
+            static = self._log_static(LogStr.doctor_errors_found, Cv.text_error)
+            log_statics.append(static)
             nothing_serious = False
         if "failed" in first_col:
-            tuples.append((LogStr.doctor_failed_found, Cv.text_error))
+            static = self._log_static(LogStr.doctor_failed_found, Cv.text_error)
+            log_statics.append(static)
             nothing_serious = False
         if "warning" in first_col:
-            tuples.append((LogStr.doctor_warnings_found, Cv.text_warning))
+            static = self._log_static(LogStr.doctor_warnings_found, Cv.text_warning)
+            log_statics.append(static)
             nothing_serious = False
         if "not set" in dr_lines:
-            tuples.append((LogStr.doctor_not_set_found, Cv.text_warning))
+            static = self._log_static(LogStr.doctor_not_set_found, Cv.text_warning)
+            log_statics.append(static)
         if nothing_serious:
-            tuples.append((LogStr.doctor_no_issue_found, Cv.text_success))
+            static = self._log_static(LogStr.doctor_no_issue_found, Cv.text_success)
+            log_statics.append(static)
         else:
-            tuples.append((LogStr.doctor_minor_issues_found, Cv.text_warning))
-
-        await self._mount_all_in_log(tuples)
-        await self.mount_in_log(LogStr.doctor_section.end, Cv.accent_darken_3)
+            static = self._log_static(LogStr.doctor_minor_issues_found, Cv.text_warning)
+            log_statics.append(static)
+        static = self._log_static(LogStr.doctor_section.end, Cv.accent_darken_3)
+        log_statics.append(static)
+        await self.scroll.mount_all(log_statics)
 
     def watch_cmd_result(self, cmd_result: CommandResult | None) -> None:
         if cmd_result is None:
             return
         self._mount_collapsible(cmd_result)
-
-    async def watch_log_lines(self, log_lines: list[str] | None) -> None:
-        if log_lines is None:
-            return
-        tuples = [(line, Cv.secondary) for line in log_lines]
-        await self._mount_all_in_log(tuples)

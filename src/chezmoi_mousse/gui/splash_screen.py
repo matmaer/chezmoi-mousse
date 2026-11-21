@@ -140,7 +140,7 @@ class SplashScreen(Screen[None]):
     async def dismiss_after_fade_loop(self) -> None:
         msg = (LogStr.dismiss_splash_screen, LogStr.completed)
         await self.write_log_msg(prefix_suffix=msg)
-        self.app.logs_tab.log_lines = [f"{LogStr.dismiss_splash_screen}"]
+        await self.app.logs_tab.mount_in_log(f"{LogStr.dismiss_splash_screen}")
         while (
             self.animated_fade.step_count < 20
             or self.animated_fade.step_count % 20 != 0

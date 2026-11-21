@@ -13,7 +13,6 @@ from chezmoi_mousse.str_enums import BtnLabel
 if TYPE_CHECKING:
     from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
     from chezmoi_mousse.data_types import InitData
-    from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 st_dir: Path | None = None
 
@@ -36,9 +35,7 @@ cm_changes: CmPathChanges
 _first_change_calculation: bool = True
 
 
-async def store_new_tree_paths(
-    app: ChezmoiGui, new_tree_paths: ChezmoiTreePaths
-) -> None:
+async def store_new_tree_paths(new_tree_paths: ChezmoiTreePaths) -> None:
     global cm_paths
     global cm_changes
     global _first_change_calculation
@@ -51,8 +48,6 @@ async def store_new_tree_paths(
     )
     _first_change_calculation = False
     cm_paths = new_tree_paths
-
-    app.logs_tab.log_lines = ["Updated cm_paths and cm_changes in store.py"]
 
 
 def save_stacktrace() -> None:

@@ -326,6 +326,7 @@ class LogStr(StrEnum):
     auto_log = "psutil is auto logging"
     auto_log_started = "auto log started"
     auto_log_stopped = "auto log stopped"
+    cm_paths_updated = "Updated cm_paths and cm_changes in store.py"
     create_cache = "Create initial cache"
     debug_log_initialized = "Debug log initialized"
     debug_tab_enabled = "Running textual --dev: debug tab enabled"

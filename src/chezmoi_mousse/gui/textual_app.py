@@ -200,7 +200,7 @@ class ChezmoiGui(App[str]):
             _un_man_dirs=self.cached.unmanaged_dirs,
             _un_man_files=self.cached.unmanaged_files,
         )
-        await store.store_new_tree_paths(self, new_tree_paths)
+        await store.store_new_tree_paths(new_tree_paths)
 
     @work(description="app startup worker")
     async def _run_startup_worker(self) -> None:
@@ -252,7 +252,7 @@ class ChezmoiGui(App[str]):
             await asyncio.sleep(0.05)
         await self.splash_screen.dismiss_after_fade_loop()
         elapsed = time.perf_counter() - start_time
-        self.logs_tab.log_lines = [f"Startup completed in {elapsed:.3f}s"]
+        await self.logs_tab.mount_in_log(f"Startup completed in {elapsed:.3f}s")
 
     def run_chezmoi_interactive(
         self,
