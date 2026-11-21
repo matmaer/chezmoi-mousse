@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from textual.content import Content
 from textual.widgets import Static
 
-from chezmoi_mousse import store, tchezmoi
+from chezmoi_mousse import parsers, store
 from chezmoi_mousse.data_types import CommandResult
 from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import (
@@ -267,5 +267,5 @@ class CachedCommands:
                 if txt.strip():
                     raw = txt + limit_line if len(txt) > max_chars else txt
 
-        self._file_content[path] = tchezmoi.highlight_str(raw, path)
+        self._file_content[path] = parsers.highlight_str(raw, path)
         return self._file_content[path]
