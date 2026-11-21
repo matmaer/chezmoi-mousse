@@ -92,15 +92,6 @@ class LogsTab(TabPane):
         await self._mount_all_in_log(tuples)
         await self.mount_in_log(LogStr.doctor_section.end, Cv.accent_darken_3)
 
-    @work(description="Log command output lines")
-    async def _log_cmd_lines(
-        self, log_lines: list[str], color_var: Cv = Cv.secondary
-    ) -> None:
-        log_statics: list[Static] = []
-        for line in log_lines:
-            log_statics.append(self._log_static(line, color_var))
-        await self.scroll.mount_all(log_statics)
-
     def watch_cmd_result(self, cmd_result: CommandResult | None) -> None:
         if cmd_result is None:
             return

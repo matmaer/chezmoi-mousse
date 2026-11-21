@@ -171,10 +171,10 @@ class OperateTab(TabPane):
             btn.disabled = not bool(dry_results[BtnLabel(str(btn.label))])
 
     @work(description="update view widgets")
-    async def _update_view_widgets(self, node_data: NodeData) -> None:
+    async def _update_view_widgets(self, nd: NodeData) -> None:
         source_path: Path | None = None
-        if node_data.managed and not node_data.dir_data.dest_dir:
-            source_path = await self.app.cached.get_source_path(node_data.path)
+        if nd.managed and not nd.dir_data.dest_dir:
+            source_path = await self.app.cached.get_source_path(nd.path)
 
         if source_path is None:
             self.source_path_label.display = False
@@ -194,26 +194,30 @@ class OperateTab(TabPane):
         assert self.radio_set.pressed_button is not None
         radio_label = str(self.radio_set.pressed_button.label)
         if radio_label == LabelStr.radio_git_log and (
-            node_data.dir_data.dest_dir or source_path is not None
+            nd.dir_data.dest_dir or source_path is not None
         ):
-            git_log_arg = None if node_data.dir_data.dest_dir else str(source_path)
+            git_log_arg = None if nd.dir_data.dest_dir else str(source_path)
             cr: CommandResult = await self.app.cached.get_git_log(git_log_arg)
             if cr.returncode == 0:
                 await self.git_log_view.update_widgets(cr)
                 self.git_log_view.display = True
         elif radio_label == LabelStr.radio_contents and (
-            node_data.file_path or node_data.path.is_file()
+            nd.file_path or nd.path.is_file()
         ):
-            self.content_view.node_data = node_data
+            self.content_view.node_data = nd
             self.content_view.display = True
-        elif radio_label == LabelStr.radio_diff and node_data.status_path:
-            self.diff_view.node_data = node_data
-            self.diff_view.display = True
-        elif radio_label == LabelStr.radio_diff_reverse and node_data.status_path:
-            self.diff_reverse_view.node_data = node_data
-            self.diff_reverse_view.display = True
+        elif radio_label == LabelStr.radio_diff and nd.managed:
+            widgets = await self.app.cached.get_git_diff(str(nd.path), reverse=False)
+            if widgets:
+                self.diff_view.widgets = widgets
+                self.diff_view.display = True
+        elif radio_label == LabelStr.radio_diff_reverse and nd.managed:
+            widgets = await self.app.cached.get_git_diff(str(nd.path), reverse=True)
+            if widgets:
+                self.diff_reverse_view.widgets = widgets
+                self.diff_reverse_view.display = True
         elif radio_label == LabelStr.radio_path_view:
-            self.path_view.node_data = node_data
+            self.path_view.node_data = nd
             self.path_view.display = True
         if (
             not (
@@ -232,7 +236,7 @@ class OperateTab(TabPane):
             }
             self.no_show_label.update(map[radio_label])
             self.no_show_label.display = True
-            self.path_view.node_data = node_data
+            self.path_view.node_data = nd
             self.path_view.display = True
 
     @work(description="refresh trees")
@@ -243,10 +247,7 @@ class OperateTab(TabPane):
             return False
         for tree in self.left_side_vertical.query_children(OperateTree).results():
             await tree.update_nodes(store.cm_changes)
-        self.app.cached = CachedCommands(self.app)
-        self.diff_view.cache.clear()
-        self.diff_reverse_view.cache.clear()
-        self.paths_without_git_log.clear()
+        self.app.cached = CachedCommands(_app=self.app)
         tree_node = self.current_displayed_tree.node_map.get(self.app.current_node.path)
         if tree_node is None or tree_node.data is None:
             self.show_dest_dir()

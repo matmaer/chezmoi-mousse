@@ -185,12 +185,12 @@ class ChezmoiGui(App[str]):
             for cmd in ReadCmd.managed_commands()
         ]
         await self.workers.wait_for_complete(managed_cmd_workers)
-        await self.construct_cm_paths()
+        await self._construct_cm_paths()
         for worker in managed_cmd_workers:
             if worker.error is not None:
                 self.notify(f"Command {worker.name} failed: {worker.error}")
 
-    async def construct_cm_paths(self) -> None:
+    async def _construct_cm_paths(self) -> None:
         new_tree_paths = ChezmoiTreePaths(
             _dest_dir=store.init_data.dest_dir,
             man_dirs=self.cached.managed_dirs,

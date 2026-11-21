@@ -9,6 +9,7 @@ from textual.widgets import Static
 
 from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.data_types import CommandResult
+from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import (
     BtnLabel,
     ColorVar as Cv,
@@ -119,8 +120,11 @@ class CachedCommands:
         default_factory=dict[Path, Path | None]
     )
     _file_content: dict[Path, Content] = field(default_factory=dict[Path, Content])
-    _git_diff_widgets: dict[Path, list[Static]] = field(
-        default_factory=dict[Path, list[Static]]
+    _git_diff_results: dict[str, list[Static]] = field(
+        default_factory=dict[str, list[Static]]
+    )
+    _git_diff_reverse_results: dict[str, list[Static]] = field(
+        default_factory=dict[str, list[Static]]
     )
     managed_dirs: set[Path] = field(default_factory=set[Path])
     managed_files: set[Path] = field(default_factory=set[Path])
@@ -224,6 +228,16 @@ class CachedCommands:
         new_result = await self._app.run_chezmoi_and_log(ReadCmd.git_log, path)
         self._git_log_results[store_path] = new_result
         return new_result
+
+    async def get_git_diff(self, path: str | None, *, reverse: bool) -> list[Static]:
+        store_path: str = store.init_data.dest_dir_str if path is None else path
+        cache = self._git_diff_reverse_results if reverse else self._git_diff_results
+        if store_path in cache:
+            return cache[store_path]
+        cmd_enum = ReadCmd.diff_reverse if reverse else ReadCmd.diff
+        new_result: CommandResult = await self._app.run_chezmoi_and_log(cmd_enum, path)
+        cache[store_path] = widget_factory.diff_lines(new_result.std_out)
+        return cache[store_path]
 
     async def get_file_content(self, path: Path, *, exists: bool) -> Content:
         if path in self._file_content:

@@ -161,7 +161,7 @@ def _dir_has_many_children(dir_path: Path, max_entries: int) -> bool:
         return False
 
 
-def is_ignored_dir(dir_path: Path) -> bool:
+def _is_ignored_dir(dir_path: Path) -> bool:
     temp_dir_path = Path(tempfile.gettempdir())
     return (
         dir_path in IGNORED_DIRS
@@ -176,7 +176,7 @@ def _dir_name_matches_extended_dirs(dir_path: Path) -> bool:
 
 
 def is_extend_dir(dir_path: Path) -> bool:
-    if is_ignored_dir(dir_path):
+    if _is_ignored_dir(dir_path):
         return False
     return (
         _path_seems_cache(dir_path)
@@ -193,7 +193,7 @@ def _scan_un_man_dir_children(dir_path: Path) -> DirData:
         for child in dir_path.iterdir():
             if (
                 child.is_symlink()
-                or (child.is_dir() and is_ignored_dir(child))
+                or (child.is_dir() and _is_ignored_dir(child))
                 or (child.is_file() and _is_ignored_file(child))
             ):
                 continue

@@ -24,6 +24,7 @@ __all__ = [
     "UnmanagedMax",
     "UrlLibScheme",
     "ValidatorName",
+    "WorkerName",
     "WriteCmd",
 ]
 
@@ -565,7 +566,7 @@ class TreeName(StrEnum):
 ##############################################
 
 
-def get_pretty_flag(flag: str, default: str | None) -> str:
+def _get_pretty_flag(flag: str, default: str | None) -> str:
     flag_name, flag_value = flag.split("=", 1)
     if flag_value == default:
         return ""
@@ -662,7 +663,7 @@ class _GlobalFlag(StrEnum):
     mode_file = "--mode=file"
 
     @property
-    def hidden_flags(self) -> tuple[str, ...]:
+    def _hidden_flags(self) -> tuple[str, ...]:
         return (
             _GlobalFlag.color_off.value,
             _GlobalFlag.progress_false.value,
@@ -676,11 +677,11 @@ class _GlobalFlag(StrEnum):
 
     @property
     def pretty_flag(self) -> str:
-        if self.value in self.hidden_flags:
+        if self.value in self._hidden_flags:
             return ""
         if self is _GlobalFlag.mode_file:
             return self.value
-        return get_pretty_flag(self.value, "false")
+        return _get_pretty_flag(self.value, "false")
 
 
 class _ChezmoiGitArgs(Enum):
@@ -742,15 +743,6 @@ class _GlobalArgs(Enum):
             raise ValueError(f"Unhandled _GlobalArgs value: {self}")
         return tuple(pretty_flag for pretty_flag in flags if pretty_flag.strip())
 
-    @property
-    def long_pretty(self) -> str:
-        return " ".join(self._long_pretty_args)
-
-    @property
-    def short_pretty(self) -> str | None:
-        to_show = _GlobalFlag.interactive_true.pretty_flag
-        return to_show if to_show in self._long_pretty_args else None
-
 
 class _InitFlags(StrEnum):
     # booleans
@@ -799,7 +791,7 @@ class _InitFlags(StrEnum):
             default = "false"
         else:
             default = None
-        return get_pretty_flag(self.value, default)
+        return _get_pretty_flag(self.value, default)
 
 
 class _ManagedFlags(StrEnum):
@@ -817,9 +809,9 @@ class _ManagedFlags(StrEnum):
             return ""
         flag_name = self.value.split("=", 1)[0]
         if flag_name == "--recursive":
-            return get_pretty_flag(self.value, "true")
+            return _get_pretty_flag(self.value, "true")
         if flag_name == "--tree":
-            return get_pretty_flag(self.value, "false")
+            return _get_pretty_flag(self.value, "false")
         return self.value
 
 
@@ -833,7 +825,7 @@ class _ChezmoiAddFlags(StrEnum):
     def pretty_flag(self) -> str:
         flag_name = self.value.split("=", 1)[0]
         default = "false" if flag_name == "--prompt" else "true"
-        return get_pretty_flag(self.value, default)
+        return _get_pretty_flag(self.value, default)
 
 
 class _ChezmoiDiffFlags(StrEnum):
@@ -842,7 +834,7 @@ class _ChezmoiDiffFlags(StrEnum):
 
     @property
     def pretty_flag(self) -> str:
-        return get_pretty_flag(self.value, "false")
+        return _get_pretty_flag(self.value, "false")
 
 
 class ReadCmd(Enum):

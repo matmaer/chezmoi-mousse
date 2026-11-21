@@ -8,7 +8,6 @@ from textual.containers import ScrollableContainer, Vertical
 from textual.reactive import reactive
 from textual.widgets import DataTable, Static
 
-from chezmoi_mousse import tchezmoi
 from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import ColorVar, LabelStr, ReadCmd, Tcss
 
@@ -57,32 +56,25 @@ class _DiffViewBase(Vertical):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
 
-    node_data: reactive[NodeData | None] = reactive(None, init=False)
+    widgets: reactive[list[Static] | None] = reactive(None, init=False)
 
     def __init__(self, diff_cmd: ReadCmd) -> None:
         self.diff_cmd = diff_cmd
-        self.cache: dict[Path, list[Static]] = {}
         super().__init__()
 
     def compose(self) -> ComposeResult:
         yield ScrollableContainer()
 
     def on_mount(self) -> None:
-        self.diff_container = self.query_exactly_one(ScrollableContainer)
+        self.scroll = self.query_exactly_one(ScrollableContainer)
 
     @work(description="remove/mount diff widgets")
-    async def _create_diff_widgets(self, diff_cmd: ReadCmd, path: Path) -> None:
-        if path not in self.cache:
-            diff_result = await tchezmoi.run_chezmoi_cmd(
-                self.app, diff_cmd, verb_arg=str(path)
-            )
-            self.cache[path] = widget_factory.diff_lines(diff_result.std_out)
+    async def _mount_diff_widgets(self, widgets: list[Static]) -> None:
+        await self.scroll.remove_children()
+        await self.scroll.mount_all(widgets)
 
-        self.diff_container.remove_children()
-        self.diff_container.mount_all(self.cache[path])
-
-    def watch_node_data(self, node_data: NodeData) -> None:
-        self._create_diff_widgets(self.diff_cmd, node_data.path)
+    def watch_widgets(self, widgets: list[Static] | None) -> None:
+        self._mount_diff_widgets(widgets)
 
 
 class DiffView(_DiffViewBase):

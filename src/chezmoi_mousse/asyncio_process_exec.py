@@ -32,10 +32,6 @@ _SIGTERM_TIMEOUT = 2.0
 __all__ = ["create_interactive_process", "get_process_cmd_result"]
 
 
-def get_full_cmd(chezmoi_args: tuple[str, ...]) -> str:
-    return " ".join((store.init_data.chezmoi, *chezmoi_args))
-
-
 def _assert_not_dest_dir(verb_arg: str | list[str] | None) -> None:
     if not store.init_data.init_completed or verb_arg is None:
         return
@@ -48,7 +44,7 @@ def _assert_not_dest_dir(verb_arg: str | list[str] | None) -> None:
         )
 
 
-def get_pretty_path_str(path: str | Path) -> str:
+def _get_pretty_path_str(path: str | Path) -> str:
     path_obj: Path = Path(path) if isinstance(path, str) else path
     assert path_obj.is_absolute()
     if not store.init_data.init_completed:
@@ -61,7 +57,7 @@ def get_pretty_path_str(path: str | Path) -> str:
         return ""
 
 
-def create_exec_data(
+def _create_exec_data(
     cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
 ) -> ExecData:
     _assert_not_dest_dir(verb_arg)
@@ -80,11 +76,11 @@ def create_exec_data(
         pretty_cmd_list.append(verb_arg)
         pretty_long_cmd_list.append(verb_arg)
     elif isinstance(verb_arg, (str, Path)):
-        pretty_cmd_list.append(get_pretty_path_str(verb_arg))
-        pretty_long_cmd_list.append(get_pretty_path_str(verb_arg))
+        pretty_cmd_list.append(_get_pretty_path_str(verb_arg))
+        pretty_long_cmd_list.append(_get_pretty_path_str(verb_arg))
     elif cmd_enum in (WriteCmd.add, WriteCmd.dry_add):
         path_objects: list[Path] = [Path(p) for p in verb_arg]
-        rel_paths = [get_pretty_path_str(p) for p in path_objects]
+        rel_paths = [_get_pretty_path_str(p) for p in path_objects]
         pretty_cmd_list.extend(p_str for p_str in rel_paths)
         pretty_long_cmd_list.extend(p_str for p_str in rel_paths)
     else:
@@ -99,7 +95,7 @@ async def get_process_cmd_result(
 ) -> CommandResult:
     if cmd_enum in WriteCmd.dry_commands():
         raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")
-    exec_data = create_exec_data(cmd_enum, verb_arg)
+    exec_data = _create_exec_data(cmd_enum, verb_arg)
     exec_args = (store.init_data.chezmoi, *exec_data.chezmoi_args)
 
     async with _managed_process(
@@ -185,7 +181,7 @@ async def create_interactive_process(
     read_timeout: float = 0.05
     interactive_approved = False
 
-    exec_data = create_exec_data(cmd_enum=cmd_enum, verb_arg=verb_arg)
+    exec_data = _create_exec_data(cmd_enum=cmd_enum, verb_arg=verb_arg)
     async with _managed_process(
         exec_data.chezmoi_args, use_isolated_index=cmd_enum in WriteCmd.dry_commands()
     ) as process:
