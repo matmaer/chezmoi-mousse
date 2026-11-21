@@ -46,7 +46,11 @@ class CmGitConfig(VerticalGroup):
             widget_factory.truth_widget(label, truth)
             for label, truth in zip(
                 ["autoadd", "autocommit", "autopush"],
-                [store.cfg.auto_add, store.cfg.auto_commit, store.cfg.auto_push],
+                [
+                    store.init_data.auto_add,
+                    store.init_data.auto_commit,
+                    store.init_data.auto_push,
+                ],
                 strict=True,
             )
         ]
@@ -148,7 +152,7 @@ class InteractiveTab(TabPane):
 
     def __init__(self) -> None:
         self.op_btn_label: BtnLabel = BtnLabel.chezmoi_apply
-        self.op_path: Path = store.cfg.dest_dir
+        self.op_path: Path = store.init_data.dest_dir
         self.path_scope: str = ""
         self.path_str: str = ""
         self.path_arg: Path | None = None
@@ -207,10 +211,10 @@ class InteractiveTab(TabPane):
         self.op_path = node_data.path
 
         self.path_str: str = (
-            "" if self.op_path == store.cfg.dest_dir else str(self.op_path)
+            "" if self.op_path == store.init_data.dest_dir else str(self.op_path)
         )
         self.path_arg: Path | None = (
-            None if self.op_path == store.cfg.dest_dir else self.op_path
+            None if self.op_path == store.init_data.dest_dir else self.op_path
         )
         self.process_busy: bool = False
         self.path_scope = paths_in_scope

@@ -1,17 +1,14 @@
 from __future__ import annotations
 
-import json
 import os
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from chezmoi_mousse.str_enums import LabelStr, TreeName, WriteCmd
 
 if TYPE_CHECKING:
-    from typing import Any
-
     from chezmoi_mousse.str_enums import BtnLabel, ReadCmd, StatusCode
 
 
@@ -22,14 +19,13 @@ __all__ = [
     "InteractiveData",
     "IterDirResult",
     "NodeData",
-    "ParsedDumpConfig",
+    # "ParsedDumpConfig",
 ]
 
 
 @dataclass(slots=True, kw_only=True)
 class AppState:
     # unknown before running chezmoi or git commands, so defaults to None
-    init_completed: bool = False
     cm_initialized: bool | None = None
     dest_dir_parsed: bool | None = None
     cm_repo_exists: bool | None = None
@@ -61,52 +57,45 @@ class CommandResult:
         return self.cmd_enum in WriteCmd.dry_commands()
 
 
-@dataclass(frozen=True)
-class ParsedDumpConfig:
-    dump_config_std_out: str
-
-    @cached_property
-    def _parsed_cfg(self) -> dict[str, Any]:
-        return json.loads(self.dump_config_std_out)
-
-    @property
-    def auto_add(self) -> bool:
-        return self._parsed_cfg["git"]["autoadd"]
-
-    @property
-    def auto_commit(self) -> bool:
-        return self._parsed_cfg["git"]["autocommit"]
-
-    @property
-    def auto_push(self) -> bool:
-        return self._parsed_cfg["git"]["autopush"]
-
-    @property
-    def dest_dir_str(self) -> str:
-        return self._parsed_cfg["destDir"]
-
-    @cached_property
-    def dest_dir(self) -> Path:
-        return Path(self._parsed_cfg["destDir"])
-
-    @property
-    def source_dir_str(self) -> str:
-        return self._parsed_cfg["sourceDir"]
-
-    @cached_property
-    def source_dir(self) -> Path:
-        return Path(self._parsed_cfg["sourceDir"])
-
-    @cached_property
-    def git_index(self) -> Path:
-        return Path(self._parsed_cfg["sourceDir"]) / ".git" / "index"
-
-
-@dataclass(slots=True, frozen=True)
+@dataclass
 class InitData:
     pilot_mode: bool
     home_dir: Path
     chezmoi: str
+    parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
+    init_completed: bool = False
+
+    @property
+    def auto_add(self) -> bool:
+        return self.parsed_cfg["git"]["autoadd"]
+
+    @property
+    def auto_commit(self) -> bool:
+        return self.parsed_cfg["git"]["autocommit"]
+
+    @property
+    def auto_push(self) -> bool:
+        return self.parsed_cfg["git"]["autopush"]
+
+    @property
+    def dest_dir_str(self) -> str:
+        return self.parsed_cfg["destDir"]
+
+    @property
+    def source_dir_str(self) -> str:
+        return self.parsed_cfg["sourceDir"]
+
+    @cached_property
+    def dest_dir(self) -> Path:
+        return Path(self.dest_dir_str)
+
+    @cached_property
+    def source_dir(self) -> Path:
+        return Path(self.source_dir_str)
+
+    @cached_property
+    def git_index(self) -> Path:
+        return Path(self.parsed_cfg["sourceDir"]) / ".git" / "index"
 
 
 @dataclass(slots=True)

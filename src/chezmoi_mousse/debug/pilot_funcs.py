@@ -205,7 +205,8 @@ class WithChill:
         for parent in [
             par
             for par in reversed(random_path.parents)
-            if par.is_relative_to(store.cfg.dest_dir) and par != store.cfg.dest_dir
+            if par.is_relative_to(store.init_data.dest_dir)
+            and par != store.init_data.dest_dir
         ]:
             node = tree.node_map[parent]
             if node != tree.root and node.is_collapsed:

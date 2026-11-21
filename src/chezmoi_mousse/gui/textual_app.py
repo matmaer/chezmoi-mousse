@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -21,6 +22,7 @@ from chezmoi_mousse.asyncio_process_exec import (
 )
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
+from chezmoi_mousse.data_types import AppState
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import FlatBtnGroup, OperateBtnGroup
 from chezmoi_mousse.gui.config_tab import ConfigTab
@@ -106,6 +108,7 @@ class ChezmoiGui(App[str]):
 
     def on_mount(self) -> None:
         self.cached = CachedCommands(self)
+        self.app_state: AppState = AppState()
         self.current_node: NodeData
         self.query_exactly_one(TabbedContent).border_title = TITLE
         self.maximize_toggle = False
@@ -116,7 +119,7 @@ class ChezmoiGui(App[str]):
         self._run_startup_worker()
 
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
-        if store.app_state.init_completed is True:
+        if store.init_data.init_completed is True:
             self.logs_tab.cmd_result = cmd_result
             if cmd_result.cmd_enum is ReadCmd.doctor:
                 await self.logs_tab.log_doctor_summary(cmd_result.out_list)
@@ -233,7 +236,7 @@ class ChezmoiGui(App[str]):
         self.logs_tab.log_lines = lines
 
         new_tree_paths = ChezmoiTreePaths(
-            _dest_dir=store.cfg.dest_dir,
+            _dest_dir=store.init_data.dest_dir,
             man_dirs=managed_dirs,
             man_files=managed_files,
             _status_dirs=status_dirs,
@@ -252,7 +255,7 @@ class ChezmoiGui(App[str]):
         for cmd in (ReadCmd.git_dir, WriteCmd.init, ReadCmd.dump_config):
             cmd_result = await self.run_chezmoi_cmd(cmd, verb_arg=None)
             pre_mount_results.append(cmd_result)
-        await store.decode_and_store_config(pre_mount_results[-1].std_out)
+        store.init_data.parsed_cfg = json.loads(pre_mount_results[-1].std_out)
         await self.splash_screen.write_log_msg(
             prefix_suffix=(ReadCmd.dump_config.pretty_cmd, LogStr.decoded)
         )
@@ -272,11 +275,10 @@ class ChezmoiGui(App[str]):
         )
         self.debug_log = self.query_exactly_one(DebugLog)
 
-        store.app_state.init_completed = True
+        store.init_data.init_completed = True
 
-        s_worker = self.run_worker(self._run_splash_commands(), exit_on_error=False)
-        m_worker = self.run_worker(self.run_managed_commands(), exit_on_error=False)
-        await self.workers.wait_for_complete([s_worker, m_worker])
+        await self._run_splash_commands()
+        await self.run_managed_commands()
         await self.cached.create(self, store.cm_paths.all_node_data)
 
         await tabbed_content.add_pane(
@@ -345,7 +347,7 @@ class ChezmoiGui(App[str]):
                         raise ValueError(f"Unexpected chezmoi question: {question!r}")
                     if btn.dry_cmd is WriteCmd.dry_destroy:
                         path_text = path_text.partition(
-                            f" and {store.cfg.source_dir_str}"
+                            f" and {store.init_data.source_dir_str}"
                         )[0]
                 paths.append(path_text.strip())
 

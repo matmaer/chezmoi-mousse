@@ -149,7 +149,7 @@ class CachedCommands:
     async def _warm_top_level_cache(
         self, app: ChezmoiGui, node_dict: dict[Path, NodeData]
     ) -> None:
-        dest_dir = store.cfg.dest_dir
+        dest_dir = store.init_data.dest_dir
         to_warm: list[NodeData] = [node_dict[dest_dir]]
         to_warm.extend(
             [nd for p, nd in node_dict.items() if nd.managed and p.parent == dest_dir]
@@ -211,7 +211,7 @@ class CachedCommands:
         return source_path
 
     async def get_git_log(self, path: str | None) -> CommandResult:
-        store_path = store.cfg.dest_dir_str if path is None else path
+        store_path = store.init_data.dest_dir_str if path is None else path
 
         if store_path in self._git_log_results:
             return self._git_log_results[store_path]

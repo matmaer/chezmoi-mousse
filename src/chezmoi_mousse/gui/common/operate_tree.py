@@ -38,7 +38,9 @@ class OperateTree(Tree[NodeData]):
         self.guide_depth = 3
         self.show_root = False
         self.root.data = store.cm_paths.dest_dir_node_data
-        self.node_map: dict[Path, TreeNode[NodeData]] = {store.cfg.dest_dir: self.root}
+        self.node_map: dict[Path, TreeNode[NodeData]] = {
+            store.init_data.dest_dir: self.root
+        }
         self.app.call_later(self._initial_tree_population)
 
     def render_label(
@@ -113,7 +115,7 @@ class OperateTree(Tree[NodeData]):
         tree_name = TreeName(self.name)
         for allow_expand, nodes in ((True, dirs), (False, files)):
             for path, node_data in nodes.items():
-                if path == store.cfg.dest_dir:
+                if path == store.init_data.dest_dir:
                     self.root.data = node_data
                     continue
                 in_tree = path in self.node_map

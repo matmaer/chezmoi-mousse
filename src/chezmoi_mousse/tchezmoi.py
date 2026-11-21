@@ -52,7 +52,7 @@ async def run_chezmoi_cmd(
             await app.splash_screen.write_log_msg(prefix_suffix=prefix_suffix)
         else:
             await app.splash_screen.write_log_msg(cmd_result=command_result)
-    if store.app_state.init_completed is False:
+    if store.init_data.init_completed is False:
         app.logs_tab.cmd_result = command_result
     app.post_message(CommandResultMsg(command_result))
     return command_result

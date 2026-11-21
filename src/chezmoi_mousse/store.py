@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse.app_ids import AppIds
 from chezmoi_mousse.chezmoi_paths import CmPathChanges
-from chezmoi_mousse.data_types import AppState, ParsedDumpConfig
 from chezmoi_mousse.str_enums import BtnLabel
 
 if TYPE_CHECKING:
@@ -25,14 +24,10 @@ except OSError:
     pass
 
 init_data: InitData
-app_state: AppState = AppState()
 
 op_ids = AppIds(BtnLabel.operate)
 config_ids = AppIds(BtnLabel.config)
 debug_ids = AppIds(BtnLabel.debug)
-
-
-cfg: ParsedDumpConfig
 
 cm_paths: ChezmoiTreePaths
 
@@ -58,11 +53,6 @@ async def store_new_tree_paths(
     cm_paths = new_tree_paths
 
     app.logs_tab.log_lines = ["Updated cm_paths and cm_changes in store.py"]
-
-
-async def decode_and_store_config(std_out: str) -> None:
-    global cfg
-    cfg = ParsedDumpConfig(dump_config_std_out=std_out)
 
 
 def save_stacktrace() -> None:

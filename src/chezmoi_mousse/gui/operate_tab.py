@@ -272,7 +272,7 @@ class OperateTab(TabPane):
     def handle_dest_dir_btn(self, event: Button.Pressed) -> None:
         if (
             event.button.label == BtnLabel.dest_dir
-            and self.app.current_node.path != store.cfg.dest_dir
+            and self.app.current_node.path != store.init_data.dest_dir
         ):
             event.stop()
             self.show_dest_dir()

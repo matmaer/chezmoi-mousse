@@ -40,13 +40,13 @@ def get_full_cmd(chezmoi_args: tuple[str, ...]) -> str:
 
 
 def _assert_not_dest_dir(verb_arg: str | list[str] | None) -> None:
-    if not store.app_state.init_completed or verb_arg is None:
+    if not store.init_data.init_completed or verb_arg is None:
         return
-    dest_dir = store.cfg.dest_dir
+    dest_dir = store.init_data.dest_dir
     if isinstance(verb_arg, str):
         assert Path(verb_arg) != dest_dir, f"dest_dir must never be passed: {verb_arg}"
     else:
-        assert all(Path(p) != dest_dir for p in verb_arg), (
+        assert all(Path(p) != store.init_data.dest_dir for p in verb_arg), (
             f"dest_dir must never be passed in: {verb_arg}"
         )
 
@@ -54,12 +54,12 @@ def _assert_not_dest_dir(verb_arg: str | list[str] | None) -> None:
 def get_pretty_path_str(path: str | Path) -> str:
     path_obj: Path = Path(path) if isinstance(path, str) else path
     assert path_obj.is_absolute()
-    if not store.app_state.init_completed:
+    if not store.init_data.init_completed:
         return str(path_obj)
-    elif path_obj.is_relative_to(store.cfg.dest_dir):
-        return str(path_obj.relative_to(store.cfg.dest_dir))
-    elif path_obj.is_relative_to(store.cfg.source_dir):
-        return str(path_obj.relative_to(store.cfg.source_dir))
+    elif path_obj.is_relative_to(store.init_data.dest_dir):
+        return str(path_obj.relative_to(store.init_data.dest_dir))
+    elif path_obj.is_relative_to(store.init_data.source_dir):
+        return str(path_obj.relative_to(store.init_data.source_dir))
     else:
         return ""
 
@@ -131,12 +131,12 @@ async def _managed_process(
     temp_index_path: Path | None = None
     try:
         # Parallel scope checks must not compete for the real Git index.
-        if use_isolated_index and store.cfg.git_index.exists():
+        if use_isolated_index and store.init_data.git_index.exists():
             with tempfile.NamedTemporaryFile(
                 prefix="cm_git_idx", delete=False
             ) as tmp_file:
                 temp_index_path = Path(tmp_file.name)
-            shutil.copyfile(store.cfg.git_index, temp_index_path)
+            shutil.copyfile(store.init_data.git_index, temp_index_path)
             env_vars = os.environ.copy()
             env_vars["GIT_INDEX_FILE"] = str(temp_index_path)
 
