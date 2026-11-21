@@ -9,7 +9,7 @@ from textual.widgets import Static
 
 from chezmoi_mousse import store, tchezmoi
 from chezmoi_mousse.data_types import CommandResult
-from chezmoi_mousse.str_enums import BtnLabel, ReadCmd
+from chezmoi_mousse.str_enums import BtnLabel, ReadCmd, StatusCode as Sc
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import NodeData
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 type DryDefaultsDict = dict[BtnLabel, str | None]
 type PathDryDict = dict[Path, dict[BtnLabel, str]]
+type StatusDict = dict[Path, Sc]
 
 
 __all__ = ["CachedCommands", "DryDefaultsDict"]
@@ -115,6 +116,12 @@ class CachedCommands:
     _git_diff_widgets: dict[Path, list[Static]] = field(
         default_factory=dict[Path, list[Static]]
     )
+    managed_dirs: set[Path] = field(default_factory=set[Path])
+    managed_files: set[Path] = field(default_factory=set[Path])
+    status_dirs: StatusDict = field(default_factory=dict[Path, Sc])
+    status_files: StatusDict = field(default_factory=dict[Path, Sc])
+    unmanaged_dirs: set[Path] = field(default_factory=set[Path])
+    unmanaged_files: set[Path] = field(default_factory=set[Path])
 
     @classmethod
     async def create(
