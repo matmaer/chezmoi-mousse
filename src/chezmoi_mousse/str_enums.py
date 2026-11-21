@@ -869,6 +869,17 @@ class ReadCmd(Enum):
     )
     template_data = (*_GlobalArgs.non_interactive.value, "data", _format_json)
 
+    @classmethod
+    def managed_commands(cls) -> list[ReadCmd]:
+        return [
+            cls.managed_dirs,
+            cls.managed_files,
+            cls.status_dirs,
+            cls.status_files,
+            cls.unmanaged_dirs,
+            cls.unmanaged_files,
+        ]
+
     @cached_property
     def pretty_full_cmd(self) -> str: ...
 
