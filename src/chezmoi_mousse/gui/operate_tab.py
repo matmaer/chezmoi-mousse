@@ -53,7 +53,6 @@ class LeftSideVertical(Vertical):
         yield TreeBtnGroup(classes=Tcss.tree_header)
         yield OperateTree(TreeName.managed_sp, store.op_ids.tree.managed_sp)
         yield OperateTree(TreeName.managed_amp, store.op_ids.tree.managed_amp)
-
         yield OperateTree(
             TreeName.filtered_unman_sp, store.op_ids.tree.filtered_unman_sp
         )

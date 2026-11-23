@@ -11,14 +11,12 @@
   border: none;
   border-top: inner $surface-lighten-1;
   border-bottom: inner $surface-lighten-1;
-
   height: 3;
   padding: 0 1;
   margin: 0;
   width: 1fr;
 
   &:focus {
-    color: $foreground;
     border: none;
     border-bottom: inner $surface-lighten-1;
     border-top: inner $surface-lighten-1;
@@ -39,27 +37,19 @@
 
   &.-invalid {
     border: inner $error 30%;
-  }
 
-  &.-invalid:focus {
-    border: inner $error 50%;
+    &:focus {
+      border: inner $error 50%;
+    }
   }
 
   &.-valid {
     border: inner $success 30%;
-  }
 
-  &.-valid:focus {
-    border: inner $success 50%;
+    &:focus {
+      border: inner $success 50%;
+    }
   }
-}
-
-.switch_with_label {
-  background-tint: $surface;
-  background: $surface;
-  border-bottom: inner $surface;
-  border-top: inner $surface;
-  padding-left: 2;
 }
 
 .operate_pane {
@@ -96,6 +86,14 @@
   scrollbar-visibility: hidden;
 }
 
+.switch_with_label {
+  background-tint: $surface;
+  background: $surface;
+  border-bottom: inner $surface;
+  border-top: inner $surface;
+  padding-left: 2;
+}
+
 /**********************/
 /* Type Selector tcss */
 /**********************/
@@ -108,13 +106,50 @@ DoctorTable {
   height: 1fr;
   margin-bottom: 1;
 
-  &.datatable--header {
+  &>.datatable--header {
     text-style: none;
+    background: $surface;
+    background-tint: $surface;
+  }
+}
+
+FlatBtnVertical {
+  padding-right: 1;
+  width: auto;
+}
+
+InitTab {
+  &>Horizontal>RightSideVertical {
+    margin-left: 1;
+    dock: right;
+    width: 30;
+  }
+}
+
+InteractiveTab {
+  &>FlatBtnHorizontal {
+    height: 1fr;
+  }
+
+  &>CmGitConfig {
+    border-bottom: solid $surface-lighten-3;
+    background: $surface;
+    background-tint: $surface;
+
+    &>Contents {
+      padding: 1 1 0 1;
+      background: $surface;
+      background-tint: $surface;
+    }
   }
 }
 
 LogsTab>ScrollableContainer {
   margin-bottom: 1;
+}
+
+OperateBtnGroup {
+  dock: bottom;
 }
 
 SelectPaths>Collapsible {
@@ -137,17 +172,11 @@ SelectPaths>Collapsible {
       border-top: inner $panel;
       padding-left: 0;
 
-      &>.toggle--button {
-        background: $panel;
-        background-tint: $panel;
-      }
-
-      &.-on>.toggle--button {
-        background: $panel;
-        background-tint: $panel;
-      }
-
-      &:focus>.toggle--button {
+      &>.toggle--button,
+      &.-on>.toggle--button,
+      &:focus>.toggle--button,
+      &>.toggle--label,
+      &:blur:hover>.toggle--label {
         background: $panel;
         background-tint: $panel;
       }
@@ -158,54 +187,7 @@ SelectPaths>Collapsible {
         background: $panel;
         background-tint: $panel;
       }
-
-      &>.toggle--label {
-        background: $panel;
-        background-tint: $panel;
-      }
-
-      &:blur:hover {
-        &>.toggle--label {
-          background: $panel;
-          background-tint: $panel;
-        }
-      }
     }
-  }
-}
-
-FlatBtnVertical {
-  padding-right: 1;
-  width: auto;
-}
-
-OperateBtnGroup {
-  dock: bottom;
-}
-
-InteractiveTab {
-  &>FlatBtnHorizontal {
-    height: 1fr;
-  }
-
-  &>CmGitConfig {
-    border-bottom: solid $surface-lighten-3;
-    background: $surface;
-    background-tint: $surface;
-
-    &>Contents {
-      padding: 1 1 0 1;
-      background: $surface;
-      background-tint: $surface;
-    }
-  }
-}
-
-InitTab {
-  &>Horizontal>RightSideVertical {
-    margin-left: 1;
-    dock: right;
-    width: 30;
   }
 }
 
@@ -235,7 +217,6 @@ Button {
       background-tint: $surface-lighten-3;
       background: $surface-lighten-3;
       border: inner $surface-lighten-3;
-      color: $text-primary;
       text-style: bold;
     }
   }
@@ -259,16 +240,11 @@ Button {
     }
 
     &.last_clicked_flat_btn {
-      color: $text-accent;
-      text-style: bold;
 
+      &,
       &:hover {
         color: $text-accent;
-      }
-
-      &:focus {
         text-style: bold;
-        color: $text-accent;
       }
     }
   }
@@ -401,38 +377,49 @@ Footer {
   background: $panel;
 }
 
+PathView {
+  grid-gutter: 0 1;
+  height: auto;
+  padding: 0;
 
-Label {
-  padding: 0 1;
-  text-align: center;
-  border-left: none;
-  border-right: none;
-  width: 1fr;
+  TruthItem {
+    height: auto;
 
-  &.truth_label {
-    width: 4fr;
-    background-tint: $panel;
-    background: $panel;
-    border-bottom: inner $panel;
-    color: $foreground-darken-1;
-  }
+    &>Label {
+      padding: 0 1;
 
-  &.true_label {
-    height: 100%;
-    width: 1fr;
-    background-tint: $success-muted;
-    background: $success-muted;
-    border-bottom: inner $success-muted;
-    color: $text-success;
-  }
+      &.truth_label {
+        width: 1fr;
+        text-align: left;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+        background: $panel;
+        background-tint: $panel;
+        border-bottom: inner $panel;
+        color: $foreground-darken-1;
+      }
 
-  &.false_label {
-    height: 100%;
-    width: 1fr;
-    background-tint: $error-muted;
-    background: $error-muted;
-    border-bottom: inner $error-muted;
-    color: $text-error;
+      &.true_label,
+      &.false_label {
+        width: 5;
+        height: 100%;
+        text-align: center;
+      }
+
+      &.true_label {
+        background: $success-muted;
+        background-tint: $success-muted;
+        border-bottom: inner $success-muted;
+        color: $text-success;
+      }
+
+      &.false_label {
+        background: $error-muted;
+        background-tint: $error-muted;
+        border-bottom: inner $error-muted;
+        color: $text-error;
+      }
+    }
   }
 }
 
@@ -442,60 +429,13 @@ RadioSet {
   background: $surface;
   background-tint: $surface;
 
-  &:blur {
-    &RadioButton.-selected {
-      &>.toggle--label {
-        text-style: bold;
-        color: $text-success;
-        background: $surface;
-        background-tint: $surface;
-      }
-    }
-  }
-
-  &:focus {
-    &RadioButton.-selected {
-      &>.toggle--label {
-        background: $surface;
-        background-tint: $surface;
-        color: $text-success;
-        text-style: $block-cursor-text-style;
-      }
-    }
-  }
-
-}
-
-ToggleButton {
-  background: $surface;
-  background-tint: $surface;
-  text-style: none;
-
-  &>.toggle--button {
+  &:blur RadioButton.-selected>.toggle--label,
+  &:focus RadioButton.-selected>.toggle--label {
+    text-style: bold;
+    color: $text-success;
     background: $surface;
     background-tint: $surface;
   }
-
-  &.-on>.toggle--button {
-    color: $text-success;
-    text-style: bold;
-  }
-
-  &:hover>.toggle--button {
-    text-style: bold;
-  }
-
-  &:blur:hover {
-    &>.toggle--label {
-      text-style: bold;
-    }
-  }
-}
-
-Toast {
-  background-tint: $surface-lighten-1;
-  background: $surface-lighten-1;
-  width: auto;
 }
 
 Static {
@@ -505,10 +445,18 @@ Static {
     color: $text-success;
   }
 
-  &.context {
-    background-tint: $surface;
-    background: $surface;
-    color: $text-disabled;
+  &.slim_blue_label,
+  &.blue_label {
+    background-tint: $primary-muted;
+    background: $primary-muted;
+    border-bottom: inner $primary-muted;
+    color: $primary-lighten-3;
+    text-align: center;
+    width: 1fr;
+  }
+
+  &.blue_label {
+    border-top: wide $primary-muted;
   }
 
   &.cmd_output {
@@ -519,26 +467,14 @@ Static {
     padding: 0 1;
   }
 
-  &.slim_blue_label {
-    background-tint: $primary-muted;
-    background: $primary-muted;
-    border-bottom: inner $primary-muted;
-    color: $primary-lighten-3;
-    text-align: center;
-    width: 1fr;
+  &.context {
+    background-tint: $surface;
+    background: $surface;
+    color: $text-disabled;
   }
 
-  &.blue_label {
-    background-tint: $primary-muted;
-    background: $primary-muted;
-    border-bottom: inner $primary-muted;
-    border-top: wide $primary-muted;
-    color: $primary-lighten-3;
-    text-align: center;
-    width: 1fr;
-  }
-
-  &.slim_green_label {
+  &.slim_green_label,
+  &.green_label {
     background-tint: $panel;
     background: $panel;
     border-bottom: inner $panel;
@@ -548,13 +484,15 @@ Static {
   }
 
   &.green_label {
-    background-tint: $panel;
-    background: $panel;
-    border-bottom: inner $panel;
     border-top: wide $panel;
-    color: $text-success;
-    text-align: center;
-    width: 1fr;
+  }
+
+  &.info {
+    border-top: inner $surface;
+    border-bottom: inner $surface;
+    background-tint: $surface;
+    background: $surface;
+    padding: 0 1;
   }
 
   &.main_label {
@@ -568,20 +506,11 @@ Static {
     width: 1fr;
   }
 
-  &.info {
-    border-top: inner $surface;
-    border-bottom: inner $surface;
-    background-tint: $surface;
-    background: $surface;
-    padding: 0 1;
-  }
-
   &.removed {
     background-tint: $error-muted;
     background: $error-muted;
     color: $text-error;
   }
-
 }
 
 Switch {
@@ -609,18 +538,11 @@ Switch {
   }
 
   &:disabled {
-    &>.switch--slider {
+
+    &>.switch--slider,
+    &:hover>.switch--slider,
+    &.-on>.switch--slider {
       color: $panel-lighten-3;
-    }
-
-    &:hover {
-      &>.switch--slider {
-        color: $panel-lighten-3;
-      }
-
-      &.-on>.switch--slider {
-        color: $panel-lighten-3;
-      }
     }
   }
 }
@@ -638,40 +560,50 @@ TabbedContent {
   }
 }
 
-Tree {
-  scrollbar-gutter: stable;
+Toast {
+  background-tint: $surface-lighten-1;
+  background: $surface-lighten-1;
+  width: auto;
+}
 
-  &>.tree--label {
-    text-style: none;
+ToggleButton {
+  background: $surface;
+  background-tint: $surface;
+  text-style: none;
+
+  &>.toggle--button {
+    background: $surface;
+    background-tint: $surface;
   }
 
-  &>.tree--highlight {
+  &.-on>.toggle--button {
+    color: $text-success;
     text-style: bold;
   }
 
-  &>.tree--guides {
-    color: $primary-lighten-3;
+  &:hover>.toggle--button,
+  &:blur:hover>.toggle--label {
+    text-style: bold;
+  }
+}
+
+Tree {
+  scrollbar-gutter: stable;
+
+  &>.tree--label,
+  &>.tree--guides,
+  &>.tree--guides-selected {
+    text-style: none;
   }
 
+  &>.tree--guides,
+  &>.tree--guides-selected,
   &>.tree--guides-hover {
     color: $primary-lighten-3;
   }
 
-  &>.tree--guides-selected {
-    color: $primary-lighten-3;
-  }
-
-  &:focus {
-    &>.tree--guides {
-      color: $primary-lighten-3;
-    }
-
-    &>.tree--guides-hover {
-      color: $primary-lighten-3;
-    }
-
-    &>.tree--guides-selected {
-      color: $primary-lighten-3;
-    }
+  &>.tree--highlight,
+  &>.tree--guides-hover {
+    text-style: bold;
   }
 }

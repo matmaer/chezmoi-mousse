@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 
     from textual import getters
     from textual.app import ComposeResult
+    from textual.widget import Widget
 
     from chezmoi_mousse.data_types import (
         CommandResult,
@@ -50,20 +51,31 @@ LOADING_START_DELAY = 0.15  # delay when the loading indicator should start show
 LOADING_STOP_DELAY = 0.3  # delay when the loading indicator should stop showing
 
 
-class CmGitConfig(Collapsible):
+class TabHeader(VerticalGroup):
     def __init__(self) -> None:
-        super().__init__(
-            *(
-                widget_factory.truth_widget(label, truth)
-                for label, truth in {
-                    "autoadd": store.init_data.auto_add,
-                    "autocommit": store.init_data.auto_commit,
-                    "autopush": store.init_data.auto_push,
-                }.items()
-            ),
+        super().__init__()
+
+    def compose(self) -> ComposeResult:
+        yield MainSectionLabel(LabelStr.select_operation, classes=Tcss.main_label)
+        yield Collapsible(
+            *self.cm_config_children(),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
             collapsed=False,
         )
+
+    def cm_config_children(self) -> Iterable[Widget]:
+        cfg_items = {
+            "autoadd": store.init_data.auto_add,
+            "autocommit": store.init_data.auto_commit,
+            "autopush": store.init_data.auto_push,
+        }
+        return (
+            widget_factory.truth_widget(label, truth)
+            for label, truth in cfg_items.items()
+        )
+
+    def on_mount(self) -> None:
+        self.main_label = self.query_exactly_one(MainSectionLabel)
 
 
 class PathsInScope(Collapsible):
@@ -108,12 +120,19 @@ class CmDiff(Collapsible):
         self.refresh()
 
 
-class SelectPaths(Collapsible):
+class SelectPaths(VerticalGroup):
+    if TYPE_CHECKING:
+        app = getters.app(ChezmoiGui)
+
     def __init__(self, dir_path: Path) -> None:
         self.dir_path = dir_path
         self._checkbox_paths: dict[Checkbox, Path] = {}
         self._select_all_sections: dict[Checkbox, list[Checkbox]] = {}
-        super().__init__(
+        super().__init__()
+
+    def compose(self) -> ComposeResult:
+        yield Collapsible(
+            *self._collapsible_contents(),
             title=f"[${ColorVar.text_success}]{'Select additional paths'}[/]",
             collapsed=False,
         )
@@ -123,9 +142,6 @@ class SelectPaths(Collapsible):
         return path_funcs.sort_paths(
             path for checkbox, path in self._checkbox_paths.items() if checkbox.value
         )
-
-    def compose(self) -> ComposeResult:
-        yield from self._collapsible_contents()
 
     def _path_checkbox(self, path: Path) -> Checkbox:
         checkbox = Checkbox(str(path))
@@ -159,8 +175,18 @@ class SelectPaths(Collapsible):
         for checkbox in section:
             checkbox.value = event.value
 
+    def watch_dir_path(self, dir_path: Path | None) -> None:
+        if dir_path is None:
+            return
+        self._checkbox_paths = {}
+        self._select_all_sections = {}
+        self.refresh()
+
 
 class PromptWidgets(VerticalGroup):
+    def __init__(self) -> None:
+        super().__init__()
+
     def compose(self) -> ComposeResult:
         yield Static(markup=False, classes=Tcss.slim_green_label)
         yield PromptBtnGroup(
@@ -190,8 +216,7 @@ class InteractiveTab(TabPane):
     data: reactive[InteractiveData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        yield MainSectionLabel(LabelStr.select_operation, classes=Tcss.main_label)
-        yield CmGitConfig()
+        yield TabHeader()
         yield WidgetHistory()
         yield PromptWidgets()
         yield FlatBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
@@ -199,14 +224,13 @@ class InteractiveTab(TabPane):
     def on_mount(self) -> None:
         self.process_busy: bool = False
         for widget in self.query_children().results():
-            if not isinstance(
-                widget, (MainSectionLabel, CmGitConfig, FlatBtnHorizontal)
-            ):
+            if not isinstance(widget, (MainSectionLabel, FlatBtnHorizontal)):
                 widget.display = False
         self.widget_history = self.query_exactly_one(WidgetHistory)
         self.interaction = self.query_exactly_one(ScrollableContainer)
 
-        self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
+        self.prompt_widgets = self.query_exactly_one(PromptWidgets)
+        self.prompt_btn_group = self.prompt_widgets.query_exactly_one(PromptBtnGroup)
         self.prompt_buttons = self.prompt_btn_group.query(Button)
 
         self.cmd_label = self.query_one(Tcss.slim_green_label.q, Static)
@@ -228,7 +252,7 @@ class InteractiveTab(TabPane):
             if tab_pane.id != self.id:
                 self.notify("Have to update")
 
-    def _prepare_tab(self, *, data: InteractiveData) -> None:
+    def _watch_data(self, *, data: InteractiveData) -> None:
         self.prompt_btn_group.mount_button(data.btn_label)
         self.process_busy: bool = False
         self.path_scope = data.path_scope

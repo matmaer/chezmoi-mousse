@@ -4,11 +4,10 @@ from typing import TYPE_CHECKING
 
 from rich.markup import escape
 from textual import work
-from textual.containers import ScrollableContainer, Vertical
+from textual.containers import Horizontal, ItemGrid, ScrollableContainer, Vertical
 from textual.reactive import reactive
-from textual.widgets import DataTable, Static
+from textual.widgets import DataTable, Label, Static
 
-from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import ColorVar, LabelStr, ReadCmd, Tcss
 
 if TYPE_CHECKING:
@@ -144,21 +143,55 @@ class GitLogView(Vertical):
             self.data_table.add_row(*row, height=None)
 
 
-class PathView(ScrollableContainer):
+class TruthItem(Horizontal):
+    value: reactive[bool] = reactive(False, init=False)
+
+    def __init__(self, label: LabelStr) -> None:
+        super().__init__(id=label.name)
+        self._label_text = label
+
+    def compose(self) -> ComposeResult:
+        yield Label(self._label_text, classes=Tcss.truth_label)
+        yield Label("no", classes=Tcss.false_label)
+
+    def watch_value(self, value: bool) -> None:
+        badge = self.query_one(f"{Tcss.true_label.q}, {Tcss.false_label.q}", Label)
+        badge.set_class(value, Tcss.true_label)
+        badge.set_class(not value, Tcss.false_label)
+        badge.update("yes" if value else "no")
+
+
+class PathView(ItemGrid):
     node_data: reactive[NodeData | None] = reactive(None, init=False)
 
-    @work(description="remove/mount path info widgets")
-    async def _set_path_info(self, n_data: NodeData) -> None:
-        truth_dict: dict[str, bool] = {}
-        truth_dict[LabelStr.path_has_status] = n_data.status_path
-        truth_dict[LabelStr.path_exists] = n_data.exists
-        if n_data.dir_path or n_data.path.is_dir():
-            truth_dict[LabelStr.has_nested_status] = n_data.dir_data.nested_status
-            truth_dict[LabelStr.has_nested_managed] = n_data.dir_data.nested_managed
-            truth_dict[LabelStr.has_nested_un_man] = n_data.dir_data.nested_un_managed
-        twf = widget_factory.truth_widget
-        self.mount_all([twf(label, value) for label, value in truth_dict.items()])
+    def __init__(self) -> None:
+        super().__init__(min_column_width=len(LabelStr.has_nested_un_man) + 9)
 
-    def watch_node_data(self, node_data: NodeData) -> None:
-        self.remove_children()
-        self._set_path_info(node_data)
+    def compose(self) -> ComposeResult:
+        yield TruthItem(LabelStr.path_has_status)
+        yield TruthItem(LabelStr.path_exists)
+        yield TruthItem(LabelStr.has_nested_status)
+        yield TruthItem(LabelStr.has_nested_managed)
+        yield TruthItem(LabelStr.has_nested_un_man)
+
+    def watch_node_data(self, n_data: NodeData | None) -> None:
+        if n_data is None:
+            return
+
+        self.query_one(LabelStr.path_has_status.q, TruthItem).value = n_data.status_path
+        self.query_one(LabelStr.path_exists.q, TruthItem).value = n_data.exists
+
+        is_dir = bool(n_data.dir_path or n_data.path.is_dir())
+        for item in self.query_children(TruthItem)[2:]:
+            item.display = is_dir
+
+        if is_dir:
+            self.query_one(
+                LabelStr.has_nested_status.q, TruthItem
+            ).value = n_data.dir_data.nested_status
+            self.query_one(
+                LabelStr.has_nested_managed.q, TruthItem
+            ).value = n_data.dir_data.nested_managed
+            self.query_one(
+                LabelStr.has_nested_un_man.q, TruthItem
+            ).value = n_data.dir_data.nested_un_managed

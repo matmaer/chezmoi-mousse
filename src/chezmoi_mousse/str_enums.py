@@ -326,6 +326,10 @@ class LabelStr(StrEnum):
     stderr_output = "Output from stderr"
     stdout_output = "Output from stdout"
 
+    @property
+    def q(self) -> str:
+        return f"#{self.name}"
+
 
 class LogStr(StrEnum):
     app_log_initialized = "Application log initialized"
