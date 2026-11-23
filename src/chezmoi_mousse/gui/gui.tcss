@@ -118,7 +118,6 @@ LogsTab>ScrollableContainer {
 }
 
 SelectPaths>Collapsible {
-
   &>Contents {
     margin-top: 0;
   }
@@ -285,7 +284,6 @@ Button {
     width: 1fr;
     height: 100%;
     max-height: 7;
-
 
     &:hover {
       color: $text-accent;
@@ -501,7 +499,6 @@ Toast {
 }
 
 Static {
-
   &.added {
     background-tint: $success-muted;
     background: $success-muted;
