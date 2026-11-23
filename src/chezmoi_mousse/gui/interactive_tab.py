@@ -220,7 +220,7 @@ class InteractiveTab(TabPane):
             interval=BUSY_POLL_INTERVAL, callback=self._check_busy
         )
 
-    def reset_for_new_operation(self) -> None:
+    def _reset_for_new_operation(self) -> None:
         self.process_busy: bool = False
         self.prompt_future: asyncio.Future[str] | None = None
         tc = self.app.query_exactly_one(TabbedContent)
@@ -228,7 +228,7 @@ class InteractiveTab(TabPane):
             if tab_pane.id != self.id:
                 self.notify("Have to update")
 
-    def prepare_tab(self, *, data: InteractiveData) -> None:
+    def _prepare_tab(self, *, data: InteractiveData) -> None:
         self.prompt_btn_group.mount_button(data.btn_label)
         self.process_busy: bool = False
         self.path_scope = data.path_scope

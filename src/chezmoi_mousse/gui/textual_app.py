@@ -143,8 +143,7 @@ class ChezmoiGui(App[str]):
         config_tab = self.query_exactly_one(ConfigTab)
 
         def update_config_tab(result: CommandResult) -> None:
-            if result.cmd_enum is not ReadCmd.git_remote:
-                config_tab.cmd_result = result
+            config_tab.cmd_result = result
 
         for cmd in (
             ReadCmd.doctor,
