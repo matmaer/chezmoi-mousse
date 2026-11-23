@@ -74,6 +74,9 @@ class BtnLabel(StrEnum):
 
     # Interactive Tab
     placeholder = "PlaceHolder"
+    go_to_operate = "Go to Operate Tab"
+    go_to_init = "Go to Init Tab"
+    re_run = "Stay and Run Again"
 
     # Config tab flat button labels
     cat_config = "Cat Config"
@@ -265,6 +268,7 @@ class LabelStr(StrEnum):
 
     # Init tab
     init_repo = "Initialize a Chezmoi Repository"
+    select_operation = "Select Operation"
     radio_https_mode = "https mode"
     radio_ssh_mode = "chezmoi --ssh"
 
@@ -514,8 +518,10 @@ class Tcss(StrEnum):
 
     # Static labels
     blue_label = auto()
+    slim_blue_label = auto()
     false_label = auto()
     green_label = auto()
+    slim_green_label = auto()
     main_label = auto()
     true_label = auto()
     truth_label = auto()
@@ -525,6 +531,7 @@ class Tcss(StrEnum):
     cmd_output = auto()
     context = auto()
     flat_btn = auto()
+    flat_interactive_btn = auto()
     flow_diagram = auto()
     info = auto()
     init_btn = auto()

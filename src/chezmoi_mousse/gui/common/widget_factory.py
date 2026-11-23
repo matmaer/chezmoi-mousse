@@ -44,9 +44,9 @@ def cmd_result_collapsible(cr: CommandResult) -> Collapsible:
     contents: list[Label | Static] = [
         Static(cr.long_cmd, markup=False, classes=Tcss.blue_label)
     ]
-    contents.append(Static(LabelStr.stdout_output, classes=Tcss.green_label))
+    contents.append(Static(LabelStr.stdout_output, classes=Tcss.slim_green_label))
     contents.append(Static(f"{curated_stdout}", markup=False, classes=Tcss.cmd_output))
-    contents.append(Static(LabelStr.stderr_output, classes=Tcss.green_label))
+    contents.append(Static(LabelStr.stderr_output, classes=Tcss.slim_green_label))
     contents.append(Static(f"{curated_stderr}", markup=False, classes=Tcss.cmd_output))
     return Collapsible(*contents, title=title)
 

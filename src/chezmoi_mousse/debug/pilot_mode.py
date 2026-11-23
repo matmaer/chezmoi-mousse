@@ -13,7 +13,7 @@ from textual.widgets.collapsible import CollapsibleTitle
 from chezmoi_mousse.debug.debug_tab import DebugTab
 from chezmoi_mousse.debug.pilot_funcs import NoChill, WithChill
 from chezmoi_mousse.gui.common.actionables import (
-    FlatBtnGroup,
+    FlatBtnVertical,
     TreeBtnGroup,
     TreeSwitchGroup,
 )
@@ -83,7 +83,7 @@ async def _explore_tabs(pilot: Pilot[object], tab_pane: TabPane) -> None:
         await WithChill.toggle_random_collapsible_and_scroll(pilot, tab_pane)
 
     elif isinstance(tab_pane, (ConfigTab, DebugTab)):
-        flat_btn_group = tab_pane.query_exactly_one(FlatBtnGroup)
+        flat_btn_group = tab_pane.query_exactly_one(FlatBtnVertical)
         buttons = deque(flat_btn_group.query_children(Button).results())
         buttons.rotate(-1)
         for button in buttons:
@@ -183,27 +183,27 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
         pilot.app.notify(msg)
         return
     await WithChill.hover_and_click(pilot, button)
-    modal = pilot.app.screen
-    if not isinstance(modal, InteractiveTab):
-        raise RuntimeError("Operation button did not open the operate modal")
+    interactive_tab = pilot.app.query_exactly_one(InteractiveTab)
 
-    while pilot.app.screen is modal:
-        await WithChill.toggle_random_collapsible_and_scroll(pilot, modal)
-        available = {
-            str(button.label): button
-            for button in modal.query(Button)
-            if button.is_on_screen and not button.disabled
-        }
-        safe_buttons = [
-            button for label, button in available.items() if label in safe_labels
-        ]
-        if BtnLabel.close in available:
-            await WithChill.hover_and_click(pilot, available[BtnLabel.close])
-        elif safe_buttons:
-            await WithChill.hover_and_click(pilot, random.choice(safe_buttons))
-        elif modal.op_btn_label.run_label in available:
-            await WithChill.hover_and_click(
-                pilot, available[modal.op_btn_label.run_label]
-            )
-        elif BtnLabel.cancel in available:
-            await WithChill.hover_and_click(pilot, available[BtnLabel.cancel])
+    await WithChill.toggle_random_collapsible_and_scroll(pilot, interactive_tab)
+    available = {
+        str(button.label): button
+        for button in interactive_tab.query(Button)
+        if button.is_on_screen and not button.disabled
+    }
+    safe_buttons = [
+        button for label, button in available.items() if label in safe_labels
+    ]
+    if BtnLabel.close in available:
+        await WithChill.hover_and_click(pilot, available[BtnLabel.close])
+    elif safe_buttons:
+        await WithChill.hover_and_click(pilot, random.choice(safe_buttons))
+    elif (
+        interactive_tab.data is not None
+        and interactive_tab.data.btn_label.run_label in available
+    ):
+        await WithChill.hover_and_click(
+            pilot, available[interactive_tab.data.btn_label.run_label]
+        )
+    elif BtnLabel.cancel in available:
+        await WithChill.hover_and_click(pilot, available[BtnLabel.cancel])

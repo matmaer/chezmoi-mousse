@@ -23,7 +23,7 @@ from chezmoi_mousse.asyncio_process_exec import (
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
-from chezmoi_mousse.gui.common.actionables import FlatBtnGroup, OperateBtnGroup
+from chezmoi_mousse.gui.common.actionables import FlatBtnVertical, OperateBtnGroup
 from chezmoi_mousse.gui.config_tab import ConfigTab
 from chezmoi_mousse.gui.init_tab import InitTab
 from chezmoi_mousse.gui.interactive_tab import InteractiveTab
@@ -245,7 +245,10 @@ class ChezmoiGui(App[str]):
         self.current_node = store.cm_paths.dest_dir_node_data
         self.operate_tab.show_dest_dir()
 
-        await tc.add_pane(InteractiveTab(), after=BtnLabel.operate.pane_id)
+        await tc.add_pane(
+            InteractiveTab(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive),
+            after=BtnLabel.operate.pane_id,
+        )
         tc.active = BtnLabel.operate.pane_id
         startup_workers = [
             w for w in self.workers if w.group == WorkerName.startup_group
@@ -374,7 +377,7 @@ class ChezmoiGui(App[str]):
         active_pane = self.query_exactly_one(TabbedContent).active_pane
         if active_pane is None:
             return
-        left_side: FlatBtnGroup | Vertical | None = None
+        left_side: FlatBtnVertical | Vertical | None = None
         right_side: RightSideVertical | None = None
         operation_buttons = None
 
@@ -386,9 +389,9 @@ class ChezmoiGui(App[str]):
             right_side = self.query_exactly_one(RightSideVertical)
             operation_buttons = active_pane.query_exactly_one(OperateBtnGroup)
         elif isinstance(active_pane, ConfigTab):
-            left_side = active_pane.query_exactly_one(FlatBtnGroup)
+            left_side = active_pane.query_exactly_one(FlatBtnVertical)
         elif isinstance(active_pane, DebugTab):
-            left_side = active_pane.query_exactly_one(FlatBtnGroup)
+            left_side = active_pane.query_exactly_one(FlatBtnVertical)
             operation_buttons = active_pane.query_exactly_one(OperateBtnGroup)
 
         if left_side is not None:

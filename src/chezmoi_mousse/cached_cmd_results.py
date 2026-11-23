@@ -13,7 +13,7 @@ from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import BtnLabel, LogStr, ReadCmd, StatusCode as Sc
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.data_types import NodeData
+    from chezmoi_mousse.data_types import DiffData, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 
@@ -114,13 +114,19 @@ class CachedCommands:
         self._git_log_results[store_path] = new_result
         return new_result
 
-    async def get_git_diff(self, path: str | None, *, reverse: bool) -> list[Static]:
-        store_path: str = store.init_data.dest_dir_str if path is None else path
+    async def get_git_diff(self, diff_data: DiffData) -> list[Static]:
+        path = diff_data.path
+        reverse = diff_data.reverse
+        refresh = diff_data.refresh
+
+        store_path: str = store.init_data.dest_dir_str if path is None else str(path)
         cache = self._git_diff_reverse_results if reverse else self._git_diff_results
-        if store_path in cache:
+        if store_path in cache and not refresh:
             return cache[store_path]
         cmd_enum = ReadCmd.diff_reverse if reverse else ReadCmd.diff
-        new_result: CommandResult = await self._app.run_chezmoi_and_log(cmd_enum, path)
+        new_result: CommandResult = await self._app.run_chezmoi_and_log(
+            cmd_enum, str(path) if path else ""
+        )
         cache[store_path] = widget_factory.diff_lines(new_result.std_out)
         return cache[store_path]
 

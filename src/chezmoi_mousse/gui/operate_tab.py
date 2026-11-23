@@ -8,6 +8,7 @@ from textual.widgets import Button, RadioButton, RadioSet, Static, TabPane, Tree
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.cached_cmd_results import CachedCommands
+from chezmoi_mousse.data_types import DiffData
 from chezmoi_mousse.gui.common.actionables import (
     OperateBtnGroup,
     TreeBtnGroup,
@@ -99,8 +100,8 @@ class RightSideVertical(Vertical):
 class MiddleVertical(Vertical):
     def compose(self) -> ComposeResult:
         yield Static(LabelStr.context, classes=Tcss.main_label)
-        yield Static(markup=False, classes=Tcss.blue_label)
-        yield Static(markup=False, classes=Tcss.green_label)
+        yield Static(markup=False, classes=Tcss.slim_blue_label)
+        yield Static(markup=False, classes=Tcss.slim_green_label)
         yield GitLogView()
         yield ContentView()
         yield DiffView()
@@ -128,7 +129,7 @@ class OperateTab(TabPane):
         yield OperateBtnGroup(labels=BtnLabel.op_chezmoi())
 
     def on_mount(self) -> None:
-        self.source_path_label = self.query_one(Tcss.green_label.q, Static)
+        self.source_path_label = self.query_one(Tcss.slim_green_label.q, Static)
         self.op_btn_group = self.query_exactly_one(OperateBtnGroup)
         self.op_buttons: list[Button] = [
             b
@@ -139,7 +140,7 @@ class OperateTab(TabPane):
         self.left_side_vertical = self.query_exactly_one(LeftSideVertical)
         self.middle_vert = self.query_exactly_one(MiddleVertical)
         self.middle_label = self.middle_vert.query_one(Tcss.main_label.q, Static)
-        self.no_show_label = self.middle_vert.query_one(Tcss.blue_label.q, Static)
+        self.no_show_label = self.middle_vert.query_one(Tcss.slim_blue_label.q, Static)
         self.radio_set = self.query_exactly_one(RadioSet)
 
         self.paths_without_git_log: set[Path] = set()
@@ -214,12 +215,16 @@ class OperateTab(TabPane):
             self.content_view.node_data = nd
             self.content_view.display = True
         elif radio_label == LabelStr.radio_diff and nd.managed:
-            widgets = await self.app.cached.get_git_diff(str(nd.path), reverse=False)
+            widgets = await self.app.cached.get_git_diff(
+                DiffData(path=nd.path, reverse=False)
+            )
             if widgets:
                 self.diff_view.widgets = widgets
                 self.diff_view.display = True
         elif radio_label == LabelStr.radio_diff_reverse and nd.managed:
-            widgets = await self.app.cached.get_git_diff(str(nd.path), reverse=True)
+            widgets = await self.app.cached.get_git_diff(
+                DiffData(path=nd.path, reverse=True)
+            )
             if widgets:
                 self.diff_reverse_view.widgets = widgets
                 self.diff_reverse_view.display = True

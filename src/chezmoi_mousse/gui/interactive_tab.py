@@ -5,11 +5,19 @@ from typing import TYPE_CHECKING
 
 from textual import on, work
 from textual.containers import ScrollableContainer, VerticalGroup
-from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
+from textual.reactive import reactive
+from textual.widgets import (
+    Button,
+    Checkbox,
+    Collapsible,
+    Static,
+    TabbedContent,
+    TabPane,
+)
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common import widget_factory
-from chezmoi_mousse.gui.common.actionables import PromptBtnGroup
+from chezmoi_mousse.gui.common.actionables import FlatBtnHorizontal, PromptBtnGroup
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
@@ -25,12 +33,14 @@ if TYPE_CHECKING:
 
     from textual import getters
     from textual.app import ComposeResult
-    from textual.containers import HorizontalGroup
 
-    from chezmoi_mousse.data_types import CommandResult, IterDirResult, NodeData
+    from chezmoi_mousse.data_types import (
+        CommandResult,
+        DiffData,
+        InteractiveData,
+        IterDirResult,
+    )
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
-    from chezmoi_mousse.str_enums import WriteCmd
-
 
 __all__ = ["InteractiveTab"]
 
@@ -40,51 +50,73 @@ LOADING_START_DELAY = 0.15  # delay when the loading indicator should start show
 LOADING_STOP_DELAY = 0.3  # delay when the loading indicator should stop showing
 
 
-class CmGitConfig(VerticalGroup):
-    def compose(self) -> ComposeResult:
-        yield Collapsible(
-            *self._collapsible_contents(),
+class CmGitConfig(Collapsible):
+    def __init__(self) -> None:
+        super().__init__(
+            *(
+                widget_factory.truth_widget(label, truth)
+                for label, truth in {
+                    "autoadd": store.init_data.auto_add,
+                    "autocommit": store.init_data.auto_commit,
+                    "autopush": store.init_data.auto_push,
+                }.items()
+            ),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
+            collapsed=False,
         )
 
-    def _collapsible_contents(self) -> list[HorizontalGroup]:
-        return [
-            widget_factory.truth_widget(label, truth)
-            for label, truth in zip(
-                ["autoadd", "autocommit", "autopush"],
-                [
-                    store.init_data.auto_add,
-                    store.init_data.auto_commit,
-                    store.init_data.auto_push,
-                ],
-                strict=True,
-            )
-        ]
 
+class PathsInScope(Collapsible):
+    path_scope: reactive[str | None] = reactive(None, init=False)
 
-class PathsInScope(VerticalGroup):
-    def __init__(self, dry_cmd: WriteCmd, path_str: str, path_scope: str) -> None:
-        self.dry_cmd = dry_cmd
-        self.path_str = path_str
-        self.path_scope = path_scope
-        self.pretty_cmd = f"{self.dry_cmd.pretty_cmd} {self.path_str} (paths)"
-        super().__init__()
+    def __init__(self) -> None:
+        super().__init__(title=f"[${ColorVar.text_success}]{'Paths in scope'}[/]")
 
     def compose(self) -> ComposeResult:
-        yield Collapsible(
-            Static(self.path_scope, markup=False, classes=Tcss.cmd_output),
-            title=f"[${ColorVar.text_success}]{f'{self.pretty_cmd}'}[/]",
-            collapsed=False,
-            classes=Tcss.op_modal_collapsible,
-        )
+        if self.path_scope is not None:
+            yield Static(self.path_scope, markup=False, classes=Tcss.cmd_output)
+
+    def watch_path_scope(self) -> None:
+        self.refresh()
 
 
-class SelectPaths(VerticalGroup):
+class CmDiff(Collapsible):
+    if TYPE_CHECKING:
+        app = getters.app(ChezmoiGui)
+
+    diff_data: reactive[DiffData | None] = reactive(None)
+
+    def __init__(self) -> None:
+        self.diff_lines: list[Static] = []
+        self.diff_title: str = ""
+        super().__init__(collapsed=False, classes=Tcss.op_modal_collapsible)
+
+    def compose(self) -> ComposeResult:
+        yield from self.diff_lines
+
+    @work(description="Update diff lines")
+    async def update_diff_lines(self, diff_data: DiffData) -> None:
+        self.diff_lines = await self.app.cached.get_git_diff(diff_data)
+        self.refresh()
+
+    def watch_diff_data(self, diff_data: DiffData | None) -> None:
+        if diff_data is None or self.display is False:
+            return
+        suffix = f": {diff_data.path}" if diff_data.path is not None else ""
+        self.title = f"[${ColorVar.text_success}]{'Chezmoi diff'}{suffix}[/]"
+        self.update_diff_lines(diff_data)
+        self.refresh()
+
+
+class SelectPaths(Collapsible):
     def __init__(self, dir_path: Path) -> None:
         self.dir_path = dir_path
         self._checkbox_paths: dict[Checkbox, Path] = {}
         self._select_all_sections: dict[Checkbox, list[Checkbox]] = {}
-        super().__init__()
+        super().__init__(
+            title=f"[${ColorVar.text_success}]{'Select additional paths'}[/]",
+            collapsed=False,
+        )
 
     @property
     def selected_paths(self) -> list[Path]:
@@ -93,11 +125,7 @@ class SelectPaths(VerticalGroup):
         )
 
     def compose(self) -> ComposeResult:
-        yield Collapsible(
-            *self._collapsible_contents(),
-            title=f"[${ColorVar.text_success}]{'Select additional paths'}[/]",
-            collapsed=False,
-        )
+        yield from self._collapsible_contents()
 
     def _path_checkbox(self, path: Path) -> Checkbox:
         checkbox = Checkbox(str(path))
@@ -132,48 +160,9 @@ class SelectPaths(VerticalGroup):
             checkbox.value = event.value
 
 
-class ShowCmDiff(VerticalGroup):
-    def __init__(self, diff_txt: str, diff_title: str) -> None:
-        self.diff_txt = diff_txt
-        self.diff_title = diff_title
-        super().__init__()
-
+class PromptWidgets(VerticalGroup):
     def compose(self) -> ComposeResult:
-        yield Collapsible(
-            *widget_factory.diff_lines(self.diff_txt),
-            title=f"[${ColorVar.text_success}]Chezmoi diff: {self.diff_title}[/]",
-            collapsed=False,
-            classes=Tcss.op_modal_collapsible,
-        )
-
-
-class InteractiveTab(TabPane):
-    if TYPE_CHECKING:
-        app = getters.app(ChezmoiGui)
-
-    def __init__(self) -> None:
-        self.op_btn_label: BtnLabel = BtnLabel.chezmoi_apply
-        self.op_path: Path = store.init_data.dest_dir
-        self.path_scope: str = ""
-        self.path_str: str = ""
-        self.path_arg: Path | None = None
-
-        self.process_busy: bool = False
-
-        super().__init__(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive)
-
-    def compose(self) -> ComposeResult:
-        yield Static(LabelStr.ready_to_run, classes=Tcss.blue_label)
-        with ScrollableContainer():
-            yield CmGitConfig()
-            yield PathsInScope(
-                self.op_btn_label.dry_cmd, self.path_str, self.path_scope
-            )
-        yield Static(
-            f"{self.op_btn_label.run_label} {self.path_str}".rstrip(),
-            markup=False,
-            classes=Tcss.main_label,
-        )
+        yield Static(markup=False, classes=Tcss.slim_green_label)
         yield PromptBtnGroup(
             labels=(
                 ChezmoiPrompts.diff.prompt_item,
@@ -183,44 +172,69 @@ class InteractiveTab(TabPane):
                 ChezmoiPrompts.edit.prompt_item,
                 ChezmoiPrompts.all.prompt_item,
                 ChezmoiPrompts.quit.prompt_item,
-                self.op_btn_label.run_label,
-                BtnLabel.cancel,
-                BtnLabel.close,
+                BtnLabel.re_run,
             )
         )
 
+
+class WidgetHistory(ScrollableContainer): ...
+
+
+class MainSectionLabel(Static): ...
+
+
+class InteractiveTab(TabPane):
+    if TYPE_CHECKING:
+        app = getters.app(ChezmoiGui)
+
+    data: reactive[InteractiveData | None] = reactive(None, init=False)
+
+    def compose(self) -> ComposeResult:
+        yield MainSectionLabel(LabelStr.select_operation, classes=Tcss.main_label)
+        yield CmGitConfig()
+        yield WidgetHistory()
+        yield PromptWidgets()
+        yield FlatBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
+
     def on_mount(self) -> None:
-        self.prompt_future: asyncio.Future[str] | None = None
+        self.process_busy: bool = False
+        for widget in self.query_children().results():
+            if not isinstance(
+                widget, (MainSectionLabel, CmGitConfig, FlatBtnHorizontal)
+            ):
+                widget.display = False
+        self.widget_history = self.query_exactly_one(WidgetHistory)
         self.interaction = self.query_exactly_one(ScrollableContainer)
-        self.paths_in_scope = self.query_exactly_one(PathsInScope)
+
         self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
         self.prompt_buttons = self.prompt_btn_group.query(Button)
-        self.cmd_label = self.query_one(Tcss.blue_label.q, Static)
+
+        self.cmd_label = self.query_one(Tcss.slim_green_label.q, Static)
         self.info_label = self.query_one(Tcss.main_label.q, Static)
         for button in self.prompt_buttons:
-            if button.label in (BtnLabel.cancel, self.op_btn_label.run_label):
+            if self.data is None:
+                break
+            if button.label in (BtnLabel.cancel, self.data.btn_label.run_label):
                 button.display = True
         self.loading_timer = self.set_interval(
             interval=BUSY_POLL_INTERVAL, callback=self._check_busy
         )
 
-    def prepare_tab(
-        self, *, op_btn_label: BtnLabel, node_data: NodeData, paths_in_scope: str
-    ) -> None:
-
-        self.op_btn_label: BtnLabel = op_btn_label
-        self.op_path = node_data.path
-
-        self.path_str: str = (
-            "" if self.op_path == store.init_data.dest_dir else str(self.op_path)
-        )
-        self.path_arg: Path | None = (
-            None if self.op_path == store.init_data.dest_dir else self.op_path
-        )
+    def reset_for_new_operation(self) -> None:
         self.process_busy: bool = False
-        self.path_scope = paths_in_scope
-        if self.op_btn_label == BtnLabel.chezmoi_add and self.op_path.is_dir():
-            self.interaction.mount(SelectPaths(self.op_path))
+        self.prompt_future: asyncio.Future[str] | None = None
+        tc = self.app.query_exactly_one(TabbedContent)
+        for tab_pane in tc.query(TabPane).results():
+            if tab_pane.id != self.id:
+                self.notify("Have to update")
+
+    def prepare_tab(self, *, data: InteractiveData) -> None:
+        self.prompt_btn_group.mount_button(data.btn_label)
+        self.process_busy: bool = False
+        self.path_scope = data.path_scope
+        nd = data.node_data
+        if data.btn_label == BtnLabel.chezmoi_add and nd is not None and nd.dir_path:
+            self.interaction.mount(SelectPaths(nd.path))
 
     async def _check_busy(self) -> None:
         if not self.process_busy and self.prompt_btn_group.loading:
@@ -232,12 +246,6 @@ class InteractiveTab(TabPane):
     def _collapse_all_collapsibles(self) -> None:
         for collapsible in self.query(Collapsible):
             collapsible.collapsed = True
-
-    def _create_cm_git_diff(self, text: str, title: str) -> ShowCmDiff:
-        container = self.query_exactly_one(ScrollableContainer)
-        show_cm_diff = ShowCmDiff(text, title)
-        container.mount(show_cm_diff)
-        return show_cm_diff
 
     def _handle_cmd_result(self, result: CommandResult) -> None:
         container = self.query_exactly_one(ScrollableContainer)
@@ -265,7 +273,7 @@ class InteractiveTab(TabPane):
             self.interaction.mount(
                 Static(
                     f"No reply within {PROMPT_TIMEOUT} seconds, quitting.",
-                    classes=Tcss.green_label,
+                    classes=Tcss.slim_green_label,
                 )
             )
             return ChezmoiPrompts.quit.reply
@@ -278,8 +286,10 @@ class InteractiveTab(TabPane):
 
     @work(description="run chezmoi interactive")
     async def _run_interactive(self) -> None:
+        assert self.data is not None, AssertStr.unexpected_none
+
         self._collapse_all_collapsibles()
-        last_diff_collapsible: ShowCmDiff | None = None
+        last_diff_collapsible: CmDiff | None = None
         last_diff_question: str | None = None
 
         async def handle_output(output_chunk: str) -> None:
@@ -299,12 +309,7 @@ class InteractiveTab(TabPane):
             nonlocal last_diff_collapsible, last_diff_question
 
             if last_diff_question is not None:
-                diff_title = last_diff_question
-                last_diff_question = None
-                self.paths_in_scope.query_exactly_one(Collapsible).collapsed = True
-                last_diff_collapsible = self._create_cm_git_diff(
-                    output_before_prompt, diff_title
-                )
+                last_diff_collapsible = self.widget_history.query(CmDiff).last()
             else:
                 await handle_output(output_before_prompt)
 
@@ -332,7 +337,7 @@ class InteractiveTab(TabPane):
                 )
             elif response == ChezmoiPrompts.quit.reply:
                 self.interaction.mount(
-                    Static(LabelStr.quit_op, classes=Tcss.green_label)
+                    Static(LabelStr.quit_op, classes=Tcss.slim_green_label)
                 )
 
             last_diff_question = (
@@ -340,7 +345,8 @@ class InteractiveTab(TabPane):
             )
             return response
 
-        all_paths: list[Path] = [self.op_path]
+        assert self.data.node_data
+        all_paths: list[Path] = [self.data.node_data.path]
         for select_paths in self.query(SelectPaths):
             select_paths.disabled = True
             if selected := select_paths.selected_paths:
@@ -350,7 +356,7 @@ class InteractiveTab(TabPane):
         verb_arg: list[str] = [str(path) for path in all_paths]
         try:
             worker = self.app.run_chezmoi_interactive(
-                self.op_btn_label.write_cmd, verb_arg, handle_prompt, handle_output
+                self.data.btn_label.write_cmd, verb_arg, handle_prompt, handle_output
             )
             await self.app.workers.wait_for_complete([worker])
             if worker.error is not None:
@@ -364,22 +370,28 @@ class InteractiveTab(TabPane):
             self.process_busy = False
 
     def on_show(self) -> None:
+        # assert self.data is not None
+        if self.data is None:
+            return
         for btn in self.prompt_buttons:
-            if btn.display and btn.label == self.op_btn_label.run_label:
+            if btn.display and btn.label == self.data.btn_label.run_label:
                 btn.focus()
                 break
 
     @on(Button.Pressed)
     def handle_prompt_btn_pressed(self, event: Button.Pressed) -> None:
         event.stop()
-        button_label = str(event.button.label)
+        assert self.data is not None
+        event_label = str(event.button.label)
 
-        if button_label == self.op_btn_label.run_label:
+        if event_label == self.data.btn_label.run_label:
             for button in self.prompt_buttons:
                 button.display = False
             self._run_interactive()
         elif self.prompt_future is not None and not self.prompt_future.done():
             for prompt in ChezmoiPrompts:
-                if prompt.prompt_item == button_label:
+                if prompt.prompt_item == event_label:
                     self.prompt_future.set_result(prompt.reply)
                     break
+
+    def watch_data(self, data: InteractiveData | None) -> None: ...

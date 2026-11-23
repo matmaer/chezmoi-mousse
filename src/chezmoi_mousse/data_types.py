@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CommandResult",
+    "DiffData",
     "DirData",
     "DryDefaults",
     "ExecData",
@@ -43,6 +44,13 @@ class CommandResult:
     @property
     def dry_run(self) -> bool:
         return self.cmd_enum in WriteCmd.dry_commands()
+
+
+@dataclass(slots=True, frozen=True)
+class DiffData:
+    path: Path | None
+    reverse: bool
+    refresh: bool = False
 
 
 @dataclass(slots=True)
@@ -181,9 +189,19 @@ class InitData:
 
 @dataclass(slots=True)
 class InteractiveData:
-    op_btn_label: BtnLabel
-    path_scope: str
-    path_arg: str | None
+    btn_label: BtnLabel
+    path_scope: str | None = None
+    init_arg: str | None = None
+    node_data: NodeData | None = None
+
+    @property
+    def verb_arg(self) -> str:
+        verb_arg: str = ""
+        if self.init_arg is not None:
+            verb_arg = self.init_arg
+        elif self.node_data is not None:
+            verb_arg = str(self.node_data.path)
+        return verb_arg
 
 
 @dataclass(slots=True, frozen=True)

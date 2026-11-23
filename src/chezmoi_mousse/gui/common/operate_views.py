@@ -31,11 +31,11 @@ class ContentView(Vertical):
     node_data: reactive[NodeData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        yield Static(markup=False, classes=Tcss.blue_label)
+        yield Static(markup=False, classes=Tcss.slim_blue_label)
         yield ScrollableContainer(Static(markup=False))
 
     def on_mount(self) -> None:
-        self.cmd_label = self.query_one(Tcss.blue_label.q, Static)
+        self.cmd_label = self.query_one(Tcss.slim_blue_label.q, Static)
         scrollable_container = self.query_exactly_one(ScrollableContainer)
         self.content_static = scrollable_container.query_exactly_one(Static)
 
@@ -92,11 +92,11 @@ class GitLogView(Vertical):
         app = getters.app(ChezmoiGui)
 
     def compose(self) -> ComposeResult:
-        yield Static(markup=False, classes=Tcss.blue_label)
+        yield Static(markup=False, classes=Tcss.slim_blue_label)
         yield DataTable[str](show_cursor=False)
 
     def on_mount(self) -> None:
-        self.cmd_label = self.query_one(Tcss.blue_label.q, Static)
+        self.cmd_label = self.query_one(Tcss.slim_blue_label.q, Static)
         self.data_table: DataTable[str] = self.query_exactly_one(DataTable)
         self.data_table.add_columns("COMMIT", "MESSAGE")
 

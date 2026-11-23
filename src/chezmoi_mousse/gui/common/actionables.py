@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 __all__ = [
-    "FlatBtnGroup",
+    "FlatBtnVertical",
     "OperateBtnGroup",
     "PromptBtnGroup",
     "TreeBtnGroup",
@@ -24,7 +24,7 @@ __all__ = [
 ]
 
 
-class FlatBtnGroup(VerticalGroup):
+class FlatBtnVertical(VerticalGroup):
     def __init__(self, *, labels: tuple[BtnLabel, ...]) -> None:
         self.labels: tuple[BtnLabel, ...] = labels
         super().__init__()
@@ -41,6 +41,27 @@ class FlatBtnGroup(VerticalGroup):
         for btn in self.query_children(Button).results():
             btn.remove_class(Tcss.last_clicked_flat_btn)
         event.button.add_class(Tcss.last_clicked_flat_btn)
+
+
+class FlatBtnHorizontal(HorizontalGroup):
+    def __init__(self, *, labels: tuple[BtnLabel, ...]) -> None:
+        self.labels: tuple[BtnLabel, ...] = labels
+        super().__init__()
+
+    def compose(self) -> ComposeResult:
+        for label in (
+            BtnLabel.go_to_operate,
+            BtnLabel.go_to_init,
+            BtnLabel.re_run,
+            BtnLabel.cancel,
+        ):
+            yield Button(label=label, flat=True, classes=Tcss.flat_interactive_btn)
+
+    def on_mount(self) -> None:
+        buttons = self.query_children(Button).results()
+        for btn in buttons:
+            if str(btn.label) in (BtnLabel.re_run, BtnLabel.cancel):
+                btn.display = False
 
 
 class OperateBtnGroup(HorizontalGroup):
@@ -73,6 +94,9 @@ class PromptBtnGroup(HorizontalGroup):
         buttons = self.query_children(Button)
         for btn in buttons:
             btn.display = False
+
+    def mount_button(self, btn_label: str) -> None:
+        self.mount(Button(label=btn_label, classes=Tcss.prompt_btn))
 
 
 class TreeBtnGroup(Horizontal):

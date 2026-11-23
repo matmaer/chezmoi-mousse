@@ -175,7 +175,7 @@ SelectPaths>Collapsible {
   }
 }
 
-FlatBtnGroup {
+FlatBtnVertical {
   padding-right: 1;
   width: auto;
 }
@@ -185,22 +185,24 @@ OperateBtnGroup {
 }
 
 InteractiveTab {
-  align: center middle;
+  &>FlatBtnHorizontal {
+    height: 1fr;
+  }
 
-  &>Vertical {
-    border-top: $warning-darken-2;
-    min-width: 70;
-    margin-top: 1;
-    width: auto;
+  &>CmGitConfig {
+    border-bottom: solid $surface-lighten-3;
+    background: $surface;
+    background-tint: $surface;
 
-    .op_modal_collapsible {
-      margin-bottom: 1;
+    &>Contents {
+      padding: 1 1 0 1;
+      background: $surface;
+      background-tint: $surface;
     }
   }
 }
 
 InitTab {
-
   &>Horizontal>RightSideVertical {
     margin-left: 1;
     dock: right;
@@ -269,6 +271,28 @@ Button {
         text-style: bold;
         color: $text-accent;
       }
+    }
+  }
+
+  &.flat_interactive_btn {
+    background: $primary-muted;
+    background-tint: $primary-muted;
+    border: none;
+    border-bottom: inner $primary-muted;
+    border-top: inner $primary-muted;
+    color: $text-muted;
+    margin: 0 1;
+    width: 1fr;
+    height: 100%;
+    max-height: 7;
+
+
+    &:hover {
+      color: $text-accent;
+    }
+
+    &:focus {
+      text-style: bold;
     }
   }
 
@@ -361,7 +385,6 @@ Collapsible {
 
   &>Contents {
     margin-right: 1;
-    margin-top: 1;
     padding-left: 1;
   }
 }
@@ -392,7 +415,7 @@ Label {
     width: 4fr;
     background-tint: $panel;
     background: $panel;
-    border-bottom: wide $panel;
+    border-bottom: inner $panel;
     color: $foreground-darken-1;
   }
 
@@ -401,7 +424,7 @@ Label {
     width: 1fr;
     background-tint: $success-muted;
     background: $success-muted;
-    border-bottom: wide $success-muted;
+    border-bottom: inner $success-muted;
     color: $text-success;
   }
 
@@ -410,7 +433,7 @@ Label {
     width: 1fr;
     background-tint: $error-muted;
     background: $error-muted;
-    border-bottom: wide $error-muted;
+    border-bottom: inner $error-muted;
     color: $text-error;
   }
 }
@@ -499,11 +522,30 @@ Static {
     padding: 0 1;
   }
 
+  &.slim_blue_label {
+    background-tint: $primary-muted;
+    background: $primary-muted;
+    border-bottom: inner $primary-muted;
+    color: $primary-lighten-3;
+    text-align: center;
+    width: 1fr;
+  }
+
   &.blue_label {
     background-tint: $primary-muted;
     background: $primary-muted;
-    border-bottom: wide $primary-muted;
+    border-bottom: inner $primary-muted;
+    border-top: wide $primary-muted;
     color: $primary-lighten-3;
+    text-align: center;
+    width: 1fr;
+  }
+
+  &.slim_green_label {
+    background-tint: $panel;
+    background: $panel;
+    border-bottom: inner $panel;
+    color: $text-success;
     text-align: center;
     width: 1fr;
   }
@@ -511,7 +553,8 @@ Static {
   &.green_label {
     background-tint: $panel;
     background: $panel;
-    border-bottom: wide $panel;
+    border-bottom: inner $panel;
+    border-top: wide $panel;
     color: $text-success;
     text-align: center;
     width: 1fr;

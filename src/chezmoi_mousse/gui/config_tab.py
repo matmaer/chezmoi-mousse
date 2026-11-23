@@ -13,7 +13,7 @@ from chezmoi_mousse.gui.common.ascii_constants import FLOW_DIAGRAM
 from chezmoi_mousse.gui.common.doctor_data import DoctorTable
 from chezmoi_mousse.str_enums import BtnLabel, LabelStr, ReadCmd, Tcss
 
-from .common.actionables import FlatBtnGroup
+from .common.actionables import FlatBtnVertical
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
@@ -41,7 +41,7 @@ class ConfigTab(TabPane):
 
     def compose(self) -> ComposeResult:
         with Horizontal():
-            yield FlatBtnGroup(
+            yield FlatBtnVertical(
                 labels=(
                     BtnLabel.doctor,
                     BtnLabel.cat_config,
