@@ -10,7 +10,6 @@ from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.gui.common.actionables import PromptBtnGroup
-from chezmoi_mousse.gui.common.messages import CommandResultMsg
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
@@ -242,10 +241,8 @@ class InteractiveTab(TabPane):
 
     def _handle_cmd_result(self, result: CommandResult) -> None:
         container = self.query_exactly_one(ScrollableContainer)
-        container.mount(widget_factory.cmd_result_collapsible(cmd_result=result))
-        # same routing as tchezmoi._exec_chezmoi so the Logs tab shows the result
+        container.mount(widget_factory.cmd_result_collapsible(result))
         self.app.logs_tab.cmd_result = result
-        self.app.post_message(CommandResultMsg(result))
         self.info_label.update(
             "Process completed."
             if result.returncode == 0

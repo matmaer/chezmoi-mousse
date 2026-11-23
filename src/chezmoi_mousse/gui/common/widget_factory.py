@@ -7,7 +7,7 @@ from rich.markup import escape
 from textual.containers import HorizontalGroup
 from textual.widgets import Collapsible, Label, Static
 
-from chezmoi_mousse.str_enums import ColorVar, LabelStr, LogStr, Tcss
+from chezmoi_mousse.str_enums import ColorVar, LabelStr, LogStr, ReadCmd, Tcss
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import CommandResult
@@ -24,20 +24,25 @@ _DIFF_TCSS_MAP: dict[str, Tcss] = {
 }
 
 
-def cmd_result_collapsible(cmd_result: CommandResult) -> Collapsible:
-    rc = cmd_result.returncode
-    appr = cmd_result.interactive_approved
+def cmd_result_collapsible(cr: CommandResult) -> Collapsible:
+    rc = cr.returncode
+    appr = cr.interactive_approved
     color = f"${ColorVar.text_success}" if rc == 0 else f"${ColorVar.text_warning}"
-    if "--dry-run" in cmd_result.long_cmd:
-        suffix = "(dry-run)"
-    else:
-        suffix = "(no operations approved)" if appr is False else f"(returncode {rc})"
-    ts = cmd_result.time_stamp
-    title = f"[{color}][{ts}] {escape(cmd_result.pretty_cmd)}[/] {suffix}"
-    curated_stdout = cmd_result.std_out or f"{LogStr.no_stdout}"
-    curated_stderr = cmd_result.std_err or f"{LogStr.no_stderr}"
+    suffix = f"(returncode {rc})"
+    suffix_color = f"${ColorVar.foreground_darken_3}"
+    if cr.cmd_enum in ReadCmd.managed_commands():
+        parsed_count = f"parsed {len(cr.out_list)} paths"
+        suffix = suffix.replace(")", f", {parsed_count})")
+    elif "--dry-run" in cr.long_cmd:
+        color = f"${ColorVar.text_primary}"
+    elif appr is False:
+        suffix = "(no operations approved)"
+    ts = cr.time_stamp
+    title = f"[{color}][{ts}] {escape(cr.pretty_cmd)}[/] [{suffix_color}]{suffix}[/]"
+    curated_stdout = cr.std_out or f"{LogStr.no_stdout}"
+    curated_stderr = cr.std_err or f"{LogStr.no_stderr}"
     contents: list[Label | Static] = [
-        Static(cmd_result.long_cmd, markup=False, classes=Tcss.blue_label)
+        Static(cr.long_cmd, markup=False, classes=Tcss.blue_label)
     ]
     contents.append(Static(LabelStr.stdout_output, classes=Tcss.green_label))
     contents.append(Static(f"{curated_stdout}", markup=False, classes=Tcss.cmd_output))

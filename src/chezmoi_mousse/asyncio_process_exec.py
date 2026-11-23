@@ -80,10 +80,11 @@ def _assert_verb_arg(
 
 def _get_relative_path_str(path: Path) -> str:
     assert path.is_absolute(), AssertStr.path_not_absolute
-    if path.is_relative_to(store.init_data.dest_dir):
-        return str(path.relative_to(store.init_data.dest_dir))
-    else:
+    if path.is_relative_to(store.init_data.source_dir):
+        # first check if the path is relative to the source directory, as it's a child
+        # of the dest_dir
         return str(path.relative_to(store.init_data.source_dir))
+    return str(path.relative_to(store.init_data.dest_dir))
 
 
 def _create_exec_data(
@@ -92,34 +93,36 @@ def _create_exec_data(
 
     _assert_verb_arg(cmd_enum, verb_arg)
 
-    chezmoi_args: tuple[str, ...] = cmd_enum.value
+    chezmoi_args: tuple[str, ...] = tuple(cmd_enum.value)
     pretty_long_cmd: str = cmd_enum.long_pretty_cmd
     pretty_cmd: str = cmd_enum.pretty_cmd
+    cm_arg: tuple[str, ...] = ()
+    pretty_arg: str | None = None
+    pretty_long_arg: str | None = None
 
-    if verb_arg is None:
-        cm_arg = None
-        pretty_arg = None
-    elif isinstance(verb_arg, str):
+    if isinstance(verb_arg, str):
+        cm_arg = (verb_arg,)
         if cmd_enum is WriteCmd.init:
-            cm_arg = (verb_arg,)
-            pretty_arg = verb_arg
+            pretty_arg, pretty_long_arg = verb_arg
         else:
-            cm_arg = (verb_arg,)
             pretty_arg = _get_relative_path_str(Path(verb_arg))
-    else:
-        path_objects: list[Path] = [Path(p) for p in verb_arg]
+            pretty_long_arg = verb_arg
+    elif isinstance(verb_arg, list):
         cm_arg = tuple(verb_arg)
+        path_objects: list[Path] = [Path(p) for p in verb_arg]
         pretty_arg = str([_get_relative_path_str(p) for p in path_objects])
-    if pretty_arg is not None and cm_arg is not None:
-        pretty_cmd += f" {pretty_arg}"
-        pretty_long_cmd += f" {pretty_arg}"
+        pretty_long_arg = str(verb_arg)
+
+    if verb_arg is not None:
         chezmoi_args += cm_arg
+        pretty_cmd += f" {pretty_arg}"
+        pretty_long_cmd += f" {pretty_long_arg}"
 
     return ExecData(chezmoi_args, pretty_cmd, pretty_long_cmd)
 
 
 async def get_process_cmd_result(
-    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
+    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None = None
 ) -> CommandResult:
     if cmd_enum in WriteCmd.dry_commands():
         raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")

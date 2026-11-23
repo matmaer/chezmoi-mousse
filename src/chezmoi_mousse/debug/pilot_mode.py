@@ -181,8 +181,6 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
     if button is None or button.disabled:
         msg = f"No random operation button found for {op_tab}"
         pilot.app.notify(msg)
-        logs_tab = pilot.app.query_exactly_one(LogsTab)
-        await logs_tab.mount_in_log(msg)
         return
     await WithChill.hover_and_click(pilot, button)
     modal = pilot.app.screen

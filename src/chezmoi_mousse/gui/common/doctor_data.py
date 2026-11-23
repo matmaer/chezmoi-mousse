@@ -37,7 +37,7 @@ class DoctorTable(DataTable[Text]):
         for line in dr_lines[1:]:
             row = tuple(line.split(maxsplit=2))
             if len(row) < 3:
-                await self.app.logs_tab.mount_in_log(
+                self.app.logs_tab.mount_in_log(
                     f"Unable to parse row in git log: {row}", ColorVar.text_error
                 )
                 continue

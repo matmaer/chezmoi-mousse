@@ -41,7 +41,6 @@ from chezmoi_mousse.str_enums import (
     BtnLabel,
     Chars,
     ChezmoiPrompts,
-    ColorVar as Cv,
     LogStr,
     ReadCmd,
     StatusCode,
@@ -57,7 +56,6 @@ if TYPE_CHECKING:
     from textual.containers import Vertical
     from textual.worker import Worker
 
-    from chezmoi_mousse.cached_cmd_results import DryDefaultsDict
     from chezmoi_mousse.data_types import CommandResult, NodeData
 
 
@@ -121,7 +119,7 @@ class ChezmoiGui(App[str]):
 
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
         if cmd_result.cmd_enum is ReadCmd.doctor:
-            await self.logs_tab.log_chezmoi_doctor(cmd_result)
+            self.logs_tab.log_chezmoi_doctor(cmd_result)
         else:
             self.logs_tab.cmd_result = cmd_result
         if isinstance(self.screen, SplashScreen):
@@ -137,14 +135,11 @@ class ChezmoiGui(App[str]):
         if on_result is not None:
             on_result(result)
         await self._log_cmd_result(result)
-        if cmd in ReadCmd.managed_commands():
-            msg = f"{cmd.pretty_cmd} parsed {len(result.out_list)} paths"
-            await self.logs_tab.mount_in_log(msg)
+
         return result
 
     async def _run_config_tab_commands(self) -> None:
-        msg = LogStr.start_config_tab_commands
-        await self.logs_tab.mount_in_log(msg, Cv.accent_darken_3)
+        self.logs_tab.mount_in_log(LogStr.start_config_tab_commands, start=True)
         config_tab = self.query_exactly_one(ConfigTab)
 
         def update_config_tab(result: CommandResult) -> None:
@@ -166,8 +161,7 @@ class ChezmoiGui(App[str]):
             )
 
     async def run_managed_commands(self) -> None:
-        msg = LogStr.start_managed_commands
-        await self.logs_tab.mount_in_log(msg, Cv.accent_darken_3)
+        self.logs_tab.mount_in_log(LogStr.start_managed_commands, start=True)
 
         def cache_managed_outputs(cr: CommandResult) -> None:
             if cr.cmd_enum in (ReadCmd.status_files, ReadCmd.status_dirs):
@@ -196,10 +190,7 @@ class ChezmoiGui(App[str]):
         for worker in managed_cmd_workers:
             if worker.error is not None:
                 self.notify(f"Command {worker.name} failed: {worker.error}")
-
-    async def construct_cm_paths(self) -> None:
-        msg = LogStr.start_warming_top_level_cache
-        await self.logs_tab.mount_in_log(msg, Cv.accent_darken_3)
+        self.logs_tab.mount_in_log(LogStr.construct_cm_paths)
         new_tree_paths = ChezmoiTreePaths(
             _dest_dir=store.init_data.dest_dir,
             _man_dirs=self.cached.managed_dirs,
@@ -216,12 +207,9 @@ class ChezmoiGui(App[str]):
         start_time = time.perf_counter()
         await self.push_screen(self.splash_screen)
 
-        dump_cfg_cr = await get_process_cmd_result(
-            cmd_enum=ReadCmd.dump_config, verb_arg=None
-        )
+        dump_cfg_cr = await get_process_cmd_result(cmd_enum=ReadCmd.dump_config)
         parsed = await store.init_data.parse_config(dump_cfg_cr.std_out)
         assert parsed, AssertStr.failed_to_parse_config
-        store.init_data.config_parsed = True
 
         tc = self.query_exactly_one(TabbedContent)
 
@@ -246,7 +234,6 @@ class ChezmoiGui(App[str]):
         self.debug_log = self.query_exactly_one(DebugLog)
 
         await self.run_managed_commands()
-        await self.construct_cm_paths()
         await self.cached.warm_top_level_cache(store.cm_paths.all_node_data)
 
         await tc.add_pane(
@@ -267,7 +254,7 @@ class ChezmoiGui(App[str]):
             await asyncio.sleep(0.05)
         await self.splash_screen.dismiss_after_fade_loop()
         elapsed = time.perf_counter() - start_time
-        await self.logs_tab.mount_in_log(f"Startup completed in {elapsed:.3f}s")
+        self.logs_tab.mount_in_log(f"Startup completed in {elapsed:.3f}s")
 
     def run_chezmoi_interactive(
         self,
@@ -288,7 +275,7 @@ class ChezmoiGui(App[str]):
         )
 
     async def collect_chezmoi_paths_in_scope(
-        self, path: str | None, dry_dict: DryDefaultsDict
+        self, path: str | None, dry_dict: dict[BtnLabel, str | None]
     ) -> dict[BtnLabel, str]:
         needs_update: list[BtnLabel] = [
             btn for btn, val in dry_dict.items() if val is None

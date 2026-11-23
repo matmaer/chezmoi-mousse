@@ -14,7 +14,7 @@ from textual.strip import Strip
 from textual.widgets import RichLog, Static
 
 from chezmoi_mousse.gui.common.ascii_constants import SPLASH_ASCII
-from chezmoi_mousse.str_enums import ColorVar, LogStr, ReadCmd, Tcss, WriteCmd
+from chezmoi_mousse.str_enums import ColorVar as Cv, LogStr, ReadCmd, Tcss, WriteCmd
 
 if TYPE_CHECKING:
     from textual import getters
@@ -90,17 +90,15 @@ class SplashScreen(Screen[None]):
 
     async def on_mount(self) -> None:
         self.color_map: dict[str | int, str] = {
-            LogStr.checked: self.app.theme_variables[ColorVar.warning],
-            LogStr.completed: self.app.theme_variables[ColorVar.success],
-            LogStr.decoded: self.app.theme_variables[ColorVar.success],
-            LogStr.dry_run: self.app.theme_variables[ColorVar.success],
-            LogStr.missing: self.app.theme_variables[ColorVar.error],
-            LogStr.present: self.app.theme_variables[ColorVar.foreground_darken_2],
-            LogStr.reports: self.app.theme_variables[ColorVar.accent_darken_3],
-            LogStr.success: self.app.theme_variables[ColorVar.text_primary],
-            LogStr.trigger: self.app.theme_variables[ColorVar.text_accent],
-            LogStr.on_managed_dirs: self.app.theme_variables[ColorVar.accent_darken_3],
-            LogStr.on_managed_files: self.app.theme_variables[ColorVar.accent_darken_3],
+            LogStr.checked: self.app.theme_variables[Cv.warning],
+            LogStr.completed: self.app.theme_variables[Cv.success],
+            LogStr.decoded: self.app.theme_variables[Cv.success],
+            LogStr.dry_run: self.app.theme_variables[Cv.success],
+            LogStr.missing: self.app.theme_variables[Cv.error],
+            LogStr.present: self.app.theme_variables[Cv.foreground_darken_2],
+            LogStr.reports: self.app.theme_variables[Cv.accent_darken_3],
+            LogStr.success: self.app.theme_variables[Cv.text_primary],
+            LogStr.trigger: self.app.theme_variables[Cv.text_accent],
         }
         self.splash_log = self.query_exactly_one(RichLog)
         self.splash_log.styles.width = LOG_MSG_WIDTH
@@ -140,7 +138,7 @@ class SplashScreen(Screen[None]):
     async def dismiss_after_fade_loop(self) -> None:
         msg = (LogStr.dismiss_splash_screen, LogStr.completed)
         await self.write_log_msg(prefix_suffix=msg)
-        await self.app.logs_tab.mount_in_log(f"{LogStr.dismiss_splash_screen}")
+        self.app.logs_tab.mount_in_log(LogStr.dismiss_splash_screen, Cv.secondary)
         while (
             self.animated_fade.step_count < 20
             or self.animated_fade.step_count % 20 != 0

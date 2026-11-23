@@ -7,15 +7,16 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import LabelStr, TreeName, WriteCmd
+from chezmoi_mousse.str_enums import BtnLabel, LabelStr, TreeName, WriteCmd
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import BtnLabel, ReadCmd, StatusCode
+    from chezmoi_mousse.str_enums import ReadCmd, StatusCode
 
 
 __all__ = [
     "CommandResult",
     "DirData",
+    "DryDefaults",
     "ExecData",
     "InitData",
     "InteractiveData",
@@ -44,6 +45,71 @@ class CommandResult:
         return self.cmd_enum in WriteCmd.dry_commands()
 
 
+@dataclass(slots=True)
+class DryDefaults:
+    _nd: NodeData
+    chezmoi_add: str | None = None
+    chezmoi_apply: str | None = None
+    chezmoi_destroy: str | None = None
+    chezmoi_forget: str | None = None
+    chezmoi_re_add: str | None = None
+
+    def __post_init__(self) -> None:
+        if self._nd.dir_data.dest_dir:
+            self._dest_dir_defaults()
+        elif self._nd.managed:
+            if self._nd.file_path:
+                self._managed_file_defaults()
+            else:
+                self._managed_dir_defaults()
+        else:
+            self._unmanaged_defaults()
+
+    @property
+    def btn_dict(self) -> dict[BtnLabel, str | None]:
+        return {label: getattr(self, label.name) for label in BtnLabel.op_chezmoi()}
+
+    def _dest_dir_defaults(self) -> None:
+        self.chezmoi_add = ""
+        self.chezmoi_forget = ""
+        self.chezmoi_destroy = ""
+        if self._nd.dir_data.nested_status is False:
+            self.chezmoi_apply = ""
+            self.chezmoi_re_add = ""
+        return
+
+    def _unmanaged_defaults(self) -> None:
+        self.chezmoi_apply = ""
+        self.chezmoi_destroy = ""
+        self.chezmoi_forget = ""
+        self.chezmoi_re_add = ""
+
+    def _managed_file_defaults(self) -> None:
+        if self._nd.status is None:
+            self.chezmoi_apply = ""
+            self.chezmoi_re_add = ""
+        self._exists_defaults()
+
+    def _managed_dir_defaults(self) -> None:
+        dir_data = self._nd.dir_data
+        if self._nd.status is None and not dir_data.nested_status:
+            self.chezmoi_apply = ""
+            self.chezmoi_re_add = ""
+        if (
+            self._nd.status is None
+            and not dir_data.nested_status
+            and not dir_data.nested_un_managed
+        ):
+            self.chezmoi_add = ""
+        self._exists_defaults()
+
+    def _exists_defaults(self) -> None:
+        if not self._nd.exists:
+            self.chezmoi_add = ""
+            self.chezmoi_destroy = ""
+            self.chezmoi_re_add = ""
+
+
 @dataclass(slots=True, frozen=True)
 class ExecData:
     chezmoi_args: tuple[str, ...]
@@ -56,7 +122,6 @@ class InitData:
     chezmoi: str
     home_dir: Path
     pilot_mode: bool
-    config_parsed: bool = False
     logs_tab_mounted: bool = False
     repo_exists: bool = False
     commits_exist: bool = False

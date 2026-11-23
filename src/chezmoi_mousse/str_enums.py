@@ -30,7 +30,6 @@ __all__ = [
 
 
 class AssertStr(StrEnum):
-    dry_results_incomplete = "A complete dict of dry results should have all keys"
     failed_to_parse_config = "Failed to parse config"
     home_dir_remove = "Trying to remove home directory, rejected"
     node_data_missing = "Node data is missing (None) for the given path"
@@ -325,18 +324,14 @@ class LabelStr(StrEnum):
 
 
 class LogStr(StrEnum):
-    not_implemented = "Feature not yet implemented"
     app_log_initialized = "Application log initialized"
     auto_log = "psutil is auto logging"
     auto_log_started = "auto log started"
     auto_log_stopped = "auto log stopped"
-    set_no_op_defaults = "Set chezmoi no-op defaults for known paths"
-    start_warming_top_level_cache = "Start warming top-level cache"
-    start_managed_commands = "Start managed commands"
-    start_config_tab_commands = "Start Config tab commands"
-    start_cm_paths_construction = "Start constructing cm_paths"
+    construct_cm_paths = "Construct cm_paths"
     debug_log_initialized = "Debug log initialized"
     debug_tab_enabled = "Running textual --dev: debug tab enabled"
+    dismiss_splash_screen = "dismiss SplashScreen"
     doctor_errors_found = "See the Config tab for errors"
     doctor_failed_found = "See the Config tab for failed checks"
     doctor_minor_issues_found = "Doctor issues are probably safe to ignore"
@@ -346,15 +341,10 @@ class LogStr(StrEnum):
     doctor_warnings_found = "See the Config tab for warnings"
     no_stderr = "No output on stderr"
     no_stdout = "No output on stdout"
-    dismiss_splash_screen = "dismiss SplashScreen"
-
-    @property
-    def start(self) -> str:
-        return "--- " + self + " ---"
-
-    @property
-    def end(self) -> str:
-        return "--- " + "-" * len(self) + " ---"
+    not_implemented = "Feature not yet implemented"
+    start_config_tab_commands = "Start Config tab commands"
+    start_managed_commands = "Start managed commands"
+    warming_top_level_cache = "Start warming top-level cache"
 
     # Splash log strings, suffixes
     checked = auto()
@@ -367,10 +357,6 @@ class LogStr(StrEnum):
     # skipped = auto() # noqa: ERA001
     success = auto()
     trigger = auto()
-
-    # splash log string suffixes and pretty verb args
-    on_managed_dirs = "on managed dirs"
-    on_managed_files = "on managed files"
 
 
 class PathFilters(Enum):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from textual.highlight import HighlightTheme, highlight
@@ -24,3 +25,7 @@ _NoErrorHighlightTheme.STYLES = {
 
 def highlight_str(to_highlight: str, file_path: Path) -> Content:
     return highlight(to_highlight, path=str(file_path), theme=_NoErrorHighlightTheme)
+
+
+def get_log_time() -> str:
+    return f"[{datetime.now().strftime('%H:%M:%S')}]"
