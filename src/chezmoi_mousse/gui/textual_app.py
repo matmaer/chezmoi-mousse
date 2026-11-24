@@ -22,6 +22,7 @@ from chezmoi_mousse.asyncio_process_exec import (
 )
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
+from chezmoi_mousse.data_types import InteractiveData
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import FlatBtnVertical, OperateBtnGroup
 from chezmoi_mousse.gui.config_tab import ConfigTab
@@ -342,10 +343,14 @@ class ChezmoiGui(App[str]):
     @on(Button.Pressed)
     def handle_operate_button(self, event: Button.Pressed) -> None:
         btn_enum = BtnLabel(str(event.button.label))
-        tc = self.query_exactly_one(TabbedContent)
         if btn_enum in BtnLabel.op_chezmoi():
             event.stop()
-            tc.active = BtnLabel.interactive.pane_id
+            node = self.current_node
+            interactive_tab = self.query_exactly_one(InteractiveTab)
+            interactive_tab.data = InteractiveData(
+                btn_label=btn_enum, path_scope="", node_data=node
+            )
+            self.query_exactly_one(TabbedContent).active = BtnLabel.interactive.pane_id
 
     ##################
     # Action Methods #

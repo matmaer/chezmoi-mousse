@@ -45,16 +45,19 @@ if TYPE_CHECKING:
 
 __all__ = ["InteractiveTab"]
 
-PROMPT_TIMEOUT = 120  # timeout to revert to quit if a modal is forgotten
-BUSY_POLL_INTERVAL = 0.05  # quick interval to check for toggling the loading reactive
-LOADING_START_DELAY = 0.15  # delay when the loading indicator should start showing
-LOADING_STOP_DELAY = 0.3  # delay when the loading indicator should stop showing
+PROMPT_TIMEOUT = 120  # timeout to revert to quit if a prompt is forgotten
+BUSY_POLL_INTERVAL = 0.05  # interval to check for toggling the loading reactive
+LOADING_START_DELAY = 0.15  # delay before loading indicator starts showing
+LOADING_STOP_DELAY = 0.3  # delay before loading indicator stops showing
+
+
+class MainSectionLabel(Static): ...
+
+
+class WidgetHistory(ScrollableContainer): ...
 
 
 class TabHeader(VerticalGroup):
-    def __init__(self) -> None:
-        super().__init__()
-
     def compose(self) -> ComposeResult:
         yield MainSectionLabel(LabelStr.select_operation, classes=Tcss.main_label)
         yield Collapsible(
@@ -79,17 +82,12 @@ class TabHeader(VerticalGroup):
 
 
 class PathsInScope(Collapsible):
-    path_scope: reactive[str | None] = reactive(None, init=False)
-
-    def __init__(self) -> None:
-        super().__init__(title=f"[${ColorVar.text_success}]{'Paths in scope'}[/]")
-
-    def compose(self) -> ComposeResult:
-        if self.path_scope is not None:
-            yield Static(self.path_scope, markup=False, classes=Tcss.cmd_output)
-
-    def watch_path_scope(self) -> None:
-        self.refresh()
+    def __init__(self, path_scope: str) -> None:
+        super().__init__(
+            Static(path_scope, markup=False, classes=Tcss.cmd_output),
+            title=f"[${ColorVar.text_success}]{'Paths in scope'}[/]",
+            collapsed=False,
+        )
 
 
 class CmDiff(Collapsible):
@@ -184,9 +182,6 @@ class SelectPaths(VerticalGroup):
 
 
 class PromptWidgets(VerticalGroup):
-    def __init__(self) -> None:
-        super().__init__()
-
     def compose(self) -> ComposeResult:
         yield Static(markup=False, classes=Tcss.slim_green_label)
         yield PromptBtnGroup(
@@ -198,15 +193,8 @@ class PromptWidgets(VerticalGroup):
                 ChezmoiPrompts.edit.prompt_item,
                 ChezmoiPrompts.all.prompt_item,
                 ChezmoiPrompts.quit.prompt_item,
-                BtnLabel.re_run,
             )
         )
-
-
-class WidgetHistory(ScrollableContainer): ...
-
-
-class MainSectionLabel(Static): ...
 
 
 class InteractiveTab(TabPane):

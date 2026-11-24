@@ -73,7 +73,7 @@ class BtnLabel(StrEnum):
     init = "Init"
 
     # Interactive Tab
-    placeholder = "PlaceHolder"
+    run_operation = "Run Operation"
     go_to_operate = "Go to Operate Tab"
     go_to_init = "Go to Init Tab"
     re_run = "Stay and Run Again"
@@ -169,6 +169,10 @@ class BtnLabel(StrEnum):
             BtnLabel.chezmoi_re_add: WriteCmd.re_add,
         }
         return map[self]
+
+    @property
+    def q(self) -> str:
+        return f"#{self.name}"
 
 
 class ChezmoiPrompts(Enum):
