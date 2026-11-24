@@ -47,7 +47,7 @@ def _assert_verb_arg(
         ReadCmd.git_remote,
         ReadCmd.ignored,
         ReadCmd.template_data,
-        ReadCmd.managed_commands(),
+        *ReadCmd.managed_commands(),
         WriteCmd.purge,
     ):
         assert verb_arg is None
@@ -103,7 +103,7 @@ def _create_exec_data(
     if isinstance(verb_arg, str):
         cm_arg = (verb_arg,)
         if cmd_enum is WriteCmd.init:
-            pretty_arg, pretty_long_arg = verb_arg
+            pretty_arg = pretty_long_arg = verb_arg
         else:
             pretty_arg = _get_relative_path_str(Path(verb_arg))
             pretty_long_arg = verb_arg
