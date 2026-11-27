@@ -254,7 +254,7 @@ class DebugTab(TabPane):
                     ),
                     id=store.debug_ids.container.env_vars,
                 )
-                yield Vertical(
+                yield ScrollableContainer(
                     Static(LabelStr.colors, classes=Tcss.main_label),
                     ColorVarStatic(LabelStr.not_set, markup=True),
                     id=store.debug_ids.container.color_vars,
@@ -305,10 +305,31 @@ class DebugTab(TabPane):
 
     def _set_color_var_info(self) -> None:
         self.color_var_static = self.query_exactly_one(ColorVarStatic)
-        to_write: list[str] = []
+        title = "ColorVar colors"
+        to_write: list[str] = [f"{title}\n{len(title) * '-'}"]
         for color_var in ColorVar:
             color = self.app.theme_variables[color_var.value]
             to_write.append(f"[{color}]{color_var.name}:{color_var.value}[/]")
+
+        cm_cs = self.app.current_theme.to_color_system().generate()
+        textual_dark = self.app.get_theme("textual-dark")
+        assert textual_dark is not None
+        td_cs = textual_dark.to_color_system().generate()
+
+        colored_differences = [
+            f"{k}: [{td_cs[k]}]{td_cs[k]}[/] -> [{cm_cs[k]}]{cm_cs[k]}[/]"
+            for k in sorted(cm_cs)
+            if cm_cs[k] != td_cs.get(k)
+        ]
+
+        title = "ColorSystem against textual-dark"
+        to_write.append(f"\n{title}\n{len(title) * '-'}")
+        to_write.append("\n".join(colored_differences))
+
+        title = "ColorSystem chezmoi-mousse-dark"
+        to_write.append(f"\n{title}\n{len(title) * '-'}")
+        for k, v in cm_cs.items():
+            to_write.append(f"[{v}]{k}: {v}[/]")
         self.color_var_static.update("\n".join(to_write))
 
     def _log_mem_usage(self, manual: bool = False) -> None:
