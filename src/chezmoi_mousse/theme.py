@@ -1,6 +1,6 @@
 from textual.theme import Theme
 
-__all__ = ["chezmoi_mousse_dark", "chezmoi_mousse_light"]
+__all__ = ["chezmoi_mousse_dark"]
 
 chezmoi_mousse_dark = Theme(
     name="chezmoi-mousse-dark",
@@ -14,14 +14,4 @@ chezmoi_mousse_dark = Theme(
     surface="#101010",  # see also textual/theme.py
     success="#4EBF71",  # textual dark
     warning="#ffa62b",  # textual dark
-)
-
-chezmoi_mousse_light = Theme(
-    name="chezmoi-mousse-light",
-    dark=False,
-    background="#DEDEDE",
-    foreground="#000000",
-    primary="#0060AA",
-    accent="#790084",
-    surface="#B8B8B8",
 )

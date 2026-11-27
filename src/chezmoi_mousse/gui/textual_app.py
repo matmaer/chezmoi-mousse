@@ -48,7 +48,7 @@ from chezmoi_mousse.str_enums import (
     WorkerName,
     WriteCmd,
 )
-from chezmoi_mousse.theme import chezmoi_mousse_dark, chezmoi_mousse_light
+from chezmoi_mousse.theme import chezmoi_mousse_dark
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -115,7 +115,6 @@ class ChezmoiGui(App[str]):
         self.register_theme(chezmoi_mousse_dark)
         self.theme = chezmoi_mousse_dark.name
         self.splash_screen = SplashScreen(name="splash_screen")
-        self.register_theme(chezmoi_mousse_light)
         self._run_startup_worker()
 
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
