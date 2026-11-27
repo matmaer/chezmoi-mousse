@@ -5,15 +5,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.content import Content
-from textual.widgets import Static
 
 from chezmoi_mousse import parsers, store
 from chezmoi_mousse.data_types import CommandResult, DryDefaults
-from chezmoi_mousse.gui.common import widget_factory
 from chezmoi_mousse.str_enums import BtnLabel, LogStr, ReadCmd, StatusCode as Sc
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.data_types import DiffData, NodeData
+    from chezmoi_mousse.data_types import NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 
@@ -37,12 +35,8 @@ class CachedCommands:
         default_factory=dict[Path, Path | None]
     )
     _file_content: dict[Path, Content] = field(default_factory=dict[Path, Content])
-    _git_diff_results: dict[str, list[Static]] = field(
-        default_factory=dict[str, list[Static]]
-    )
-    _git_diff_reverse_results: dict[str, list[Static]] = field(
-        default_factory=dict[str, list[Static]]
-    )
+    _diff: dict[Path, list[str]] = field(default_factory=dict[Path, list[str]])
+    _diff_reverse: dict[Path, list[str]] = field(default_factory=dict[Path, list[str]])
     managed_dirs: set[Path] = field(default_factory=set[Path])
     managed_files: set[Path] = field(default_factory=set[Path])
     status_dirs: StatusDict = field(default_factory=dict[Path, Sc])
@@ -114,21 +108,15 @@ class CachedCommands:
         self._git_log_results[store_path] = new_result
         return new_result
 
-    async def get_git_diff(self, diff_data: DiffData) -> list[Static]:
-        path = diff_data.path
-        reverse = diff_data.reverse
-        refresh = diff_data.refresh
-
-        store_path: str = store.init_data.dest_dir_str if path is None else str(path)
-        cache = self._git_diff_reverse_results if reverse else self._git_diff_results
-        if store_path in cache and not refresh:
-            return cache[store_path]
+    async def get_chezmoi_diff(self, nd: NodeData, *, reverse: bool) -> list[str]:
+        cache = self._diff_reverse if reverse else self._diff
+        if nd.path in cache:
+            return cache[nd.path]
+        verb_arg = None if nd.dir_data.dest_dir else nd.path_str
         cmd_enum = ReadCmd.diff_reverse if reverse else ReadCmd.diff
-        new_result: CommandResult = await self._app.run_chezmoi_and_log(
-            cmd_enum, str(path) if path else ""
-        )
-        cache[store_path] = widget_factory.diff_lines(new_result.std_out)
-        return cache[store_path]
+        command_result = await self._app.run_chezmoi_and_log(cmd_enum, verb_arg)
+        cache[nd.path] = command_result.out_list
+        return cache[nd.path]
 
     async def get_file_content(self, path: Path, *, exists: bool) -> Content:
         if path in self._file_content:

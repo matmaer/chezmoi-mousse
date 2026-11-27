@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CommandResult",
-    "DiffData",
     "DirData",
     "DryDefaults",
     "ExecData",
@@ -44,13 +43,6 @@ class CommandResult:
     @property
     def dry_run(self) -> bool:
         return self.cmd_enum in WriteCmd.dry_commands()
-
-
-@dataclass(slots=True, frozen=True)
-class DiffData:
-    path: Path | None
-    reverse: bool
-    refresh: bool = False
 
 
 @dataclass(slots=True)
