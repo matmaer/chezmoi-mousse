@@ -50,40 +50,33 @@ async def store_new_tree_paths(new_tree_paths: ChezmoiTreePaths) -> None:
     cm_paths = new_tree_paths
 
 
+def _write_log_file(log_name: str, to_write: str) -> None:
+    if st_dir is None:
+        return
+    new_log_path = st_dir / log_name
+    with new_log_path.open("a") as f:
+        f.write(to_write)
+
+
 def save_stacktrace() -> None:
     if st_dir is None:
         return
-
-    def _current_timestamp_name() -> str:
-        return f"{datetime.now().strftime('%Y%m%d_%Hh_%Mm_%Ss')}.log"
-
-    def _write_log_file(st_dir: Path) -> None:
-        to_write = traceback.format_exc().strip()
-        new_log_path = st_dir / _current_timestamp_name()
-        with new_log_path.open("a") as f:
-            f.write(to_write)
-
+    log_name = f"{datetime.now().strftime('%Y%m%d_%Hh_%Mm_%Ss')}.log"
     to_write = traceback.format_exc().strip()
+    _write_log_file(log_name, to_write)
+    cleanup_logs(st_dir)
+
+
+def cleanup_logs(st_dir: Path) -> None:
     all_logs = [p for p in st_dir.glob("*.log") if p.is_file()]
     current_logs = [p for p in all_logs if not p.name.startswith("backup_")]
-
+    # clean up old logs
     if current_logs and len(current_logs) > 1:
         sorted_logs = sorted(current_logs, key=lambda p: p.name, reverse=True)
         to_delete = sorted_logs[1:]
         for old_log in to_delete:
             old_log.unlink(missing_ok=True)
             current_logs.remove(old_log)
-    elif not current_logs:
-        _write_log_file(st_dir)
-        return
-
-    current_log = current_logs[0]
-    with current_log.open("r") as f:
-        if f.read().strip() == to_write:
-            current_log.rename(st_dir / _current_timestamp_name())
-        else:
-            current_log.rename(st_dir / f"backup_{current_log.name}")
-            _write_log_file(st_dir)
 
     # clean up backups
     backup_logs = [p for p in all_logs if p.name.startswith("backup_")]
