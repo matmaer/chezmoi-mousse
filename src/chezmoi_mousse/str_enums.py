@@ -289,6 +289,7 @@ class LabelStr(StrEnum):
 
     # Operate tab PathInfo labels
     has_nested_status = "Has nested status paths"
+    is_managed = "Is managed"
     has_nested_managed = "Has nested managed paths"
     has_nested_un_man = "Has nested un-managed paths"
     path_exists = "Exists on disk"

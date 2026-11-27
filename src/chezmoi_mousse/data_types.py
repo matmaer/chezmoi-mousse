@@ -241,6 +241,10 @@ class NodeData:
     dir_data: DirData = field(default_factory=DirData.for_file)
 
     @property
+    def path_str(self) -> str:
+        return str(self.path)
+
+    @property
     def file_path(self) -> bool:
         return not self.dir_path
 

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from rich.markup import escape
 from textual import work
-from textual.containers import Horizontal, ItemGrid, ScrollableContainer, Vertical
+from textual.containers import HorizontalGroup, ItemGrid, ScrollableContainer, Vertical
 from textual.reactive import reactive
 from textual.widgets import DataTable, Label, Static
 
@@ -143,7 +143,7 @@ class GitLogView(Vertical):
             self.data_table.add_row(*row, height=None)
 
 
-class TruthItem(Horizontal):
+class TruthItem(HorizontalGroup):
     value: reactive[bool] = reactive(False, init=False)
 
     def __init__(self, label: LabelStr) -> None:
@@ -168,6 +168,7 @@ class PathView(ItemGrid):
         super().__init__(min_column_width=len(LabelStr.has_nested_un_man) + 9)
 
     def compose(self) -> ComposeResult:
+        yield TruthItem(LabelStr.is_managed)
         yield TruthItem(LabelStr.path_has_status)
         yield TruthItem(LabelStr.path_exists)
         yield TruthItem(LabelStr.has_nested_status)
@@ -178,11 +179,12 @@ class PathView(ItemGrid):
         if n_data is None:
             return
 
+        self.query_one(LabelStr.is_managed.q, TruthItem).value = n_data.managed
         self.query_one(LabelStr.path_has_status.q, TruthItem).value = n_data.status_path
         self.query_one(LabelStr.path_exists.q, TruthItem).value = n_data.exists
 
         is_dir = bool(n_data.dir_path or n_data.path.is_dir())
-        for item in self.query_children(TruthItem)[2:]:
+        for item in self.query_children(TruthItem)[3:]:
             item.display = is_dir
 
         if is_dir:
