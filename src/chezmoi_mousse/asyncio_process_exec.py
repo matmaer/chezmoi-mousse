@@ -148,8 +148,8 @@ async def get_process_cmd_result(
         pretty_cmd=exec_data.pretty_cmd,
         returncode=process.returncode,
         long_cmd=exec_data.pretty_long_cmd,
-        std_err=std_err,
-        std_out=std_out,
+        std_err=std_err.strip(),
+        std_out=std_out.strip(),
         time_stamp=f"{datetime.now().strftime('%H:%M:%S')}",
     )
 
