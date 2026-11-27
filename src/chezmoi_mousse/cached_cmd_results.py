@@ -35,8 +35,8 @@ class CachedCommands:
         default_factory=dict[Path, Path | None]
     )
     _file_content: dict[Path, Content] = field(default_factory=dict[Path, Content])
-    _diff: dict[Path, list[str]] = field(default_factory=dict[Path, list[str]])
-    _diff_reverse: dict[Path, list[str]] = field(default_factory=dict[Path, list[str]])
+    _diff: dict[Path, Content] = field(default_factory=dict[Path, Content])
+    _diff_reverse: dict[Path, Content] = field(default_factory=dict[Path, Content])
     managed_dirs: set[Path] = field(default_factory=set[Path])
     managed_files: set[Path] = field(default_factory=set[Path])
     status_dirs: StatusDict = field(default_factory=dict[Path, Sc])
@@ -108,15 +108,24 @@ class CachedCommands:
         self._git_log_results[store_path] = new_result
         return new_result
 
-    async def get_chezmoi_diff(self, nd: NodeData, *, reverse: bool) -> list[str]:
-        cache = self._diff_reverse if reverse else self._diff
-        if nd.path in cache:
-            return cache[nd.path]
+    async def get_chezmoi_diff(self, nd: NodeData, *, reverse: bool) -> Content:
         verb_arg = None if nd.dir_data.dest_dir else nd.path_str
-        cmd_enum = ReadCmd.diff_reverse if reverse else ReadCmd.diff
-        command_result = await self._app.run_chezmoi_and_log(cmd_enum, verb_arg)
-        cache[nd.path] = command_result.out_list
-        return cache[nd.path]
+        diff_content: Content = Content()
+        if reverse:
+            if nd.path in self._diff_reverse:
+                diff_content = self._diff_reverse[nd.path]
+            else:
+                cr = await self._app.run_chezmoi_and_log(ReadCmd.diff_reverse, verb_arg)
+                diff_content = parsers.highlight_diff(diff_str=cr.std_out)
+                self._diff_reverse[nd.path] = parsers.pad_diff(diff_content, 80)
+        else:
+            if nd.path in self._diff:
+                return self._diff[nd.path]
+            else:
+                cr = await self._app.run_chezmoi_and_log(ReadCmd.diff, verb_arg)
+                diff_content = parsers.highlight_diff(diff_str=cr.std_out)
+                self._diff[nd.path] = parsers.pad_diff(diff_content, 80)
+        return diff_content
 
     async def get_file_content(self, path: Path, *, exists: bool) -> Content:
         if path in self._file_content:

@@ -8,7 +8,6 @@ from textual.widgets import Button, RadioButton, RadioSet, Static, TabPane, Tree
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.cached_cmd_results import CachedCommands
-from chezmoi_mousse.data_types import DiffData
 from chezmoi_mousse.gui.common.actionables import (
     OperateBtnGroup,
     TreeBtnGroup,
@@ -183,7 +182,7 @@ class OperateTab(TabPane):
         if nd.managed and not nd.dir_data.dest_dir:
             source_path = await self.app.cached.get_source_path(nd.path)
 
-        if source_path is None:
+        if source_path is None or nd.exists:
             self.source_path_label.display = False
         else:
             rel_source_path = path_funcs.get_rel_path_str(str(source_path))
@@ -214,18 +213,16 @@ class OperateTab(TabPane):
             self.content_view.node_data = nd
             self.content_view.display = True
         elif radio_label == LabelStr.radio_diff and nd.managed:
-            widgets = await self.app.cached.get_git_diff(
-                DiffData(path=nd.path, reverse=False)
-            )
-            if widgets:
-                self.diff_view.widgets = widgets
+            self.source_path_label.display = False
+            diff = await self.app.cached.get_chezmoi_diff(nd, reverse=False)
+            if diff:
+                self.diff_view.diff = diff
                 self.diff_view.display = True
         elif radio_label == LabelStr.radio_diff_reverse and nd.managed:
-            widgets = await self.app.cached.get_git_diff(
-                DiffData(path=nd.path, reverse=True)
-            )
-            if widgets:
-                self.diff_reverse_view.widgets = widgets
+            self.source_path_label.display = False
+            diff = await self.app.cached.get_chezmoi_diff(nd, reverse=True)
+            if diff:
+                self.diff_reverse_view.diff = diff
                 self.diff_reverse_view.display = True
         elif radio_label == LabelStr.radio_path_view:
             self.path_view.node_data = nd

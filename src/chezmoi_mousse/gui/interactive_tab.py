@@ -102,18 +102,10 @@ class CmDiff(Collapsible):
 
     async def on_mount(self) -> None:
         self.collapsible = self.query_exactly_one(Collapsible)
-        diff_child = await self.get_static()
-        self.compose_add_child(diff_child)
 
     def pretty_title(self, nd: NodeData) -> str:
         suffix = "" if nd.dir_data.dest_dir else f": {(nd.path)}"
         return f"[${ColorVar.text_success}]{'Chezmoi diff'}{suffix}[/]".rstrip()
-
-    async def get_static(self) -> Static:
-        result: list[str] = await self.app.cached.get_chezmoi_diff(
-            self.nd, reverse=self.reverse
-        )
-        return Static("\n".join(result))
 
 
 class SelectPaths(VerticalGroup):

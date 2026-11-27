@@ -4,21 +4,22 @@ from typing import TYPE_CHECKING
 
 from rich.markup import escape
 from textual import work
-from textual.containers import HorizontalGroup, ItemGrid, ScrollableContainer, Vertical
+from textual.containers import Horizontal, ItemGrid, ScrollableContainer, Vertical
 from textual.reactive import reactive
 from textual.widgets import DataTable, Label, Static
 
+from chezmoi_mousse import parsers
 from chezmoi_mousse.str_enums import ColorVar, LabelStr, ReadCmd, Tcss
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from textual import getters
+    from textual import events, getters
     from textual.app import ComposeResult
+    from textual.content import Content
 
     from chezmoi_mousse.data_types import CommandResult, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
-
 
 __all__ = ["ContentView", "DiffReverseView", "DiffView", "GitLogView", "PathView"]
 
@@ -55,25 +56,36 @@ class _DiffViewBase(Vertical):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
 
-    widgets: reactive[list[Static] | None] = reactive(None, init=False)
+    diff: reactive[Content | None] = reactive(None, init=False)
 
     def __init__(self, diff_cmd: ReadCmd) -> None:
         self.diff_cmd = diff_cmd
         super().__init__()
 
     def compose(self) -> ComposeResult:
-        yield ScrollableContainer()
+        with ScrollableContainer(classes=Tcss.diff_content):
+            yield Static(markup=False, expand=True)
 
     def on_mount(self) -> None:
         self.scroll = self.query_exactly_one(ScrollableContainer)
+        self._diff_static = self.scroll.query_exactly_one(Static)
 
-    @work(description="remove/mount diff widgets")
-    async def _mount_diff_widgets(self, widgets: list[Static]) -> None:
-        await self.scroll.remove_children()
-        await self.scroll.mount_all(widgets)
+    def _render_padded(self) -> None:
+        if self.diff is None:
+            return
+        width = max(
+            self.scroll.container_size.width, self.diff.get_optimal_width({}, 0)
+        )
+        self._diff_static.update(parsers.pad_diff(self.diff, width))
 
-    def watch_widgets(self, widgets: list[Static] | None) -> None:
-        self._mount_diff_widgets(widgets)
+    def watch_diff(self, content: Content | None) -> None:
+        if content is None:
+            return
+        self._render_padded()
+
+    def on_resize(self, event: events.Resize) -> None:
+        _ = event
+        self._render_padded()
 
 
 class DiffView(_DiffViewBase):
@@ -92,7 +104,7 @@ class GitLogView(Vertical):
 
     def compose(self) -> ComposeResult:
         yield Static(markup=False, classes=Tcss.slim_blue_label)
-        yield DataTable[str](show_cursor=False)
+        yield DataTable[str](show_cursor=False, fixed_rows=1)
 
     def on_mount(self) -> None:
         self.cmd_label = self.query_one(Tcss.slim_blue_label.q, Static)
@@ -143,7 +155,7 @@ class GitLogView(Vertical):
             self.data_table.add_row(*row, height=None)
 
 
-class TruthItem(HorizontalGroup):
+class TruthItem(Horizontal):
     value: reactive[bool] = reactive(False, init=False)
 
     def __init__(self, label: LabelStr) -> None:
@@ -168,7 +180,6 @@ class PathView(ItemGrid):
         super().__init__(min_column_width=len(LabelStr.has_nested_un_man) + 9)
 
     def compose(self) -> ComposeResult:
-        yield TruthItem(LabelStr.is_managed)
         yield TruthItem(LabelStr.path_has_status)
         yield TruthItem(LabelStr.path_exists)
         yield TruthItem(LabelStr.has_nested_status)
@@ -179,12 +190,11 @@ class PathView(ItemGrid):
         if n_data is None:
             return
 
-        self.query_one(LabelStr.is_managed.q, TruthItem).value = n_data.managed
         self.query_one(LabelStr.path_has_status.q, TruthItem).value = n_data.status_path
         self.query_one(LabelStr.path_exists.q, TruthItem).value = n_data.exists
 
         is_dir = bool(n_data.dir_path or n_data.path.is_dir())
-        for item in self.query_children(TruthItem)[3:]:
+        for item in self.query_children(TruthItem)[2:]:
             item.display = is_dir
 
         if is_dir:

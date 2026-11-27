@@ -4,6 +4,23 @@
   min-width: 78;
 }
 
+.diff_content {
+  border: outer $surface-lighten-1;
+  background-tint: $surface;
+  background: $surface;
+  padding-left: 1;
+  scrollbar-background-active: $surface;
+  scrollbar-background-hover: $surface;
+  scrollbar-background: $surface;
+  scrollbar-corner-color: $surface;
+  scrollbar-gutter: stable;
+
+  &>Static {
+    text-wrap: nowrap;
+    width: auto;
+  }
+}
+
 .input_field {
   background: $surface-lighten-1;
   background-tint: $surface-lighten-1;
@@ -86,14 +103,6 @@
   scrollbar-visibility: hidden;
 }
 
-.switch_with_label {
-  background-tint: $surface;
-  background: $surface;
-  border-bottom: inner $surface;
-  border-top: inner $surface;
-  padding-left: 2;
-}
-
 /**********************/
 /* Type Selector tcss */
 /**********************/
@@ -102,9 +111,9 @@ AnimatedFade {
   margin-bottom: 2;
 }
 
-DoctorTable {
+DoctorTable,
+DataTable {
   height: 1fr;
-  margin-bottom: 1;
 
   &>.datatable--header {
     text-style: none;
@@ -198,28 +207,9 @@ SelectPaths>Collapsible {
 * {
   background-tint: $background;
   scrollbar-size-vertical: 1;
-  scrollbar-background: $background;
-  scrollbar-background-active: $background;
-  scrollbar-background-hover: $background;
-  scrollbar-corner-color: $background;
 }
 
 Button {
-  &.dest_dir_button {
-    background-tint: $surface-lighten-1;
-    background: $surface-lighten-1;
-    border: inner $surface-lighten-1;
-    color: $text-primary;
-    text-style: none;
-    width: 1fr;
-
-    &:hover {
-      background-tint: $surface-lighten-3;
-      background: $surface-lighten-3;
-      border: inner $surface-lighten-3;
-      text-style: bold;
-    }
-  }
 
   &.flat_btn {
     background: $primary-muted;
@@ -332,24 +322,36 @@ Button {
     }
   }
 
+  &.dest_dir_button,
   &.tree_op_button {
     background-tint: $surface-lighten-1;
     background: $surface-lighten-1;
     border-bottom: inner $surface-lighten-1;
     border-top: inner $surface-lighten-1;
-    color: $text-accent;
+    color: $text-primary;
     text-style: none;
-    width: 3;
-    min-width: 3;
 
     &:hover {
       background-tint: $surface-lighten-3;
       background: $surface-lighten-3;
       border-bottom: inner $surface-lighten-3;
       border-top: inner $surface-lighten-3;
-      color: $accent;
       text-style: bold;
     }
+  }
+
+  &.dest_dir_button {
+    border: inner $surface-lighten-1;
+    width: 1fr;
+
+    &:hover {
+      border: inner $surface-lighten-3;
+    }
+  }
+
+  &.tree_op_button {
+    width: 3;
+    min-width: 3;
   }
 }
 
@@ -359,6 +361,8 @@ Collapsible {
 
   &>Contents {
     margin-right: 1;
+    margin-top: 1;
+    margin-bottom: 1;
     padding-left: 1;
   }
 }
@@ -377,49 +381,49 @@ Footer {
   background: $panel;
 }
 
-PathView {
+ItemGrid {
   grid-gutter: 0 1;
-  height: auto;
-  padding: 0;
+}
 
-  TruthItem {
-    height: auto;
+.switch_with_label {
+  background-tint: $surface;
+  background: $surface;
+  border-bottom: inner $surface;
+  border-top: inner $surface;
+  padding-left: 2;
+}
 
-    &>Label {
-      padding: 0 1;
+Label {
+  padding: 0 1;
 
-      &.truth_label {
-        width: 1fr;
-        text-align: left;
-        text-wrap: nowrap;
-        text-overflow: ellipsis;
-        background: $panel;
-        background-tint: $panel;
-        border-bottom: inner $panel;
-        color: $foreground-darken-1;
-      }
+  &.truth_label {
+    background-tint: $panel;
+    background: $panel;
+    border-bottom: inner $panel;
+    text-overflow: ellipsis;
+    text-wrap: nowrap;
+    width: 1fr;
+  }
 
-      &.true_label,
-      &.false_label {
-        width: 5;
-        height: 100%;
-        text-align: center;
-      }
+  &.true_label,
+  &.false_label {
+    width: 5;
+    height: 100%;
+    text-align: center;
+  }
 
-      &.true_label {
-        background: $success-muted;
-        background-tint: $success-muted;
-        border-bottom: inner $success-muted;
-        color: $text-success;
-      }
+  &.true_label {
+    background: $success-muted;
+    background-tint: $success-muted;
+    border-bottom: inner $success-muted;
+    color: $text-success;
+  }
 
-      &.false_label {
-        background: $error-muted;
-        background-tint: $error-muted;
-        border-bottom: inner $error-muted;
-        color: $text-error;
-      }
-    }
+  &.false_label {
+    background: $error-muted;
+    background-tint: $error-muted;
+    border-bottom: inner $error-muted;
+    color: $text-error;
   }
 }
 
@@ -439,10 +443,17 @@ RadioSet {
 }
 
 Static {
-  &.added {
-    background-tint: $success-muted;
-    background: $success-muted;
-    color: $text-success;
+
+  background-tint: $background;
+
+  &.slim_blue_label,
+  &.blue_label,
+  &.slim_green_label,
+  &.green_label,
+  &.green_no_border,
+  &.main_label {
+    padding: 0 1;
+    text-align: center;
   }
 
   &.slim_blue_label,
@@ -451,65 +462,60 @@ Static {
     background: $primary-muted;
     border-bottom: inner $primary-muted;
     color: $primary-lighten-3;
-    text-align: center;
-    width: 1fr;
   }
 
   &.blue_label {
     border-top: wide $primary-muted;
   }
 
-  &.cmd_output {
-    border-bottom: inner $surface;
-    background-tint: $surface;
-    background: $surface;
-    color: $text;
-    padding: 0 1;
-  }
-
-  &.context {
-    background-tint: $surface;
-    background: $surface;
-    color: $text-disabled;
-  }
-
   &.slim_green_label,
   &.green_label {
     background-tint: $panel;
     background: $panel;
-    border-bottom: inner $panel;
     color: $text-success;
-    text-align: center;
     width: 1fr;
+  }
+
+  &.green_no_border {
+    background-tint: $surface;
+    background: $surface;
+    color: $text-success;
+  }
+
+  &.slim_green_label {
+    border-bottom: inner $panel;
+    background-tint: $panel;
+    background: $panel;
+    color: $text-success;
   }
 
   &.green_label {
     border-top: wide $panel;
   }
 
-  &.info {
-    border-top: inner $surface;
-    border-bottom: inner $surface;
-    background-tint: $surface;
-    background: $surface;
-    padding: 0 1;
-  }
-
   &.main_label {
-    height: auto;
     background-tint: $surface-lighten-1;
     background: $surface-lighten-1;
     border-bottom: inner $surface-lighten-1;
     border-top: inner $surface-lighten-1;
     color: $text-accent;
-    text-align: center;
-    width: 1fr;
   }
 
-  &.removed {
-    background-tint: $error-muted;
-    background: $error-muted;
-    color: $text-error;
+  &.cmd_output,
+  &.context,
+  &.info {
+    background: $surface;
+    background-tint: $surface;
+    padding: 0 1;
+  }
+
+  &.context {
+    color: $text-disabled;
+  }
+
+  &.info {
+    border-bottom: inner $surface;
+    border-top: inner $surface;
   }
 }
 
@@ -599,6 +605,7 @@ Tree {
   &>.tree--guides,
   &>.tree--guides-selected,
   &>.tree--guides-hover {
+    text-style: none;
     color: $primary-lighten-3;
   }
 
