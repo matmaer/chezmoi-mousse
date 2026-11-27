@@ -37,9 +37,9 @@ if TYPE_CHECKING:
 
     from chezmoi_mousse.data_types import (
         CommandResult,
-        DiffData,
         InteractiveData,
         IterDirResult,
+        NodeData,
     )
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
@@ -94,28 +94,26 @@ class CmDiff(Collapsible):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
 
-    diff_data: reactive[DiffData | None] = reactive(None)
+    def __init__(self, node_data: NodeData, reverse: bool) -> None:
+        self.nd = node_data
+        self.reverse = reverse
+        title = self.pretty_title(node_data)
+        super().__init__(title=title)
 
-    def __init__(self) -> None:
-        self.diff_lines: list[Static] = []
-        self.diff_title: str = ""
-        super().__init__(collapsed=False, classes=Tcss.op_modal_collapsible)
+    async def on_mount(self) -> None:
+        self.collapsible = self.query_exactly_one(Collapsible)
+        diff_child = await self.get_static()
+        self.compose_add_child(diff_child)
 
-    def compose(self) -> ComposeResult:
-        yield from self.diff_lines
+    def pretty_title(self, nd: NodeData) -> str:
+        suffix = "" if nd.dir_data.dest_dir else f": {(nd.path)}"
+        return f"[${ColorVar.text_success}]{'Chezmoi diff'}{suffix}[/]".rstrip()
 
-    @work(description="Update diff lines")
-    async def update_diff_lines(self, diff_data: DiffData) -> None:
-        self.diff_lines = await self.app.cached.get_git_diff(diff_data)
-        self.refresh()
-
-    def watch_diff_data(self, diff_data: DiffData | None) -> None:
-        if diff_data is None or self.display is False:
-            return
-        suffix = f": {diff_data.path}" if diff_data.path is not None else ""
-        self.title = f"[${ColorVar.text_success}]{'Chezmoi diff'}{suffix}[/]"
-        self.update_diff_lines(diff_data)
-        self.refresh()
+    async def get_static(self) -> Static:
+        result: list[str] = await self.app.cached.get_chezmoi_diff(
+            self.nd, reverse=self.reverse
+        )
+        return Static("\n".join(result))
 
 
 class SelectPaths(VerticalGroup):
@@ -331,7 +329,7 @@ class InteractiveTab(TabPane):
             while (
                 response == ChezmoiPrompts.diff.reply
                 and last_diff_collapsible is not None
-                and prompt_question == last_diff_collapsible.diff_title
+                and prompt_question == last_diff_collapsible.title
             ):
                 collapsible = last_diff_collapsible.query_exactly_one(Collapsible)
                 collapsible.collapsed = not collapsible.collapsed
