@@ -399,7 +399,12 @@ class ChezmoiGui(App[str]):
             left_side = active_pane.query_exactly_one(FlatBtnVertical)
         elif isinstance(active_pane, DebugTab):
             left_side = active_pane.query_exactly_one(FlatBtnVertical)
-            operation_buttons = active_pane.query_exactly_one(OperateBtnGroup)
+            op_btn_groups = active_pane.query(OperateBtnGroup).results()
+            for group in op_btn_groups:
+                if self.maximize_toggle is False:
+                    group.display = False
+                elif self.maximize_toggle is True:
+                    group.display = True
 
         if left_side is not None:
             if self.maximize_toggle is False:
