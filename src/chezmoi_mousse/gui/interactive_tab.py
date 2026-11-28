@@ -66,6 +66,9 @@ class TabHeader(VerticalGroup):
             collapsed=False,
         )
 
+    def on_mount(self) -> None:
+        self.main_label = self.query_exactly_one(MainSectionLabel)
+
     def cm_config_children(self) -> Iterable[Widget]:
         cfg_items = {
             "autoadd": store.init_data.auto_add,
@@ -76,9 +79,6 @@ class TabHeader(VerticalGroup):
             widget_factory.truth_widget(label, truth)
             for label, truth in cfg_items.items()
         )
-
-    def on_mount(self) -> None:
-        self.main_label = self.query_exactly_one(MainSectionLabel)
 
 
 class PathsInScope(Collapsible):
@@ -100,7 +100,7 @@ class CmDiff(Collapsible):
         title = self.pretty_title(node_data)
         super().__init__(title=title)
 
-    async def on_mount(self) -> None:
+    def on_mount(self) -> None:
         self.collapsible = self.query_exactly_one(Collapsible)
 
     def pretty_title(self, nd: NodeData) -> str:
@@ -229,14 +229,6 @@ class InteractiveTab(TabPane):
         for tab_pane in tc.query(TabPane).results():
             if tab_pane.id != self.id:
                 self.notify("Have to update")
-
-    def _watch_data(self, *, data: InteractiveData) -> None:
-        self.prompt_btn_group.mount_button(data.btn_label)
-        self.process_busy: bool = False
-        self.path_scope = data.path_scope
-        nd = data.node_data
-        if data.btn_label == BtnLabel.chezmoi_add and nd is not None and nd.dir_path:
-            self.interaction.mount(SelectPaths(nd.path))
 
     async def _check_busy(self) -> None:
         if not self.process_busy and self.prompt_btn_group.loading:
@@ -372,11 +364,11 @@ class InteractiveTab(TabPane):
             self.process_busy = False
 
     def on_show(self) -> None:
-        # assert self.data is not None
+        self.widget_history.focus()
         if self.data is None:
             return
         for btn in self.prompt_buttons:
-            if btn.display and btn.label == self.data.btn_label.run_label:
+            if btn.display:
                 btn.focus()
                 break
 
@@ -396,4 +388,10 @@ class InteractiveTab(TabPane):
                     self.prompt_future.set_result(prompt.reply)
                     break
 
-    def watch_data(self, data: InteractiveData | None) -> None: ...
+    def watch_data(self, data: InteractiveData) -> None:
+        self.prompt_btn_group.mount_button(data.btn_label)
+        self.process_busy: bool = False
+        self.path_scope = data.path_scope
+        nd = data.node_data
+        if data.btn_label == BtnLabel.chezmoi_add and nd is not None and nd.dir_path:
+            self.interaction.mount(SelectPaths(nd.path))
