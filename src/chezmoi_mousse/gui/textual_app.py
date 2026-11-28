@@ -228,7 +228,10 @@ class ChezmoiGui(App[str]):
             store.init_data.commits_exist = cr.returncode == 0
 
         await tc.add_pane(ConfigTab(id=BtnLabel.config.pane_id, title=BtnLabel.config))
+        config_tab = tc.query_exactly_one(ConfigTab)
+        config_tab.cmd_result = dump_cfg_cr
         await self._run_config_tab_commands()
+
         await tc.add_pane(DebugTab(id=BtnLabel.debug.pane_id, title=BtnLabel.debug))
         self.debug_log = self.query_exactly_one(DebugLog)
 
