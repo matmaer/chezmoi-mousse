@@ -4,7 +4,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import HorizontalGroup, ScrollableContainer, VerticalGroup
+from textual.containers import ItemGrid, ScrollableContainer, VerticalGroup
 from textual.reactive import reactive
 from textual.widgets import (
     Button,
@@ -57,17 +57,9 @@ class MainSectionLabel(Static): ...
 class WidgetHistory(ScrollableContainer): ...
 
 
-class TabHeader(VerticalGroup):
+class CmGitConfig(ItemGrid):
     def compose(self) -> ComposeResult:
-        yield MainSectionLabel(LabelStr.select_operation, classes=Tcss.main_label)
-        yield Collapsible(
-            HorizontalGroup(*self.cm_config_children()),
-            title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
-            collapsed=False,
-        )
-
-    def on_mount(self) -> None:
-        self.main_label = self.query_exactly_one(MainSectionLabel)
+        yield from self.cm_config_children()
 
     def cm_config_children(self) -> Iterable[Widget]:
         cfg_items = {
@@ -78,6 +70,16 @@ class TabHeader(VerticalGroup):
         return (
             widget_factory.truth_widget(label, truth)
             for label, truth in cfg_items.items()
+        )
+
+
+class TabHeader(VerticalGroup):
+    def compose(self) -> ComposeResult:
+        yield MainSectionLabel(LabelStr.select_operation, classes=Tcss.main_label)
+        yield Collapsible(
+            CmGitConfig(classes=Tcss.cm_git_config),
+            title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
+            collapsed=False,
         )
 
 

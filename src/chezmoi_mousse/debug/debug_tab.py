@@ -15,7 +15,7 @@ from textual.widgets import Button, ContentSwitcher, RichLog, Static, TabPane
 
 from chezmoi_mousse import store
 from chezmoi_mousse.debug.test_paths import TestPaths
-from chezmoi_mousse.gui.common.actionables import FlatBtnVertical, OperateBtnGroup
+from chezmoi_mousse.gui.common.actionables import DebugOpBtnGroup, FlatBtnVertical
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar, LabelStr, LogStr, Tcss
 
 if TYPE_CHECKING:
@@ -221,19 +221,19 @@ class DebugTab(TabPane):
                             str(store.init_data.home_dir), classes=Tcss.info
                         )
                     ),
-                    OperateBtnGroup(labels=self.op_btn_map[BtnLabel.dev_container]),
+                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.dev_container]),
                     id=store.debug_ids.container.dev_container,
                 )
                 yield Vertical(
                     Static(BtnLabel.test_paths, classes=Tcss.main_label),
                     ScrollableContainer(TestPathsStatic(classes=Tcss.info)),
-                    OperateBtnGroup(labels=self.op_btn_map[BtnLabel.test_paths]),
+                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.test_paths]),
                     id=store.debug_ids.container.test_paths,
                 )
                 yield Vertical(
                     Static(BtnLabel.debug_log, classes=Tcss.main_label),
                     DebugLog(),
-                    OperateBtnGroup(labels=self.op_btn_map[BtnLabel.debug_log]),
+                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.debug_log]),
                     id=store.debug_ids.container.debug_log,
                 )
                 yield Vertical(

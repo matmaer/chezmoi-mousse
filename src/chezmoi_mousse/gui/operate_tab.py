@@ -124,7 +124,7 @@ class OperateTab(TabPane):
                     LabelStr.radio_path_view,
                 )
             )
-        yield OperateBtnGroup(labels=BtnLabel.op_chezmoi())
+        yield OperateBtnGroup()
 
     def on_mount(self) -> None:
         self.source_path_label = self.query_one(Tcss.slim_green_label.q, Static)

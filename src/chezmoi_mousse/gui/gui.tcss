@@ -95,6 +95,7 @@
 
   &>RightSideVertical {
     width: 25;
+    height: 1fr;
   }
 }
 
@@ -138,6 +139,16 @@ InitTab {
 InteractiveTab {
   height: 1fr;
 
+  CmGitConfig {
+    &.cm_git_config {
+      background-tint: $background;
+      background: $background;
+      border: none;
+      grid-size: 3 1;
+      grid-columns: 1fr 1fr 1fr;
+    }
+  }
+
   TabHeader {
     height: auto;
     max-height: 1fr;
@@ -167,8 +178,10 @@ LogsTab>ScrollableContainer {
   border: outer $surface-lighten-1;
 }
 
-OperateBtnGroup {
-  dock: bottom;
+DebugOpBtnGroup {
+  align: center bottom;
+  grid-size: 3 1;
+  height: 3;
 }
 
 SelectPaths>Collapsible {
@@ -296,7 +309,6 @@ Button {
     border-top: wide $primary-darken-3;
     border-bottom: inner $surface-lighten-1;
     color: $primary-lighten-3;
-    margin: 0 1;
     text-style: none;
     width: 1fr;
 
@@ -391,8 +403,13 @@ Footer {
   background: $panel;
 }
 
-ItemGrid {
+ItemGrid,
+Grid {
   grid-gutter: 0 1;
+
+  &DebugOpBtnGroup,
+  &OperateBtnGroup,
+  &PathView {}
 }
 
 .switch_with_label {

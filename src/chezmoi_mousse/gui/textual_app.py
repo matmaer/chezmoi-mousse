@@ -24,7 +24,11 @@ from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
 from chezmoi_mousse.data_types import InteractiveData
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
-from chezmoi_mousse.gui.common.actionables import FlatBtnVertical, OperateBtnGroup
+from chezmoi_mousse.gui.common.actionables import (
+    DebugOpBtnGroup,
+    FlatBtnVertical,
+    OperateBtnGroup,
+)
 from chezmoi_mousse.gui.config_tab import ConfigTab
 from chezmoi_mousse.gui.init_tab import InitTab
 from chezmoi_mousse.gui.interactive_tab import InteractiveTab
@@ -399,7 +403,7 @@ class ChezmoiGui(App[str]):
             left_side = active_pane.query_exactly_one(FlatBtnVertical)
         elif isinstance(active_pane, DebugTab):
             left_side = active_pane.query_exactly_one(FlatBtnVertical)
-            op_btn_groups = active_pane.query(OperateBtnGroup).results()
+            op_btn_groups = active_pane.query(DebugOpBtnGroup).results()
             for group in op_btn_groups:
                 if self.maximize_toggle is False:
                     group.display = False

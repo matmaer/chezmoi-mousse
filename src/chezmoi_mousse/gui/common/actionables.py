@@ -4,7 +4,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from textual import on
-from textual.containers import Horizontal, HorizontalGroup, VerticalGroup
+from textual.containers import (
+    Grid,
+    Horizontal,
+    HorizontalGroup,
+    ItemGrid,
+    VerticalGroup,
+)
 from textual.widgets import Button, Label, Switch
 
 from chezmoi_mousse import store
@@ -16,6 +22,7 @@ if TYPE_CHECKING:
 
 
 __all__ = [
+    "DebugOpBtnGroup",
     "FlatBtnHorizontal",
     "FlatBtnVertical",
     "OperateBtnGroup",
@@ -65,7 +72,19 @@ class FlatBtnHorizontal(HorizontalGroup):
                 btn.display = False
 
 
-class OperateBtnGroup(HorizontalGroup):
+class OperateBtnGroup(ItemGrid):
+    def __init__(self) -> None:
+        super().__init__(min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
+
+    def compose(self) -> ComposeResult:
+        yield Button(label=BtnLabel.chezmoi_add, classes=Tcss.operate_btn)
+        yield Button(label=BtnLabel.chezmoi_apply, classes=Tcss.operate_btn)
+        yield Button(label=BtnLabel.chezmoi_re_add, classes=Tcss.operate_btn)
+        yield Button(label=BtnLabel.chezmoi_forget, classes=Tcss.operate_btn)
+        yield Button(label=BtnLabel.chezmoi_destroy, classes=Tcss.operate_btn)
+
+
+class DebugOpBtnGroup(Grid):
     def __init__(self, labels: tuple[BtnLabel, ...]) -> None:
         self.labels = labels
         super().__init__()

@@ -537,6 +537,7 @@ class Tcss(StrEnum):
     truth_label = auto()
 
     # Other
+    cm_git_config = auto()
     cmd_output = auto()
     diff_content = auto()
     flat_btn = auto()
