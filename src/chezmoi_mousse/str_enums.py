@@ -538,7 +538,6 @@ class Tcss(StrEnum):
 
     # Other
     cmd_output = auto()
-    context = auto()
     diff_content = auto()
     flat_btn = auto()
     flat_interactive_btn = auto()

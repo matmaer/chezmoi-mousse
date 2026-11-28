@@ -155,6 +155,7 @@ InteractiveTab {
 
 LogsTab>ScrollableContainer {
   margin-bottom: 1;
+  border: outer $surface-lighten-1;
 }
 
 OperateBtnGroup {
@@ -502,15 +503,10 @@ Static {
   }
 
   &.cmd_output,
-  &.context,
   &.info {
     background: $surface;
     background-tint: $surface;
     padding: 0 1;
-  }
-
-  &.context {
-    color: $text-disabled;
   }
 
   &.info {

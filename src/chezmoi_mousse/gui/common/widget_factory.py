@@ -30,7 +30,7 @@ def cmd_result_collapsible(cr: CommandResult) -> Collapsible:
     curated_stdout = cr.std_out or f"{LogStr.no_stdout}"
     curated_stderr = cr.std_err or f"{LogStr.no_stderr}"
     contents: list[Label | Static] = [
-        Static(cr.long_cmd, markup=False, classes=Tcss.blue_label)
+        Static(cr.long_cmd, markup=False, classes=Tcss.slim_blue_label)
     ]
     contents.append(Static(LabelStr.stdout_output, classes=Tcss.green_no_border))
     contents.append(Static(f"{curated_stdout}", markup=False, classes=Tcss.cmd_output))

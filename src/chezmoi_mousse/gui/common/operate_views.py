@@ -167,8 +167,9 @@ class TruthItem(Horizontal):
         yield Label("no", classes=Tcss.false_label)
 
     def watch_value(self, value: bool) -> None:
-        badge = self.query_one(f"{Tcss.true_label.q}, {Tcss.false_label.q}", Label)
-        badge.set_class(value, Tcss.true_label)
+        badge = self.query_children(Label).last()
+        change_class = Tcss.true_label if value else Tcss.false_label
+        badge.set_class(value, change_class)
         badge.set_class(not value, Tcss.false_label)
         badge.update("yes" if value else "no")
 
@@ -180,6 +181,7 @@ class PathView(ItemGrid):
         super().__init__(min_column_width=len(LabelStr.has_nested_un_man) + 9)
 
     def compose(self) -> ComposeResult:
+        yield TruthItem(LabelStr.is_managed)
         yield TruthItem(LabelStr.path_has_status)
         yield TruthItem(LabelStr.path_exists)
         yield TruthItem(LabelStr.has_nested_status)
@@ -190,6 +192,7 @@ class PathView(ItemGrid):
         if n_data is None:
             return
 
+        self.query_one(LabelStr.is_managed.q, TruthItem).value = n_data.managed
         self.query_one(LabelStr.path_has_status.q, TruthItem).value = n_data.status_path
         self.query_one(LabelStr.path_exists.q, TruthItem).value = n_data.exists
 

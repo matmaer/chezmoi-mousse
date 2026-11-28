@@ -178,6 +178,13 @@ class OperateTab(TabPane):
 
     @work(description="update view widgets")
     async def _update_view_widgets(self, nd: NodeData) -> None:
+        def show_source_path() -> None:
+            if source_path is None:
+                return
+            rel_source_path = path_funcs.get_rel_path_str(str(source_path))
+            self.source_path_label.update(f"source path: {rel_source_path}")
+            self.source_path_label.display = True
+
         source_path: Path | None = None
         if nd.managed and not nd.dir_data.dest_dir:
             source_path = await self.app.cached.get_source_path(nd.path)
@@ -185,9 +192,7 @@ class OperateTab(TabPane):
         if source_path is None or nd.exists:
             self.source_path_label.display = False
         else:
-            rel_source_path = path_funcs.get_rel_path_str(str(source_path))
-            self.source_path_label.update(f"source path: {rel_source_path}")
-            self.source_path_label.display = True
+            show_source_path()
         self.no_show_label.display = False
         for view in (
             self.git_log_view,
@@ -227,6 +232,7 @@ class OperateTab(TabPane):
         elif radio_label == LabelStr.radio_path_view:
             self.path_view.node_data = nd
             self.path_view.display = True
+            show_source_path()
         if (
             not (
                 self.git_log_view.display

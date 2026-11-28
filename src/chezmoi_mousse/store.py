@@ -64,10 +64,10 @@ def save_stacktrace() -> None:
     log_name = f"{datetime.now().strftime('%Y%m%d_%Hh_%Mm_%Ss')}.log"
     to_write = traceback.format_exc().strip()
     _write_log_file(log_name, to_write)
-    cleanup_logs(st_dir)
+    _cleanup_logs(st_dir)
 
 
-def cleanup_logs(st_dir: Path) -> None:
+def _cleanup_logs(st_dir: Path) -> None:
     all_logs = [p for p in st_dir.glob("*.log") if p.is_file()]
     current_logs = [p for p in all_logs if not p.name.startswith("backup_")]
     # clean up old logs
