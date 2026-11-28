@@ -377,8 +377,9 @@ class ChezmoiGui(App[str]):
     def action_toggle_maximized(self) -> None:
         if isinstance(self.screen, SplashScreen):
             return
-        active_pane = self.query_exactly_one(TabbedContent).active_pane
-        if active_pane is None:
+        tc = self.query_exactly_one(TabbedContent)
+        active_pane = tc.active_pane
+        if tc.active_pane is None:
             return
         left_side: FlatBtnVertical | Vertical | None = None
         right_side: RightSideVertical | None = None
@@ -388,8 +389,8 @@ class ChezmoiGui(App[str]):
         main_tabs.display = not main_tabs.display
 
         if isinstance(active_pane, OperateTab):
-            left_side = self.query_exactly_one(LeftSideVertical)
-            right_side = self.query_exactly_one(RightSideVertical)
+            left_side = active_pane.query_exactly_one(LeftSideVertical)
+            right_side = active_pane.query_exactly_one(RightSideVertical)
             operation_buttons = active_pane.query_exactly_one(OperateBtnGroup)
         elif isinstance(active_pane, ConfigTab):
             left_side = active_pane.query_exactly_one(FlatBtnVertical)
@@ -424,10 +425,10 @@ class ChezmoiGui(App[str]):
     def action_toggle_context(self) -> None:
         if isinstance(self.screen, SplashScreen):
             return
-        active_tab = self.query_exactly_one(TabbedContent).active
-        if active_tab != BtnLabel.operate.pane_id:
+        tc = self.query_exactly_one(TabbedContent)
+        if tc.active != BtnLabel.operate.pane_id or tc.active_pane is None:
             return
-        right_side = self.query_exactly_one(RightSideVertical)
+        right_side = tc.active_pane.query_exactly_one(RightSideVertical)
         right_side.display = not right_side.display
         new_description = (
             BindingDescription.hide_context
@@ -441,10 +442,10 @@ class ChezmoiGui(App[str]):
     def action_toggle_tree(self) -> None:
         if isinstance(self.screen, SplashScreen):
             return
-        active_tab = self.query_exactly_one(TabbedContent).active
-        if active_tab != BtnLabel.operate.pane_id:
+        tc = self.query_exactly_one(TabbedContent)
+        if tc.active != BtnLabel.operate.pane_id or tc.active_pane is None:
             return
-        left_side = self.query_exactly_one(LeftSideVertical)
+        left_side = tc.active_pane.query_exactly_one(LeftSideVertical)
         left_side.display = not left_side.display
 
         new_description = (
