@@ -4,7 +4,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import ScrollableContainer, VerticalGroup
+from textual.containers import HorizontalGroup, ScrollableContainer, VerticalGroup
 from textual.reactive import reactive
 from textual.widgets import (
     Button,
@@ -61,7 +61,7 @@ class TabHeader(VerticalGroup):
     def compose(self) -> ComposeResult:
         yield MainSectionLabel(LabelStr.select_operation, classes=Tcss.main_label)
         yield Collapsible(
-            *self.cm_config_children(),
+            HorizontalGroup(*self.cm_config_children()),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
             collapsed=False,
         )
@@ -201,9 +201,6 @@ class InteractiveTab(TabPane):
 
     def on_mount(self) -> None:
         self.process_busy: bool = False
-        for widget in self.query_children().results():
-            if not isinstance(widget, (MainSectionLabel, FlatBtnHorizontal)):
-                widget.display = False
         self.widget_history = self.query_exactly_one(WidgetHistory)
         self.interaction = self.query_exactly_one(ScrollableContainer)
 
@@ -219,7 +216,7 @@ class InteractiveTab(TabPane):
             if button.label in (BtnLabel.cancel, self.data.btn_label.run_label):
                 button.display = True
         self.loading_timer = self.set_interval(
-            interval=BUSY_POLL_INTERVAL, callback=self._check_busy
+            interval=BUSY_POLL_INTERVAL, callback=self._check_busy, pause=True
         )
 
     def _reset_for_new_operation(self) -> None:
