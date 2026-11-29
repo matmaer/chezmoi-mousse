@@ -173,9 +173,15 @@ class SelectPaths(VerticalGroup):
         self.refresh()
 
 
-class PromptWidgets(VerticalGroup):
+class InteractiveTab(TabPane):
+    if TYPE_CHECKING:
+        app = getters.app(ChezmoiGui)
+
+    data: reactive[InteractiveData | None] = reactive(None, init=False)
+
     def compose(self) -> ComposeResult:
-        yield Static(markup=False, classes=Tcss.slim_green_label)
+        yield TabHeader()
+        yield WidgetHistory()
         yield PromptBtnGroup(
             labels=(
                 ChezmoiPrompts.diff.prompt_item,
@@ -187,27 +193,23 @@ class PromptWidgets(VerticalGroup):
                 ChezmoiPrompts.quit.prompt_item,
             )
         )
-
-
-class InteractiveTab(TabPane):
-    if TYPE_CHECKING:
-        app = getters.app(ChezmoiGui)
-
-    data: reactive[InteractiveData | None] = reactive(None, init=False)
-
-    def compose(self) -> ComposeResult:
-        yield TabHeader()
-        yield WidgetHistory()
-        yield PromptWidgets()
-        yield FlatBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
+        yield Static(LabelStr.not_set, markup=False, classes=Tcss.slim_green_label)
+        yield FlatBtnHorizontal(
+            labels=(
+                BtnLabel.go_to_operate,
+                BtnLabel.go_to_init,
+                BtnLabel.re_run,
+                BtnLabel.cancel,
+            )
+        )
 
     def on_mount(self) -> None:
         self.process_busy: bool = False
         self.widget_history = self.query_exactly_one(WidgetHistory)
         self.interaction = self.query_exactly_one(ScrollableContainer)
 
-        self.prompt_widgets = self.query_exactly_one(PromptWidgets)
-        self.prompt_btn_group = self.prompt_widgets.query_exactly_one(PromptBtnGroup)
+        self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
+        self.prompt_btn_group.display = False
         self.prompt_buttons = self.prompt_btn_group.query(Button)
 
         self.cmd_label = self.query_one(Tcss.slim_green_label.q, Static)

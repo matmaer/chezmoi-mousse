@@ -33,7 +33,7 @@ class FlatBtnVertical(VerticalGroup):
 
     def compose(self) -> ComposeResult:
         for label in self.labels:
-            yield Button(label=label, flat=True, classes=Tcss.flat_btn)
+            yield Button(label=label, classes=Tcss.flat_vertical_btn)
 
     def on_mount(self) -> None:
         self.query(Button).first().add_class(Tcss.last_clicked_flat_btn)
@@ -45,19 +45,14 @@ class FlatBtnVertical(VerticalGroup):
         event.button.add_class(Tcss.last_clicked_flat_btn)
 
 
-class FlatBtnHorizontal(HorizontalGroup):
+class FlatBtnHorizontal(ItemGrid):
     def __init__(self, *, labels: tuple[BtnLabel, ...]) -> None:
         self.labels: tuple[BtnLabel, ...] = labels
-        super().__init__()
+        super().__init__(min_column_width=len(BtnLabel.go_to_operate) + 2)
 
     def compose(self) -> ComposeResult:
-        for label in (
-            BtnLabel.go_to_operate,
-            BtnLabel.go_to_init,
-            BtnLabel.re_run,
-            BtnLabel.cancel,
-        ):
-            yield Button(label=label, flat=True, classes=Tcss.flat_interactive_btn)
+        for label in self.labels:
+            yield Button(label=label, classes=Tcss.flat_horizontal_btn)
 
     def on_mount(self) -> None:
         buttons = self.query_children(Button).results()

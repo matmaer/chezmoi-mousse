@@ -98,7 +98,6 @@
           text-style: bold;
         }
       }
-
     }
 
     &>OperateTree {
@@ -125,6 +124,14 @@
   scrollbar-visibility: hidden;
 }
 
+.switch_with_label {
+  background-tint: $surface;
+  background: $surface;
+  border-bottom: inner $surface;
+  border-top: inner $surface;
+  padding-left: 2;
+}
+
 /**********************/
 /* Type Selector tcss */
 /**********************/
@@ -142,6 +149,12 @@ DataTable {
     background: $surface;
     background-tint: $surface;
   }
+}
+
+FlatBtnHorizontal {
+  grid-size: 4 1;
+  grid-columns: 1fr;
+  width: 100%;
 }
 
 FlatBtnVertical {
@@ -173,12 +186,6 @@ InteractiveTab {
   TabHeader {
     height: auto;
     max-height: 1fr;
-  }
-
-  FlatBtnHorizontal {
-    height: 1fr;
-    max-height: 1fr;
-    margin-bottom: 7;
   }
 
   CmGitConfig {
@@ -255,21 +262,34 @@ SelectPaths>Collapsible {
 
 Button {
 
-  &.flat_btn {
-    background: $primary-muted;
+  &.flat_vertical_btn,
+  &.flat_horizontal_btn {
     background-tint: $primary-muted;
+    background: $primary-muted;
     border: none;
     border-bottom: inner $primary-muted;
     border-top: inner $primary-muted;
     color: $text-muted;
-    width: 17;
 
     &:hover {
+      text-style: bold;
       color: $foreground;
     }
+  }
+
+  &.flat_horizontal_btn {
+    height: 3;
+    width: 1fr;
 
     &:focus {
       text-style: bold;
+    }
+  }
+
+  &.flat_vertical_btn {
+    width: 17;
+
+    &:focus {
       color: $text-accent;
     }
 
@@ -280,27 +300,6 @@ Button {
         color: $text-accent;
         text-style: bold;
       }
-    }
-  }
-
-  &.flat_interactive_btn {
-    background-tint: $primary-muted;
-    background: $primary-muted;
-    border-bottom: inner $primary-muted;
-    border-top: inner $primary-muted;
-    border: none;
-    color: $text-muted;
-    height: 100%;
-    margin: 0 1;
-    max-height: 7;
-    width: 1fr;
-
-    &:hover {
-      color: $text-accent;
-    }
-
-    &:focus {
-      text-style: bold;
     }
   }
 
@@ -395,18 +394,6 @@ Footer {
 ItemGrid,
 Grid {
   grid-gutter: 0 1;
-
-  &DebugOpBtnGroup,
-  &OperateBtnGroup,
-  &PathView {}
-}
-
-.switch_with_label {
-  background-tint: $surface;
-  background: $surface;
-  border-bottom: inner $surface;
-  border-top: inner $surface;
-  padding-left: 2;
 }
 
 Label {
