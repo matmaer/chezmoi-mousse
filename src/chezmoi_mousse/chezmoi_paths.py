@@ -4,7 +4,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse import path_funcs
+from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.data_types import DirData, IterDirResult, NodeData
 from chezmoi_mousse.str_enums import AssertStr
 
@@ -21,7 +21,6 @@ type NodeDict = dict[Path, NodeData]
 class ChezmoiTreePaths:
     """The raw source of truth received from chezmoi stdout."""
 
-    _dest_dir: Path
     _man_dirs: set[Path]
     _man_files: set[Path]
     _status_dirs: dict[Path, Sc]
@@ -44,6 +43,7 @@ class ChezmoiTreePaths:
 
         self._populate_file_node_data(filtered_files=filtered_files)
         self._populate_dir_node_data(
+            dest_dir=store.init_data.dest_dir,
             managed_paths=managed_paths,
             status_paths=status_paths,
             un_managed_paths=un_managed_paths,
@@ -53,7 +53,7 @@ class ChezmoiTreePaths:
         self.file_node_data = path_funcs.sort_path_dict(self.file_node_data)
         self.dir_node_data = path_funcs.sort_path_dict(self.dir_node_data)
         all_paths = managed_paths | un_managed_paths
-        all_paths.add(self._dest_dir)
+        all_paths.add(store.init_data.dest_dir)
         node_data_paths = self.dir_node_data.keys() | self.file_node_data.keys()
         assert all_paths == node_data_paths, AssertStr.path_count_mismatch
 
@@ -78,19 +78,20 @@ class ChezmoiTreePaths:
     def _populate_dir_node_data(
         self,
         *,
+        dest_dir: Path,
         managed_paths: set[Path],
         status_paths: set[Path],
         un_managed_paths: set[Path],
         filtered_paths: set[Path],
     ) -> None:
-        for path in {self._dest_dir} | self._man_dirs | self._un_man_dirs:
+        for path in {dest_dir} | self._man_dirs | self._un_man_dirs:
             nested_status = False
             nested_managed = False
             nested_filtered = False
             nested_un_managed = False
 
             managed = path in self._man_dirs
-            is_dest_dir = path == self._dest_dir
+            is_dest_dir = path == dest_dir
             status = self._status_dirs.get(path, None)
             exists = True if not managed else path.exists()
 

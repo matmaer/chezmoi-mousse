@@ -186,7 +186,6 @@ class ChezmoiGui(App[str]):
                 self.notify(f"Command {worker.name} failed: {worker.error}")
         self.logs_tab.mount_in_log(LogStr.construct_cm_paths)
         new_tree_paths = ChezmoiTreePaths(
-            _dest_dir=store.init_data.dest_dir,
             _man_dirs=self.cached.managed_dirs,
             _man_files=self.cached.managed_files,
             _status_dirs=self.cached.status_dirs,
