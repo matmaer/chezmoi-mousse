@@ -49,7 +49,7 @@ from chezmoi_mousse.str_enums import (
     LogStr,
     ReadCmd,
     StatusCode,
-    WorkerName,
+    WorkerGroup,
     WriteCmd,
 )
 from chezmoi_mousse.theme import chezmoi_mousse_dark
@@ -121,11 +121,6 @@ class ChezmoiGui(App[str]):
         self.splash_screen = SplashScreen(name="splash_screen")
         self._run_startup_worker()
 
-    async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
-        self.logs_tab.cmd_result = cmd_result
-        if isinstance(self.screen, SplashScreen):
-            await self.splash_screen.write_log_msg(cmd_result=cmd_result)
-
     async def run_chezmoi_and_log(
         self,
         cmd: ReadCmd | WriteCmd,
@@ -135,8 +130,9 @@ class ChezmoiGui(App[str]):
         result = await get_process_cmd_result(cmd_enum=cmd, verb_arg=verb_arg)
         if on_result is not None:
             on_result(result)
-        await self._log_cmd_result(result)
-
+        self.logs_tab.cmd_result = result
+        if isinstance(self.screen, SplashScreen):
+            await self.splash_screen.write_log_msg(cmd_result=result)
         return result
 
     async def _run_config_tab_commands(self) -> None:
@@ -154,9 +150,8 @@ class ChezmoiGui(App[str]):
         ):
             self.run_worker(
                 self.run_chezmoi_and_log(cmd, on_result=update_config_tab),
-                name=cmd.name,
-                description=f"{cmd.value} worker",
-                group=WorkerName.startup_group,
+                description=f"{cmd.pretty_cmd}",
+                group=WorkerGroup.startup_group.value,
                 exit_on_error=False,
             )
 
@@ -173,9 +168,8 @@ class ChezmoiGui(App[str]):
         managed_cmd_workers: list[Worker[CommandResult]] = [
             self.run_worker(
                 self.run_chezmoi_and_log(cmd, on_result=cache_managed_outputs),
-                name=cmd.name,
-                description=f"{cmd.value} worker",
-                group=WorkerName.startup_group,
+                description=cmd.pretty_cmd,
+                group=WorkerGroup.startup_group.value,
                 exit_on_error=False,
             )
             for cmd in ReadCmd.managed_commands()
@@ -254,7 +248,7 @@ class ChezmoiGui(App[str]):
         )
         tc.active = BtnLabel.operate.pane_id
         startup_workers = [
-            w for w in self.workers if w.group == WorkerName.startup_group
+            w for w in self.workers if w.group == WorkerGroup.startup_group
         ]
         while not all(w.is_finished for w in startup_workers):
             await asyncio.sleep(0.05)
@@ -276,7 +270,7 @@ class ChezmoiGui(App[str]):
                 prompt_handler=prompt_handler,
                 output_handler=output_handler,
             ),
-            name=f"interactive_{cmd_enum.name}",
+            description=f"interactive {cmd_enum.pretty_cmd}",
             exit_on_error=False,
         )
 
@@ -290,7 +284,7 @@ class ChezmoiGui(App[str]):
         async def ignore_output(_output: str) -> None:
             pass
 
-        async def collect_command(btn: BtnLabel) -> str:
+        async def collect_paths(btn: BtnLabel) -> str:
             paths: list[str] = []
             conflict_suffix = " has changed since chezmoi last wrote it"
 
@@ -327,9 +321,9 @@ class ChezmoiGui(App[str]):
 
         scope_workers: dict[BtnLabel, Worker[str]] = {
             btn: self.run_worker(
-                collect_command(btn),
+                collect_paths(btn),
                 name=btn.name,
-                description=f"{btn.value} collect command worker",
+                description=f"{btn.value} paths",
                 exit_on_error=False,
             )
             for btn in needs_update

@@ -24,7 +24,7 @@ __all__ = [
     "UnmanagedMax",
     "UrlLibScheme",
     "ValidatorName",
-    "WorkerName",
+    "WorkerGroup",
     "WriteCmd",
 ]
 
@@ -480,8 +480,9 @@ class ValidatorName(StrEnum):
     guess_ssh = auto()
 
 
-class WorkerName(StrEnum):
-    startup_group = auto()
+class WorkerGroup(StrEnum):
+    startup_group = "startup group"
+    warm_cache = "warm cache"
 
 
 class StatusCode(StrEnum):

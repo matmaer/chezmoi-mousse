@@ -8,7 +8,13 @@ from textual.content import Content
 
 from chezmoi_mousse import parsers, store
 from chezmoi_mousse.data_types import CommandResult, DryDefaults
-from chezmoi_mousse.str_enums import BtnLabel, LogStr, ReadCmd, StatusCode as Sc
+from chezmoi_mousse.str_enums import (
+    BtnLabel,
+    LogStr,
+    ReadCmd,
+    StatusCode as Sc,
+    WorkerGroup,
+)
 
 if TYPE_CHECKING:
     from chezmoi_mousse.data_types import NodeData
@@ -66,8 +72,8 @@ class CachedCommands:
         workers = [
             self._app.run_worker(
                 warm_node(nd),
-                description=f"warm_{nd.path.name}",
-                group="warm_cache_workers",
+                description=str(nd.path),
+                group=WorkerGroup.warm_cache.value,
                 exit_on_error=False,
             )
             for nd in to_warm

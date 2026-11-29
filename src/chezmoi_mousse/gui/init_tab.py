@@ -117,7 +117,7 @@ class InitTab(TabPane):
 
         self._execute_chezmoi_init(repo)
 
-    @work(description="run chezmoi init_repo")
+    @work(description=WriteCmd.init_repo.pretty_cmd)
     async def _execute_chezmoi_init(self, repo: str) -> None:
         self.init_btn.disabled = True
         try:
