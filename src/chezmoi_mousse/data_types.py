@@ -7,7 +7,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import BtnLabel, LabelStr, TreeName, WriteCmd
+from chezmoi_mousse.str_enums import BtnLabel, LabelStr, WriteCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import ReadCmd, StatusCode
@@ -229,7 +229,7 @@ class NodeData:
     managed: bool
     path: Path
     status: StatusCode | None
-    filtered: bool | None
+    filtered: bool
     dir_data: DirData = field(default_factory=DirData.for_file)
 
     @property
@@ -243,18 +243,6 @@ class NodeData:
     @property
     def status_path(self) -> bool:
         return self.status is not None
-
-    @property
-    def _filtered_dir(self) -> bool:
-        return self.dir_path and self.filtered is True
-
-    @property
-    def _filtered_file(self) -> bool:
-        return self.file_path and self.filtered is True
-
-    @property
-    def _filtered_path(self) -> bool:
-        return self._filtered_dir or self._filtered_file
 
     def get_main_label(self, label_size: int) -> str:
         if self.dir_data.dest_dir:
@@ -284,22 +272,3 @@ class NodeData:
             return f"{label_str} ...{os.sep}{self.path.name}"
 
         return f"{label_str} ...{os.sep}{Path(*self.path.parts[-count:])}"
-
-    def include_in_tree(self, tree_name: TreeName) -> bool:
-        managed_dir = self.dir_path and self.managed
-        status_dir = managed_dir and self.status_path
-        include_dir_for_sp_tree = status_dir or self.dir_data.nested_status
-
-        managed_file = self.file_path and self.managed
-        status_file = managed_file and self.status_path
-        include_sp = status_file or include_dir_for_sp_tree
-
-        if tree_name is TreeName.managed_sp:
-            return include_sp
-        if tree_name is TreeName.managed_amp:
-            return self.managed
-        if tree_name is TreeName.filtered_unman_sp:
-            return include_sp or self.dir_data.nested_filtered or self._filtered_path
-        if tree_name is TreeName.filtered_unman_amp:
-            return self.managed or self.dir_data.nested_filtered or self._filtered_path
-        return True

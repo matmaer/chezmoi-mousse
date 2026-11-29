@@ -109,17 +109,35 @@ class OperateTree(Tree[NodeData]):
                     color_var = ColorVar.text_accent
         return color_var
 
+    def include_in_tree(self, nd: NodeData) -> bool:
+        managed_dir = nd.dir_path and nd.managed
+        status_dir = managed_dir and nd.status_path
+        include_dir_for_sp_tree = status_dir or nd.dir_data.nested_status
+
+        managed_file = nd.file_path and nd.managed
+        status_file = managed_file and nd.status_path
+        include_sp = status_file or include_dir_for_sp_tree
+
+        if self.name == TreeName.managed_sp:
+            return include_sp
+        if self.name == TreeName.managed_amp:
+            return nd.managed
+        if self.name == TreeName.filtered_unman_sp:
+            return include_sp or nd.dir_data.nested_filtered or nd.filtered is True
+        if self.name == TreeName.filtered_unman_amp:
+            return nd.managed or nd.dir_data.nested_filtered or nd.filtered is True
+        return True
+
     def _apply_nodes(
         self, dirs: dict[Path, NodeData], files: dict[Path, NodeData]
     ) -> None:
-        tree_name = TreeName(self.name)
         for allow_expand, nodes in ((True, dirs), (False, files)):
             for path, node_data in nodes.items():
                 if path == store.init_data.dest_dir:
                     self.root.data = node_data
                     continue
                 in_tree = path in self.node_map
-                include = node_data.include_in_tree(tree_name)
+                include = self.include_in_tree(node_data)
                 if in_tree and include:
                     self.node_map[path].data = node_data
                 elif in_tree:
@@ -138,7 +156,6 @@ class OperateTree(Tree[NodeData]):
                 changes.add_tree_files | changes.change_tree_files
             ),
         )
-
         self.refresh(layout=True)
 
     def _remove_node(self, path: Path) -> None:
