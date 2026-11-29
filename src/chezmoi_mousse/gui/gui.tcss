@@ -6,6 +6,13 @@
   scrollbar-size-vertical: 1;
 }
 
+.empty-hatch {
+  hatch: right green 40%;
+  width: 100%;
+  height: 1fr;
+  content-align: center middle;
+  text-align: center;
+}
 
 .flow_diagram {
   min-width: 78;
