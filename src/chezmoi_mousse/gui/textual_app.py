@@ -122,10 +122,7 @@ class ChezmoiGui(App[str]):
         self._run_startup_worker()
 
     async def _log_cmd_result(self, cmd_result: CommandResult) -> None:
-        if cmd_result.cmd_enum is ReadCmd.doctor:
-            self.logs_tab.log_chezmoi_doctor(cmd_result)
-        else:
-            self.logs_tab.cmd_result = cmd_result
+        self.logs_tab.cmd_result = cmd_result
         if isinstance(self.screen, SplashScreen):
             await self.splash_screen.write_log_msg(cmd_result=cmd_result)
 
