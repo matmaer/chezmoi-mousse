@@ -186,11 +186,6 @@ InteractiveTab {
     max-height: 1fr;
   }
 
-  /* TabHeader {
-    height: auto;
-    max-height: 1fr;
-  } */
-
   CmGitConfig {
     border-bottom: solid $surface-lighten-3;
     background: $surface;
