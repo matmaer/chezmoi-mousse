@@ -130,10 +130,6 @@ class ChezmoiTreePaths:
                 filtered=path in filtered_paths,
             )
 
-    @property
-    def dest_dir_node_data(self) -> NodeData:
-        return self.dir_node_data[self._dest_dir]
-
     def load_un_man_children(self, dir_path: Path) -> IterDirResult:
         dirs = {p: n for p, n in self.dir_node_data.items() if p.parent == dir_path}
         files = {p: n for p, n in self.file_node_data.items() if p.parent == dir_path}

@@ -239,7 +239,7 @@ class ChezmoiGui(App[str]):
         )
         self.operate_tab = self.query_exactly_one(OperateTab)
 
-        self.current_node = store.cm_paths.dest_dir_node_data
+        self.current_node = store.cm_paths.dir_node_data[store.init_data.dest_dir]
         self.operate_tab.show_dest_dir()
 
         await tc.add_pane(

@@ -159,7 +159,7 @@ class OperateTab(TabPane):
     def show_dest_dir(self) -> None:
         if self.current_displayed_tree.root.data is None:
             return
-        self._update_widgets(store.cm_paths.dest_dir_node_data)
+        self._update_widgets(store.cm_paths.dir_node_data[store.init_data.dest_dir])
         self.current_displayed_tree.unselect()
         self.current_displayed_tree.scroll_home()
 

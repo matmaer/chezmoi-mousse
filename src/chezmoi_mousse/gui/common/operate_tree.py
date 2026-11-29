@@ -37,7 +37,7 @@ class OperateTree(Tree[NodeData]):
         self.display = False
         self.guide_depth = 3
         self.show_root = False
-        self.root.data = store.cm_paths.dest_dir_node_data
+        self.root.data = store.cm_paths.dir_node_data[store.init_data.dest_dir]
         self.node_map: dict[Path, TreeNode[NodeData]] = {
             store.init_data.dest_dir: self.root
         }
@@ -158,6 +158,12 @@ class OperateTree(Tree[NodeData]):
         )
         self.refresh(layout=True)
 
+    @work(description="perform initial tree population")
+    async def _initial_tree_population(self) -> None:
+        self._apply_nodes(store.cm_paths.dir_node_data, store.cm_paths.file_node_data)
+        if self.name == TreeName.managed_sp:
+            self.display = True
+
     def _remove_node(self, path: Path) -> None:
         self.node_map[path].remove()
         removed_paths = [p for p in self.node_map if p == path or path in p.parents]
@@ -221,12 +227,6 @@ class OperateTree(Tree[NodeData]):
         bottom_level = expanded.keys() - ancestors
         for path in bottom_level:
             self.node_map[path].collapse()
-
-    @work(description="perform initial tree population")
-    async def _initial_tree_population(self) -> None:
-        self._apply_nodes(store.cm_paths.dir_node_data, store.cm_paths.file_node_data)
-        if self.name == TreeName.managed_sp:
-            self.display = True
 
     @on(Tree.NodeExpanded)
     def populate_un_managed_dir(self, event: Tree.NodeExpanded[NodeData]) -> None:
