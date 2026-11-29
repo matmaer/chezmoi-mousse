@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import BtnLabel, LabelStr, WriteCmd
+from chezmoi_mousse.str_enums import BtnLabel, WriteCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import ReadCmd, StatusCode
@@ -243,32 +242,3 @@ class NodeData:
     @property
     def status_path(self) -> bool:
         return self.status is not None
-
-    def get_main_label(self, label_size: int) -> str:
-        if self.dir_data.dest_dir:
-            label_str = LabelStr.dest_dir
-        elif self.dir_path:
-            label_str = LabelStr.managed_dir if self.managed else LabelStr.un_man_dir
-        else:
-            label_str = LabelStr.managed_file if self.managed else LabelStr.un_man_file
-
-        full_label = f"{label_str} {self.path}"
-        if len(full_label) <= label_size or self.dir_data.dest_dir:
-            return full_label
-
-        max_path_length = label_size - len(label_str) - 5  # space, 3 dots plus os sep
-
-        count = 0
-        current_len = 0
-
-        for part in reversed(self.path.parts):
-            part_len = len(part) + 1
-            if current_len + part_len > max_path_length:
-                break
-            current_len += part_len
-            count += 1
-
-        if count == 0:  # Fallback to full last component if even 1 part doesn't fit
-            return f"{label_str} ...{os.sep}{self.path.name}"
-
-        return f"{label_str} ...{os.sep}{Path(*self.path.parts[-count:])}"

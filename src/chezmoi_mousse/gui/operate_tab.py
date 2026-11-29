@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual import on, work
@@ -32,8 +34,6 @@ from chezmoi_mousse.str_enums import (
 )
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from textual import getters
     from textual.app import ComposeResult
 
@@ -163,10 +163,38 @@ class OperateTab(TabPane):
         self.current_displayed_tree.unselect()
         self.current_displayed_tree.scroll_home()
 
+    def get_main_label(self, nd: NodeData, label_size: int) -> str:
+        if nd.dir_data.dest_dir:
+            prefix = LabelStr.dest_dir
+        elif nd.managed:
+            prefix = LabelStr.managed_dir if nd.dir_path else LabelStr.un_man_dir
+        else:
+            prefix = LabelStr.managed_file if nd.file_path else LabelStr.un_man_file
+
+        full_label = f"{prefix} {nd.path}"
+        if len(full_label) <= label_size:
+            return full_label
+
+        # check if path.name would fit, if notshorten it and return early
+        max_path_length = label_size - len(prefix) - 5  # space, 3 dots plus os sep
+        if len(nd.path.name) > max_path_length:
+            return f"{prefix} ...{nd.path.name[-max_path_length:]}"
+
+        # trim path but not in the middle of a path part
+        count = 0
+        current_len = 0
+        for part in reversed(nd.path.parts):
+            part_len = len(part) + 1
+            if current_len + part_len > max_path_length:
+                break
+            current_len += part_len
+            count += 1
+        return f"{prefix} ...{os.sep}{Path(*nd.path.parts[-count:])}"
+
     def _update_widgets(self, node_data: NodeData) -> None:
         self.app.current_node = node_data
         size = self.middle_label.container_size.width
-        self.middle_label.update(node_data.get_main_label(size))
+        self.middle_label.update(self.get_main_label(node_data, size))
         self._update_op_buttons(node_data)
         self._update_view_widgets(node_data)
 
