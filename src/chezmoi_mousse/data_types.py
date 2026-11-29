@@ -138,16 +138,10 @@ class InitData:
             return False
 
     @property
-    def auto_add(self) -> bool:
-        return self._parsed_cfg["git"]["autoadd"]
-
-    @property
-    def auto_commit(self) -> bool:
-        return self._parsed_cfg["git"]["autocommit"]
-
-    @property
-    def auto_push(self) -> bool:
-        return self._parsed_cfg["git"]["autopush"]
+    def git_cfg_dict(self) -> dict[str, bool]:
+        keys_to_check = ["autoadd", "autocommit", "autopush", "lfs"]
+        git_cfg = self._parsed_cfg.get("git", {})
+        return {f"git.{key}": bool(git_cfg.get(key)) for key in keys_to_check}
 
     @property
     def dest_dir_str(self) -> str:
