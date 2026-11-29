@@ -98,9 +98,7 @@ class CachedCommands:
             return self._source_paths[target]
 
         cr = await self._app.run_chezmoi_and_log(ReadCmd.source_path, str(target))
-        source_path = (
-            Path(cr.out_list[0]) if cr.returncode == 0 and cr.out_list else None
-        )
+        source_path = Path(cr.std_out) if cr.returncode == 0 and cr.std_out else None
         self._source_paths[target] = source_path
         return source_path
 
