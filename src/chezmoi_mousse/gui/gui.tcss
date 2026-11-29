@@ -178,18 +178,18 @@ InitTab {
 
 InteractiveTab {
 
-  CmGitConfig {
-    &.cm_git_config {
-      border: none;
-      grid-size: 3 1;
-      grid-columns: 1fr 1fr 1fr;
-    }
-  }
-
-  TabHeader {
+  CmGitConfigGrid {
+    border: none;
+    grid-size: 5 1;
+    grid-columns: 1fr;
     height: auto;
     max-height: 1fr;
   }
+
+  /* TabHeader {
+    height: auto;
+    max-height: 1fr;
+  } */
 
   CmGitConfig {
     border-bottom: solid $surface-lighten-3;

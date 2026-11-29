@@ -270,15 +270,15 @@ class LabelStr(StrEnum):
     env_vars = "Environment Variables"
     colors = "Colors from ColorVar StrEnum class"
 
-    # Init tab
-    init_repo = "Initialize a Chezmoi Repository"
-    select_operation = "Select Operation"
-    radio_https_mode = "https mode"
-    radio_ssh_mode = "chezmoi --ssh"
-
-    # Operate Modal
+    # Interactive tab
+    select_operation_first = "Select an Operation First"
     ready_to_run = "Ready to run"
     quit_op = "Asked to quit the operation"
+
+    # Init tab
+    init_repo = "Initialize a Chezmoi Repository"
+    radio_https_mode = "https mode"
+    radio_ssh_mode = "chezmoi --ssh"
 
     # Operate tab main Static label text
     dest_dir = "Destination Directory"
@@ -542,7 +542,6 @@ class Tcss(StrEnum):
     vertical_nav_btn = auto()
 
     # Other
-    cm_git_config = auto()
     cmd_output = auto()
     diff_content = auto()
     flow_diagram = auto()

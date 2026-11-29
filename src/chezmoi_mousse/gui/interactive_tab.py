@@ -51,33 +51,27 @@ LOADING_START_DELAY = 0.15  # delay before loading indicator starts showing
 LOADING_STOP_DELAY = 0.3  # delay before loading indicator stops showing
 
 
-class MainSectionLabel(Static): ...
-
-
 class WidgetHistory(ScrollableContainer): ...
 
 
-class CmGitConfig(ItemGrid):
+class CmGitConfigGrid(ItemGrid):
+    def __init__(self) -> None:
+        super().__init__(min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
+
     def compose(self) -> ComposeResult:
         yield from self.cm_config_children()
 
     def cm_config_children(self) -> Iterable[Widget]:
-        cfg_items = {
-            "autoadd": store.init_data.auto_add,
-            "autocommit": store.init_data.auto_commit,
-            "autopush": store.init_data.auto_push,
-        }
         return (
             widget_factory.truth_widget(label, truth)
-            for label, truth in cfg_items.items()
+            for label, truth in store.init_data.git_cfg_dict.items()
         )
 
 
-class TabHeader(VerticalGroup):
+class CmGitConfig(VerticalGroup):
     def compose(self) -> ComposeResult:
-        yield MainSectionLabel(LabelStr.select_operation, classes=Tcss.main_label)
         yield Collapsible(
-            CmGitConfig(classes=Tcss.cm_git_config),
+            CmGitConfigGrid(),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
             collapsed=False,
         )
@@ -180,7 +174,8 @@ class InteractiveTab(TabPane):
     data: reactive[InteractiveData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        yield TabHeader()
+        yield Static(LabelStr.select_operation_first, classes=Tcss.main_label)
+        yield CmGitConfig()
         yield WidgetHistory()
         yield PromptBtnGroup(
             labels=(
@@ -205,6 +200,7 @@ class InteractiveTab(TabPane):
 
     def on_mount(self) -> None:
         self.process_busy: bool = False
+        self.main_label = self.query_one(Tcss.main_label.q, Static)
         self.widget_history = self.query_exactly_one(WidgetHistory)
         self.interaction = self.query_exactly_one(ScrollableContainer)
 
