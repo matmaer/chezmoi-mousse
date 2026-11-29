@@ -159,7 +159,7 @@ FlatBtnHorizontal {
 
 FlatBtnVertical {
   padding-right: 1;
-  width: auto;
+  width: 17;
 }
 
 InitTab {
@@ -262,8 +262,8 @@ SelectPaths>Collapsible {
 
 Button {
 
-  &.flat_vertical_btn,
-  &.flat_horizontal_btn {
+  &.vertical_nav_btn,
+  &.horizontal_nav_btn {
     background-tint: $primary-muted;
     background: $primary-muted;
     border: none;
@@ -277,8 +277,7 @@ Button {
     }
   }
 
-  &.flat_horizontal_btn {
-    height: 3;
+  &.horizontal_nav_btn {
     width: 1fr;
 
     &:focus {
@@ -286,14 +285,8 @@ Button {
     }
   }
 
-  &.flat_vertical_btn {
-    width: 17;
-
-    &:focus {
-      color: $text-accent;
-    }
-
-    &.last_clicked_flat_btn {
+  &.vertical_nav_btn {
+    &.current_nav_btn {
 
       &,
       &:hover {

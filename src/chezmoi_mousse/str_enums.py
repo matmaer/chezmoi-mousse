@@ -535,16 +535,18 @@ class Tcss(StrEnum):
     true_label = auto()
     truth_label = auto()
 
+    # Navigation buttons
+    current_nav_btn = auto()
+    horizontal_nav_btn = auto()
+    vertical_nav_btn = auto()
+
     # Other
     cm_git_config = auto()
     cmd_output = auto()
     diff_content = auto()
-    flat_horizontal_btn = auto()
-    flat_vertical_btn = auto()
     flow_diagram = auto()
     info = auto()
     init_btn = auto()
-    last_clicked_flat_btn = auto()
     op_modal_collapsible = auto()
     operate_btn = auto()
     prompt_btn = auto()
