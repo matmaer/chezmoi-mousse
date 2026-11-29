@@ -1,5 +1,12 @@
 /* width /height valid scalar units '%', 'fr', 'h', 'vh', 'vw', or 'w' */
 
+/* Global styles for all elements */
+* {
+  background-tint: $background;
+  scrollbar-size-vertical: 1;
+}
+
+
 .flow_diagram {
   min-width: 78;
 }
@@ -87,7 +94,6 @@
         background: $surface-lighten-1;
         border-bottom: inner $surface-lighten-1;
         border-top: inner $surface-lighten-1;
-        text-style: none;
         color: $text-accent;
 
         &:hover {
@@ -171,12 +177,9 @@ InitTab {
 }
 
 InteractiveTab {
-  height: 1fr;
 
   CmGitConfig {
     &.cm_git_config {
-      background-tint: $background;
-      background: $background;
       border: none;
       grid-size: 3 1;
       grid-columns: 1fr 1fr 1fr;
@@ -255,12 +258,8 @@ SelectPaths>Collapsible {
 /* textual default tcss overrides  */
 /***********************************/
 
-* {
-  background-tint: $background;
-  scrollbar-size-vertical: 1;
-}
-
 Button {
+  text-style: none;
 
   &.vertical_nav_btn,
   &.horizontal_nav_btn {
@@ -269,7 +268,6 @@ Button {
     border: none;
     border-bottom: inner $primary-muted;
     border-top: inner $primary-muted;
-    color: $text-muted;
 
     &:hover {
       text-style: bold;
@@ -304,8 +302,6 @@ Button {
     border-top: inner $primary-muted;
     margin-right: 1;
     color: $text-accent;
-    width: 17;
-    text-style: none;
 
     &:hover {
       text-style: bold;
@@ -326,7 +322,6 @@ Button {
     width: 1fr;
 
     &:hover {
-      text-style: none;
       color: $accent;
       border-top: wide $accent-darken-3;
     }
@@ -343,7 +338,6 @@ Button {
     border-top: wide $panel-lighten-3;
     color: $foreground-darken-1;
     margin: 0 1;
-    text-style: none;
     width: 1fr;
 
     &:hover {
@@ -497,8 +491,7 @@ Static {
     color: $text-accent;
   }
 
-  &.cmd_output,
-  &.info {
+  &.cmd_output {
     background: $surface;
     background-tint: $surface;
     padding: 0 1;
@@ -586,22 +579,15 @@ ToggleButton {
 
 Tree {
   scrollbar-gutter: stable;
-
-  &>.tree--label,
-  &>.tree--guides,
-  &>.tree--guides-selected {
-    text-style: none;
-  }
+  text-style: none;
 
   &>.tree--guides,
   &>.tree--guides-selected,
   &>.tree--guides-hover {
-    text-style: none;
     color: $primary-lighten-3;
   }
 
-  &>.tree--highlight,
-  &>.tree--guides-hover {
+  &>.tree--highlight {
     text-style: bold;
   }
 }
