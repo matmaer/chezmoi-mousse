@@ -4,13 +4,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from textual import on
-from textual.containers import (
-    Grid,
-    Horizontal,
-    HorizontalGroup,
-    ItemGrid,
-    VerticalGroup,
-)
+from textual.containers import Grid, HorizontalGroup, ItemGrid, VerticalGroup
 from textual.widgets import Button, Label, Switch
 
 from chezmoi_mousse import store
@@ -119,20 +113,12 @@ class PromptBtnGroup(HorizontalGroup):
         self.mount(Button(label=btn_label, classes=Tcss.prompt_btn))
 
 
-class TreeBtnGroup(Horizontal):
+class TreeBtnGroup(Grid):
     def compose(self) -> ComposeResult:
-        yield Button(
-            label=BtnLabel.expand, classes=Tcss.tree_op_button, tooltip="expand leaves"
-        )
-        yield Button(
-            label=BtnLabel.collapse,
-            classes=Tcss.tree_op_button,
-            tooltip="collapse leaves",
-        )
-        yield Button(label=BtnLabel.dest_dir, classes=Tcss.dest_dir_button)
-        yield Button(
-            label=BtnLabel.refresh, classes=Tcss.tree_op_button, tooltip="refresh tree"
-        )
+        yield Button(label=BtnLabel.expand, tooltip="expand leaves")
+        yield Button(label=BtnLabel.collapse, tooltip="collapse leaves")
+        yield Button(label=BtnLabel.dest_dir)
+        yield Button(label=BtnLabel.refresh, tooltip="refresh tree")
 
     def on_mount(self) -> None:
         for btn in self.query_children(Button):

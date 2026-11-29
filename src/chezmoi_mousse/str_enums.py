@@ -522,7 +522,6 @@ class Tcss(StrEnum):
 
     # Operation tab
     operate_pane = auto()
-    dest_dir_button = auto()
     switch_with_label = auto()
 
     # Static labels
@@ -552,7 +551,6 @@ class Tcss(StrEnum):
     select_all = auto()
     splash_log = auto()
     tree_header = auto()
-    tree_op_button = auto()
 
     @property
     def q(self) -> str:

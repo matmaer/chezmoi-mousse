@@ -75,9 +75,30 @@
     width: auto;
 
     &>TreeBtnGroup {
+      grid-size: 4 1;
+      grid-columns: 3 3 1fr 3;
       height: 3;
       width: 100%;
-      min-width: 28;
+      min-width: 21;
+
+      &>Button {
+        width: 100%;
+        background-tint: $surface-lighten-1;
+        background: $surface-lighten-1;
+        border-bottom: inner $surface-lighten-1;
+        border-top: inner $surface-lighten-1;
+        text-style: none;
+        color: $text-accent;
+
+        &:hover {
+          background-tint: $surface-lighten-2;
+          background: $surface-lighten-2;
+          border-bottom: inner $surface-lighten-2;
+          border-top: inner $surface-lighten-2;
+          text-style: bold;
+        }
+      }
+
     }
 
     &>OperateTree {
@@ -342,38 +363,6 @@ Button {
     &:focus {
       text-style: none;
     }
-  }
-
-  &.dest_dir_button,
-  &.tree_op_button {
-    background-tint: $surface-lighten-1;
-    background: $surface-lighten-1;
-    border-bottom: inner $surface-lighten-1;
-    border-top: inner $surface-lighten-1;
-    color: $text-primary;
-    text-style: none;
-
-    &:hover {
-      background-tint: $surface-lighten-3;
-      background: $surface-lighten-3;
-      border-bottom: inner $surface-lighten-3;
-      border-top: inner $surface-lighten-3;
-      text-style: bold;
-    }
-  }
-
-  &.dest_dir_button {
-    border: inner $surface-lighten-1;
-    width: 1fr;
-
-    &:hover {
-      border: inner $surface-lighten-3;
-    }
-  }
-
-  &.tree_op_button {
-    width: 3;
-    min-width: 3;
   }
 }
 
