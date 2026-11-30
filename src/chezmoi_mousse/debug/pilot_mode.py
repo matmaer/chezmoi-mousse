@@ -22,7 +22,7 @@ from chezmoi_mousse.gui.interactive_tab import InteractiveTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import OperateTab, RightSideVertical
 from chezmoi_mousse.gui.splash_screen import SplashScreen
-from chezmoi_mousse.str_enums import AssertStr, BtnLabel, PromptBtn
+from chezmoi_mousse.str_enums import AssertStr, BtnLabel
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -141,11 +141,6 @@ async def _test_path_operations(pilot: Pilot[object], debug_tab: DebugTab) -> No
 
 
 async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> None:
-    safe_labels = {
-        prompt.prompt_item
-        for prompt in PromptBtn
-        if prompt.reply in PromptBtn.no_op_replies()
-    }
     op_tab = tabbed_content.query_exactly_one(OperateTab)
     op_tab_btn = tabbed_content.get_tab(op_tab)
     debug_tab = tabbed_content.query_exactly_one(DebugTab)
@@ -177,29 +172,6 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
         await WithChill.hover_and_click(pilot, right_side.diff_reverse_btn)
         await WithChill.hover_and_click(pilot, right_side.diff_btn)
 
-    button = await NoChill.get_random_op_btn(op_tab)
-    if button is None or button.disabled:
-        msg = f"No random operation button found for {op_tab}"
-        pilot.app.notify(msg)
-        return
-    await WithChill.hover_and_click(pilot, button)
     interactive_tab = pilot.app.query_exactly_one(InteractiveTab)
 
     await WithChill.toggle_random_collapsible_and_scroll(pilot, interactive_tab)
-    available = {
-        str(button.label): button
-        for button in interactive_tab.query(Button)
-        if button.is_on_screen and not button.disabled
-    }
-    safe_buttons = [
-        button for label, button in available.items() if label in safe_labels
-    ]
-    if safe_buttons:
-        await WithChill.hover_and_click(pilot, random.choice(safe_buttons))
-    elif (
-        interactive_tab.data is not None
-        and interactive_tab.data.btn_label.run_label in available
-    ):
-        await WithChill.hover_and_click(
-            pilot, available[interactive_tab.data.btn_label.run_label]
-        )

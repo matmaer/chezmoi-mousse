@@ -14,9 +14,9 @@ __all__ = [
     "InteractiveStr",
     "LabelStr",
     "LogStr",
+    "NoOpPrompts",
     "PathFilters",
     "ProblemChars",
-    "PromptBtn",
     "ReadCmd",
     "RichLogName",
     "StatusCode",
@@ -74,10 +74,9 @@ class BtnLabel(StrEnum):
     init = "Init"
 
     # Interactive Tab
-    run_operation = "Run Operation"
+    run_command = "Run Command"
     go_to_operate = "Go to Operate Tab"
     go_to_init = "Go to Init Tab"
-    re_run = "Stay and Run Again"
 
     # Config tab flat button labels
     cat_config = "Cat Config"
@@ -176,17 +175,7 @@ class BtnLabel(StrEnum):
         return f"#{self.name}"
 
 
-class PromptBtn(StrEnum):
-    # each member its name corresponds to a chezmoi prompt item and the member its value
-    # corresponds to the value we send to the chezmoi process
-    all = "all"
-    all_overwrite = "all-overwrite"
-    edit = "edit"
-    get = "get"
-    yes = "yes"
-    save = "save"
-    overwrite = "overwrite"
-
+class NoOpPrompts(StrEnum):
     # no op replies
     diff = "diff"
     no = "no"
@@ -202,13 +191,6 @@ class PromptBtn(StrEnum):
     @property
     def reply(self) -> str:
         return {
-            self.all: "a",
-            self.all_overwrite: "all-overwrite",
-            self.edit: "e",
-            self.get: "g",
-            self.yes: "y",
-            self.save: "s",
-            self.overwrite: "o",
             # no op replies
             self.diff: "d",
             self.no: "n",
@@ -226,10 +208,6 @@ class PromptBtn(StrEnum):
             if reply
             in (cls.skip, cls.Skip_conflicts, cls.diff, cls.no, cls.no_to_all, cls.quit)
         )
-
-    @classmethod
-    def operate_replies(cls) -> tuple[str, ...]:
-        return tuple(reply.value for reply in cls if reply not in cls.no_op_replies())
 
 
 class ColorVar(StrEnum):

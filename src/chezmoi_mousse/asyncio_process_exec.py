@@ -15,15 +15,14 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import CommandResult, ExecData
-from chezmoi_mousse.str_enums import AssertStr, PromptBtn, ReadCmd, WriteCmd
+from chezmoi_mousse.str_enums import AssertStr, ReadCmd, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
 
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
-_PROMPT_RE = re.compile(r"\(([^()]*)\)\? \Z")
-_PROMPT_OPTIONS = frozenset(prompt.prompt_item for prompt in PromptBtn)
+_CHOICE_PROMPT_RE = re.compile(r"\(([^()]*)\)\? \Z")
 _INACTIVE_TIMEOUT = 15
 _SIGTERM_TIMEOUT = 2.0
 
@@ -250,13 +249,10 @@ async def create_interactive_process(
                         break
 
                     decoded_buffer = buffer.decode("utf-8", errors="replace")
-                    prompt_match = _PROMPT_RE.search(decoded_buffer)
+                    prompt_match = _CHOICE_PROMPT_RE.search(decoded_buffer)
                     if prompt_match is None:
                         continue
                     prompt_options = prompt_match.group(1).split("/")
-                    if any(option not in _PROMPT_OPTIONS for option in prompt_options):
-                        continue
-
                     output_before_prompt, separator, prompt_question = decoded_buffer[
                         : prompt_match.start()
                     ].rpartition("\n")
@@ -272,8 +268,6 @@ async def create_interactive_process(
                         prompt_options,
                         output_before_prompt + separator,
                     )
-                    if user_choice not in PromptBtn.no_op_replies():
-                        interactive_approved = True
                     pipe_stdin.write(f"{user_choice}\n".encode())
                     await pipe_stdin.drain()
                     stdout_chunks.append(b"\n")

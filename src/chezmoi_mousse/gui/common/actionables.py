@@ -9,7 +9,7 @@ from textual.message import Message
 from textual.widgets import Button, Label, Switch
 
 from chezmoi_mousse import store
-from chezmoi_mousse.str_enums import BtnLabel, LabelStr, PromptBtn, Tcss
+from chezmoi_mousse.str_enums import BtnLabel, LabelStr, Tcss
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
@@ -20,7 +20,6 @@ __all__ = [
     "NavBtnHorizontal",
     "NavBtnVertical",
     "OperateBtnGroup",
-    "PromptBtnGroup",
     "ShowTreeQidMsg",
     "TreeBtnGroup",
     "TreeSwitchGroup",
@@ -87,36 +86,6 @@ class DebugOpBtnGroup(Grid):
                 btn.disabled = store.init_data.home_dir == Path("/home/mm")
             if str(btn.label) == BtnLabel.stop_auto_log:
                 btn.disabled = True
-
-
-class PromptBtnGroup(ItemGrid):
-    def __init__(self) -> None:
-        super().__init__(
-            min_column_width=len(PromptBtn.Skip_conflicts.name) + 2, regular=False
-        )
-
-    def compose(self) -> ComposeResult:
-        for btn_label in (
-            PromptBtn.all,
-            PromptBtn.all_overwrite,
-            PromptBtn.diff,
-            PromptBtn.edit,
-            PromptBtn.get,
-            PromptBtn.no,
-            PromptBtn.no_to_all,
-            PromptBtn.overwrite,
-            PromptBtn.quit,
-            PromptBtn.save,
-            PromptBtn.skip,
-            PromptBtn.Skip_conflicts,
-            PromptBtn.yes,
-        ):
-            yield Button(label=btn_label.value, classes=Tcss.prompt_btn)
-
-    def on_mount(self) -> None:
-        buttons = self.query_children(Button)
-        for btn in buttons:
-            _ = btn  # btn.display = False
 
 
 class TreeBtnGroup(Grid):

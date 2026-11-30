@@ -4,7 +4,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import ItemGrid, ScrollableContainer, VerticalGroup
+from textual.containers import Grid, ItemGrid, ScrollableContainer, VerticalGroup
 from textual.reactive import reactive
 from textual.widgets import (
     Button,
@@ -17,14 +17,13 @@ from textual.widgets import (
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common import widget_factory
-from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal, PromptBtnGroup
+from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
     ColorVar,
     LabelStr,
     LogStr,
-    PromptBtn,
     Tcss,
 )
 
@@ -55,6 +54,21 @@ LOADING_STOP_DELAY = 0.3  # delay before loading indicator stops showing
 class WidgetHistory(ScrollableContainer): ...
 
 
+class PromptBtnGroup(Grid):
+    choices: reactive[list[str] | None] = reactive(None, init=False)
+
+    def on_mount(self) -> None:
+        self.display = False
+
+    def on_choices(self, choices: list[str]) -> None:
+        self.remove_children()
+        buttons: list[Button] = []
+        for choice in choices:
+            buttons.append(Button(choice, classes=Tcss.prompt_btn))
+        self.mount_all(buttons)
+        self.notify(f"not yet implemented {choices}")
+
+
 class CmGitConfigGrid(ItemGrid):
     def __init__(self) -> None:
         super().__init__(min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
@@ -74,7 +88,6 @@ class CmGitConfig(VerticalGroup):
         yield Collapsible(
             CmGitConfigGrid(),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
-            collapsed=False,
         )
 
 
@@ -179,9 +192,7 @@ class InteractiveTab(TabPane):
         yield CmGitConfig()
         yield WidgetHistory()
         yield Static(LabelStr.not_set, markup=False, classes=Tcss.slim_green_label)
-        yield NavBtnHorizontal(
-            labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init, BtnLabel.re_run)
-        )
+        yield NavBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
         yield PromptBtnGroup()
 
     def on_mount(self) -> None:
@@ -192,7 +203,6 @@ class InteractiveTab(TabPane):
         self.interaction = self.query_exactly_one(ScrollableContainer)
 
         self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
-        self.prompt_btn_group.display = True
         self.prompt_buttons = self.prompt_btn_group.query(Button)
 
         self.cmd_label = self.query_one(Tcss.slim_green_label.q, Static)
@@ -250,7 +260,7 @@ class InteractiveTab(TabPane):
                     classes=Tcss.slim_green_label,
                 )
             )
-            return PromptBtn.quit.reply
+            return "quit"
         finally:
             self.prompt_future = None
             self.process_busy = True
@@ -291,7 +301,7 @@ class InteractiveTab(TabPane):
             response = await self._await_user_choice(options)
             # Pressing diff again for the same prompt toggles the existing diff
             while (
-                response == PromptBtn.diff.reply
+                response == "diff"
                 and last_diff_collapsible is not None
                 and prompt_question == last_diff_collapsible.title
             ):
@@ -301,22 +311,20 @@ class InteractiveTab(TabPane):
                     last_diff_collapsible.scroll_visible()
                 response = await self._await_user_choice(options)
 
-            if response == PromptBtn.no.reply:
+            if response == "no":
                 self.interaction.mount(
                     widget_factory.truth_widget(prompt_question, False)
                 )
-            elif response == PromptBtn.yes.reply:
+            elif response == "yes":
                 self.interaction.mount(
                     widget_factory.truth_widget(prompt_question, True)
                 )
-            elif response == PromptBtn.quit.reply:
+            elif response == "quit":
                 self.interaction.mount(
                     Static(LabelStr.quit_op, classes=Tcss.slim_green_label)
                 )
 
-            last_diff_question = (
-                prompt_question if response == PromptBtn.diff.reply else None
-            )
+            last_diff_question = prompt_question if response == "diff" else None
             return response
 
         assert self.data.node_data
@@ -352,18 +360,8 @@ class InteractiveTab(TabPane):
     @on(Button.Pressed)
     def handle_prompt_btn_pressed(self, event: Button.Pressed) -> None:
         event.stop()
-        assert self.data is not None
         event_label = str(event.button.label)
-
-        if event_label == self.data.btn_label.run_label:
-            for button in self.prompt_buttons:
-                button.display = False
-            self._run_interactive()
-        elif self.prompt_future is not None and not self.prompt_future.done():
-            for prompt in PromptBtn:
-                if prompt.prompt_item == event_label:
-                    self.prompt_future.set_result(prompt.reply)
-                    break
+        self.notify(f"not yet implemented {event_label}")
 
     def watch_data(self, data: InteractiveData) -> None:
         self.process_busy: bool = False

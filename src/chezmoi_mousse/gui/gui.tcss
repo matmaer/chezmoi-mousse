@@ -194,7 +194,6 @@ InteractiveTab {
   }
 
   CmGitConfig {
-    border-bottom: solid $surface-lighten-3;
     background: $surface;
     background-tint: $surface;
 

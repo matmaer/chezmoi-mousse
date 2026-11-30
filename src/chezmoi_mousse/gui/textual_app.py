@@ -47,7 +47,6 @@ from chezmoi_mousse.str_enums import (
     Chars,
     InteractiveStr,
     LogStr,
-    PromptBtn,
     ReadCmd,
     StatusCode,
     WorkerGroup,
@@ -303,11 +302,11 @@ class ChezmoiGui(App[str]):
                         )[0]
                 paths.append(path_text.strip())
 
-                if PromptBtn.no.prompt_item in options:
-                    return PromptBtn.no.reply
-                if PromptBtn.skip.prompt_item in options:
-                    return PromptBtn.skip.reply
-                return PromptBtn.quit.reply
+                if "no" in options:
+                    return "no"
+                if "skip" in options:
+                    return "skip"
+                return "quit"
 
             worker = self.run_chezmoi_interactive(
                 btn.dry_cmd, path, answer_no, ignore_output
