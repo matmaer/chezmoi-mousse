@@ -337,11 +337,10 @@ class ChezmoiGui(App[str]):
     ############################
 
     @on(Button.Pressed)
-    def handle_nav_button(self, event: Button.Pressed) -> None:
+    def handle_show_other_tab(self, event: Button.Pressed) -> None:
         btn_enum = BtnLabel(str(event.button.label))
-        if btn_enum not in BtnLabel.nav_buttons():
+        if btn_enum not in (*BtnLabel.nav_buttons(), *BtnLabel.op_chezmoi()):
             return
-        self.notify("Navigation button pressed")
         event.stop()
         tc = self.query_exactly_one(TabbedContent)
         if btn_enum in BtnLabel.op_chezmoi():
