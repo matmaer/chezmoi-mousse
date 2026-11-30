@@ -5,10 +5,10 @@ from typing import TYPE_CHECKING, ClassVar
 
 from textual import on
 from textual.containers import Grid, HorizontalGroup, ItemGrid, VerticalGroup
+from textual.message import Message
 from textual.widgets import Button, Label, Switch
 
 from chezmoi_mousse import store
-from chezmoi_mousse.gui.common.messages import ShowTreeQidMsg
 from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts, LabelStr, Tcss
 
 if TYPE_CHECKING:
@@ -21,9 +21,16 @@ __all__ = [
     "NavBtnVertical",
     "OperateBtnGroup",
     "PromptBtnGroup",
+    "ShowTreeQidMsg",
     "TreeBtnGroup",
     "TreeSwitchGroup",
 ]
+
+
+class ShowTreeQidMsg(Message):
+    def __init__(self, tree_id_q: str) -> None:
+        self.tree_id_q = tree_id_q
+        super().__init__()
 
 
 class NavBtnVertical(VerticalGroup):

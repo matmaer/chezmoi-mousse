@@ -12,10 +12,10 @@ from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.gui.common.actionables import (
     OperateBtnGroup,
+    ShowTreeQidMsg,
     TreeBtnGroup,
     TreeSwitchGroup,
 )
-from chezmoi_mousse.gui.common.messages import ShowTreeQidMsg
 from chezmoi_mousse.gui.common.operate_tree import OperateTree
 from chezmoi_mousse.gui.common.operate_views import (
     ContentView,
