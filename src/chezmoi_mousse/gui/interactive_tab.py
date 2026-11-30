@@ -342,13 +342,11 @@ class InteractiveTab(TabPane):
             self.process_busy = False
 
     def on_show(self) -> None:
-        self.widget_history.focus()
-        if self.data is None:
-            return
-        for btn in self.prompt_buttons:
-            if btn.display:
-                btn.focus()
-                break
+        self.update_data()
+        first_btn = self.query(Button).first()
+        first_btn.focus()
+
+    def update_data(self) -> None: ...
 
     @on(Button.Pressed)
     def handle_prompt_btn_pressed(self, event: Button.Pressed) -> None:
