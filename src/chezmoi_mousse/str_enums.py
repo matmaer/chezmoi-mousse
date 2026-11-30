@@ -11,6 +11,7 @@ __all__ = [
     "Chars",
     "ColorVar",
     "ContainerName",
+    "InteractiveStr",
     "LabelStr",
     "LogStr",
     "PathFilters",
@@ -668,6 +669,11 @@ def _format_long_pretty_cmd(args: tuple[str, ...]) -> str:
         else:
             parts.append(arg)
     return f"chezmoi {' '.join(parts)}"
+
+
+class InteractiveStr(StrEnum):
+    # strings parsed from chezmoi interactive prompt context
+    has_conflict_str = " has changed since chezmoi last wrote it"
 
 
 class _GlobalFlag(StrEnum):

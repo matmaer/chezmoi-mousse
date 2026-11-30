@@ -45,6 +45,7 @@ from chezmoi_mousse.str_enums import (
     BindingDescription,
     BtnLabel,
     Chars,
+    InteractiveStr,
     LogStr,
     PromptBtn,
     ReadCmd,
@@ -285,7 +286,7 @@ class ChezmoiGui(App[str]):
 
         async def collect_paths(btn: BtnLabel) -> str:
             paths: list[str] = []
-            conflict_suffix = " has changed since chezmoi last wrote it"
+            conflict_suffix = InteractiveStr.has_conflict_str
 
             async def answer_no(
                 question: str, options: list[str], _output_before_prompt: str

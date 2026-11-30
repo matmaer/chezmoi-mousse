@@ -173,7 +173,6 @@ class InteractiveTab(TabPane):
         app = getters.app(ChezmoiGui)
 
     data: reactive[InteractiveData | None] = reactive(None, init=False)
-    has_conflict_str = " has changed since chezmoi last wrote it"
 
     def compose(self) -> ComposeResult:
         yield Static(LabelStr.select_operation_first, classes=Tcss.main_label)
