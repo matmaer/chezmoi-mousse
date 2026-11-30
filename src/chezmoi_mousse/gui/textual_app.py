@@ -337,16 +337,23 @@ class ChezmoiGui(App[str]):
     ############################
 
     @on(Button.Pressed)
-    def handle_operate_button(self, event: Button.Pressed) -> None:
+    def handle_nav_button(self, event: Button.Pressed) -> None:
         btn_enum = BtnLabel(str(event.button.label))
+        if btn_enum not in BtnLabel.nav_buttons():
+            return
+        event.stop()
+        tc = self.query_exactly_one(TabbedContent)
         if btn_enum in BtnLabel.op_chezmoi():
-            event.stop()
             node = self.current_node
             interactive_tab = self.query_exactly_one(InteractiveTab)
             interactive_tab.data = InteractiveData(
                 btn_label=btn_enum, path_scope="", node_data=node
             )
-            self.query_exactly_one(TabbedContent).active = BtnLabel.interactive.pane_id
+            tc.active = BtnLabel.interactive.pane_id
+        elif btn_enum == BtnLabel.go_to_operate:
+            tc.active = BtnLabel.operate.pane_id
+        elif btn_enum == BtnLabel.go_to_init:
+            tc.active = BtnLabel.init.pane_id
 
     ##################
     # Action Methods #

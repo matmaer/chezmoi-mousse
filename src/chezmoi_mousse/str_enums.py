@@ -139,6 +139,10 @@ class BtnLabel(StrEnum):
         return tuple(btn for btn in cls if btn.name.startswith("chezmoi_"))
 
     @classmethod
+    def nav_buttons(cls) -> tuple[BtnLabel, ...]:
+        return tuple(btn for btn in cls if btn.name.startswith("go_to_"))
+
+    @classmethod
     def op_dev_cont(cls) -> tuple[BtnLabel, ...]:
         return tuple(
             btn for btn in cls if btn in (cls.next_commit, cls.next_repo, cls.purge)
