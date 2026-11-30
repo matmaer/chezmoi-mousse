@@ -379,6 +379,7 @@ class LogStr(StrEnum):
     no_stderr = "No output on stderr"
     no_stdout = "No output on stdout"
     not_implemented = "Feature not yet implemented"
+    proces_completed = "Process completed"
     start_config_tab_commands = "Start Config tab commands"
     start_managed_commands = "Start managed commands"
     warming_top_level_cache = "Start warming top-level cache"

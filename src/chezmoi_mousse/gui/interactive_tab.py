@@ -24,6 +24,7 @@ from chezmoi_mousse.str_enums import (
     ChezmoiPrompts,
     ColorVar,
     LabelStr,
+    LogStr,
     Tcss,
 )
 
@@ -234,7 +235,7 @@ class InteractiveTab(TabPane):
         container.mount(widget_factory.cmd_result_collapsible(result))
         self.app.logs_tab.cmd_result = result
         self.info_label.update(
-            "Process completed."
+            LogStr.proces_completed
             if result.returncode == 0
             else f"Process exit, returncode {result.returncode})."
         )
