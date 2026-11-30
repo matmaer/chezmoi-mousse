@@ -272,7 +272,7 @@ async def create_interactive_process(
                         prompt_options,
                         output_before_prompt + separator,
                     )
-                    if user_choice not in ChezmoiPrompts.non_operation_replies():
+                    if user_choice not in ChezmoiPrompts.no_op_replies():
                         interactive_approved = True
                     pipe_stdin.write(f"{user_choice}\n".encode())
                     await pipe_stdin.drain()

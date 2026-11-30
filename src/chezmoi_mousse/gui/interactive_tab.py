@@ -172,22 +172,12 @@ class InteractiveTab(TabPane):
         app = getters.app(ChezmoiGui)
 
     data: reactive[InteractiveData | None] = reactive(None, init=False)
+    has_conflict_str = " has changed since chezmoi last wrote it"
 
     def compose(self) -> ComposeResult:
         yield Static(LabelStr.select_operation_first, classes=Tcss.main_label)
         yield CmGitConfig()
         yield WidgetHistory()
-        yield PromptBtnGroup(
-            labels=(
-                ChezmoiPrompts.diff.prompt_item,
-                ChezmoiPrompts.yes.prompt_item,
-                ChezmoiPrompts.no.prompt_item,
-                ChezmoiPrompts.no_to_all.prompt_item,
-                ChezmoiPrompts.edit.prompt_item,
-                ChezmoiPrompts.all.prompt_item,
-                ChezmoiPrompts.quit.prompt_item,
-            )
-        )
         yield Static(LabelStr.not_set, markup=False, classes=Tcss.slim_green_label)
         yield FlatBtnHorizontal(
             labels=(
@@ -197,6 +187,7 @@ class InteractiveTab(TabPane):
                 BtnLabel.cancel,
             )
         )
+        yield PromptBtnGroup()
 
     def on_mount(self) -> None:
         self.process_busy: bool = False
@@ -205,7 +196,7 @@ class InteractiveTab(TabPane):
         self.interaction = self.query_exactly_one(ScrollableContainer)
 
         self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
-        self.prompt_btn_group.display = False
+        self.prompt_btn_group.display = True
         self.prompt_buttons = self.prompt_btn_group.query(Button)
 
         self.cmd_label = self.query_one(Tcss.slim_green_label.q, Static)
@@ -386,7 +377,6 @@ class InteractiveTab(TabPane):
                     break
 
     def watch_data(self, data: InteractiveData) -> None:
-        self.prompt_btn_group.mount_button(data.btn_label)
         self.process_busy: bool = False
         self.path_scope = data.path_scope
         nd = data.node_data

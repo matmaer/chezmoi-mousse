@@ -9,7 +9,7 @@ from textual.widgets import Button, Label, Switch
 
 from chezmoi_mousse import store
 from chezmoi_mousse.gui.common.messages import ShowTreeQidMsg
-from chezmoi_mousse.str_enums import BtnLabel, LabelStr, Tcss
+from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts, LabelStr, Tcss
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
@@ -58,7 +58,7 @@ class FlatBtnHorizontal(ItemGrid):
     def on_mount(self) -> None:
         buttons = self.query_children(Button).results()
         for btn in buttons:
-            if str(btn.label) in (BtnLabel.re_run, BtnLabel.cancel):
+            if str(btn.label) in (BtnLabel.re_run.name, BtnLabel.cancel):
                 btn.display = False
 
 
@@ -67,11 +67,8 @@ class OperateBtnGroup(ItemGrid):
         super().__init__(min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
 
     def compose(self) -> ComposeResult:
-        yield Button(label=BtnLabel.chezmoi_add, classes=Tcss.operate_btn)
-        yield Button(label=BtnLabel.chezmoi_apply, classes=Tcss.operate_btn)
-        yield Button(label=BtnLabel.chezmoi_re_add, classes=Tcss.operate_btn)
-        yield Button(label=BtnLabel.chezmoi_forget, classes=Tcss.operate_btn)
-        yield Button(label=BtnLabel.chezmoi_destroy, classes=Tcss.operate_btn)
+        for btn_label in BtnLabel.op_chezmoi():
+            yield Button(label=btn_label.value, classes=Tcss.operate_btn)
 
 
 class DebugOpBtnGroup(Grid):
@@ -91,22 +88,34 @@ class DebugOpBtnGroup(Grid):
                 btn.disabled = True
 
 
-class PromptBtnGroup(HorizontalGroup):
-    def __init__(self, labels: tuple[str, ...]) -> None:
-        self.labels = labels
-        super().__init__()
+class PromptBtnGroup(ItemGrid):
+    def __init__(self) -> None:
+        super().__init__(
+            min_column_width=len(ChezmoiPrompts.Skip_conflicts.name) + 2, regular=False
+        )
 
     def compose(self) -> ComposeResult:
-        for btn_label in self.labels:
-            yield Button(label=btn_label, classes=Tcss.prompt_btn)
+        for btn_label in (
+            ChezmoiPrompts.all,
+            ChezmoiPrompts.all_overwrite,
+            ChezmoiPrompts.diff,
+            ChezmoiPrompts.edit,
+            ChezmoiPrompts.get,
+            ChezmoiPrompts.no,
+            ChezmoiPrompts.no_to_all,
+            ChezmoiPrompts.overwrite,
+            ChezmoiPrompts.quit,
+            ChezmoiPrompts.save,
+            ChezmoiPrompts.skip,
+            ChezmoiPrompts.Skip_conflicts,
+            ChezmoiPrompts.yes,
+        ):
+            yield Button(label=btn_label.value, classes=Tcss.prompt_btn)
 
     def on_mount(self) -> None:
         buttons = self.query_children(Button)
         for btn in buttons:
-            btn.display = False
-
-    def mount_button(self, btn_label: str) -> None:
-        self.mount(Button(label=btn_label, classes=Tcss.prompt_btn))
+            _ = btn  # btn.display = False
 
 
 class TreeBtnGroup(Grid):

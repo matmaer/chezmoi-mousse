@@ -310,15 +310,15 @@ Button {
   &.operate_btn {
     background-tint: $surface-lighten-1;
     background: $surface-lighten-1;
-    border-top: wide $primary-darken-3;
     border-bottom: inner $surface-lighten-1;
+    border-top: wide $primary-darken-3;
     color: $primary-lighten-3;
     text-style: none;
     width: 1fr;
 
     &:hover {
-      color: $accent;
       border-top: wide $accent-darken-3;
+      color: $accent;
     }
 
     &:focus {
@@ -332,11 +332,11 @@ Button {
     border-bottom: inner $panel;
     border-top: wide $panel-lighten-3;
     color: $foreground-darken-1;
-    margin: 0 1;
+    text-style: none;
+    height: 3;
     width: 1fr;
 
     &:hover {
-      text-style: none;
       border-top: wide $foreground-darken-3;
       color: $accent;
     }
@@ -428,8 +428,6 @@ RadioSet {
 }
 
 Static {
-
-  background-tint: $background;
 
   &.slim_blue_label,
   &.blue_label,

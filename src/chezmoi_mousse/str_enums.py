@@ -175,23 +175,24 @@ class BtnLabel(StrEnum):
         return f"#{self.name}"
 
 
-class ChezmoiPrompts(Enum):
+class ChezmoiPrompts(StrEnum):
     # each member its name corresponds to a chezmoi prompt item and the member its value
     # corresponds to the value we send to the chezmoi process
-    all = "a"
+    all = "all"
     all_overwrite = "all-overwrite"
-    diff = "d"
-    edit = "e"
-    get = "g"
-    no = "n"
-    no_to_all = "N"
-    overwrite = "o"
-    quit = "q"
-    save = "s"
-    skip = "s"
-    Skip_conflicts = "S"
-    yes = "y"
-    has_conflict_str = " has changed since chezmoi last wrote it"
+    edit = "edit"
+    get = "get"
+    yes = "yes"
+    save = "save"
+    overwrite = "overwrite"
+
+    # no op replies
+    diff = "diff"
+    no = "no"
+    no_to_all = "no-to-all"
+    quit = "quit"
+    skip = "skip"
+    Skip_conflicts = "Skip-conflicts"
 
     @cached_property
     def prompt_item(self) -> str:
@@ -199,16 +200,35 @@ class ChezmoiPrompts(Enum):
 
     @property
     def reply(self) -> str:
-        return self.value
+        return {
+            self.all: "a",
+            self.all_overwrite: "all-overwrite",
+            self.edit: "e",
+            self.get: "g",
+            self.yes: "y",
+            self.save: "s",
+            self.overwrite: "o",
+            # no op replies
+            self.diff: "d",
+            self.no: "n",
+            self.no_to_all: "N",
+            self.quit: "q",
+            self.skip: "s",
+            self.Skip_conflicts: "S",
+        }[self]
 
     @classmethod
-    def non_operation_replies(cls) -> tuple[str, ...]:
+    def no_op_replies(cls) -> tuple[str, ...]:
         return tuple(
             reply.value
             for reply in cls
             if reply
             in (cls.skip, cls.Skip_conflicts, cls.diff, cls.no, cls.no_to_all, cls.quit)
         )
+
+    @classmethod
+    def operate_replies(cls) -> tuple[str, ...]:
+        return tuple(reply.value for reply in cls if reply not in cls.no_op_replies())
 
 
 class ColorVar(StrEnum):
