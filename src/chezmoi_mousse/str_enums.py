@@ -847,10 +847,13 @@ class _ChezmoiAddFlags(StrEnum):
     recursive_true = "--recursive=true"
     prompt_false = "--prompt=false"
     prompt_true = "--prompt=true"
+    secrets_error = "--secrets=error"
 
     @property
     def pretty_flag(self) -> str:
         flag_name = self.value.split("=", 1)[0]
+        if flag_name == "--secrets":
+            return ""
         default = "false" if flag_name == "--prompt" else "true"
         return _get_pretty_flag(self.value, default)
 
