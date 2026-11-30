@@ -15,7 +15,7 @@ from textual.widgets import Button, ContentSwitcher, RichLog, Static, TabPane
 
 from chezmoi_mousse import store
 from chezmoi_mousse.debug.test_paths import TestPaths
-from chezmoi_mousse.gui.common.actionables import DebugOpBtnGroup, FlatBtnVertical
+from chezmoi_mousse.gui.common.actionables import DebugOpBtnGroup, NavBtnVertical
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar, LabelStr, LogStr, Tcss
 
 if TYPE_CHECKING:
@@ -212,7 +212,7 @@ class DebugTab(TabPane):
 
     def compose(self) -> ComposeResult:
         with Horizontal():
-            yield FlatBtnVertical(labels=tuple(self.op_btn_map))
+            yield NavBtnVertical(labels=tuple(self.op_btn_map))
             with ContentSwitcher(initial=store.debug_ids.container.dev_container):
                 yield Vertical(
                     Static(LabelStr.dev_container, classes=Tcss.main_label),
@@ -264,7 +264,7 @@ class DebugTab(TabPane):
 
         self.test_paths = TestPaths()
         all_buttons = self.query(Button).results()
-        flat_btn_group = self.query_exactly_one(FlatBtnVertical)
+        flat_btn_group = self.query_exactly_one(NavBtnVertical)
         self.cs_buttons = flat_btn_group.query(Button).results()
         self.op_buttons = [b for b in all_buttons if b not in self.cs_buttons]
         self.switcher = self.query_exactly_one(ContentSwitcher)

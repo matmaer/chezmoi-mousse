@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "DebugOpBtnGroup",
-    "FlatBtnHorizontal",
-    "FlatBtnVertical",
+    "NavBtnHorizontal",
+    "NavBtnVertical",
     "OperateBtnGroup",
     "PromptBtnGroup",
     "TreeBtnGroup",
@@ -26,7 +26,7 @@ __all__ = [
 ]
 
 
-class FlatBtnVertical(VerticalGroup):
+class NavBtnVertical(VerticalGroup):
     def __init__(self, *, labels: tuple[BtnLabel, ...]) -> None:
         self.labels: tuple[BtnLabel, ...] = labels
         super().__init__()
@@ -46,7 +46,7 @@ class FlatBtnVertical(VerticalGroup):
         event.button.add_class(Tcss.current_nav_btn)
 
 
-class FlatBtnHorizontal(ItemGrid):
+class NavBtnHorizontal(ItemGrid):
     def __init__(self, *, labels: tuple[BtnLabel, ...]) -> None:
         self.labels: tuple[BtnLabel, ...] = labels
         super().__init__(min_column_width=len(BtnLabel.go_to_operate) + 2)

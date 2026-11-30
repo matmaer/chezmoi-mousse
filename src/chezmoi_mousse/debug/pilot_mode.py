@@ -13,7 +13,7 @@ from textual.widgets.collapsible import CollapsibleTitle
 from chezmoi_mousse.debug.debug_tab import DebugTab
 from chezmoi_mousse.debug.pilot_funcs import NoChill, WithChill
 from chezmoi_mousse.gui.common.actionables import (
-    FlatBtnVertical,
+    NavBtnVertical,
     TreeBtnGroup,
     TreeSwitchGroup,
 )
@@ -83,7 +83,7 @@ async def _explore_tabs(pilot: Pilot[object], tab_pane: TabPane) -> None:
         await WithChill.toggle_random_collapsible_and_scroll(pilot, tab_pane)
 
     elif isinstance(tab_pane, (ConfigTab, DebugTab)):
-        flat_btn_group = tab_pane.query_exactly_one(FlatBtnVertical)
+        flat_btn_group = tab_pane.query_exactly_one(NavBtnVertical)
         buttons = deque(flat_btn_group.query_children(Button).results())
         buttons.rotate(-1)
         for button in buttons:

@@ -26,7 +26,7 @@ from chezmoi_mousse.data_types import InteractiveData
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import (
     DebugOpBtnGroup,
-    FlatBtnVertical,
+    NavBtnVertical,
     OperateBtnGroup,
 )
 from chezmoi_mousse.gui.config_tab import ConfigTab
@@ -341,6 +341,7 @@ class ChezmoiGui(App[str]):
         btn_enum = BtnLabel(str(event.button.label))
         if btn_enum not in BtnLabel.nav_buttons():
             return
+        self.notify("Navigation button pressed")
         event.stop()
         tc = self.query_exactly_one(TabbedContent)
         if btn_enum in BtnLabel.op_chezmoi():
@@ -385,7 +386,7 @@ class ChezmoiGui(App[str]):
         active_pane = tc.active_pane
         if tc.active_pane is None:
             return
-        left_side: FlatBtnVertical | Vertical | None = None
+        left_side: NavBtnVertical | Vertical | None = None
         right_side: RightSideVertical | None = None
         operation_buttons = None
 
@@ -397,9 +398,9 @@ class ChezmoiGui(App[str]):
             right_side = active_pane.query_exactly_one(RightSideVertical)
             operation_buttons = active_pane.query_exactly_one(OperateBtnGroup)
         elif isinstance(active_pane, ConfigTab):
-            left_side = active_pane.query_exactly_one(FlatBtnVertical)
+            left_side = active_pane.query_exactly_one(NavBtnVertical)
         elif isinstance(active_pane, DebugTab):
-            left_side = active_pane.query_exactly_one(FlatBtnVertical)
+            left_side = active_pane.query_exactly_one(NavBtnVertical)
             op_btn_groups = active_pane.query(DebugOpBtnGroup).results()
             for group in op_btn_groups:
                 if self.maximize_toggle is False:

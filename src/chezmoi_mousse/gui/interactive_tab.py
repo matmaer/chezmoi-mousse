@@ -17,7 +17,7 @@ from textual.widgets import (
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common import widget_factory
-from chezmoi_mousse.gui.common.actionables import FlatBtnHorizontal, PromptBtnGroup
+from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal, PromptBtnGroup
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
@@ -179,7 +179,7 @@ class InteractiveTab(TabPane):
         yield CmGitConfig()
         yield WidgetHistory()
         yield Static(LabelStr.not_set, markup=False, classes=Tcss.slim_green_label)
-        yield FlatBtnHorizontal(
+        yield NavBtnHorizontal(
             labels=(
                 BtnLabel.go_to_operate,
                 BtnLabel.go_to_init,
