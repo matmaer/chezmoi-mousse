@@ -350,9 +350,15 @@ class InteractiveTab(TabPane):
 
     @on(Button.Pressed)
     def handle_prompt_btn_pressed(self, event: Button.Pressed) -> None:
-        event.stop()
-        event_label = str(event.button.label)
-        self.notify(f"not yet implemented {event_label}")
+        prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
+        current_prompt_buttons: list[Button] = [
+            b for b in prompt_btn_group.children if isinstance(b, Button)
+        ]
+        if event.button not in current_prompt_buttons:
+            self.notify(f"not a prompt button {event.button.label}")
+        else:
+            event.stop()
+            self.notify(f"not yet implemented {event.button.label}")
 
     def watch_data(self, data: InteractiveData) -> None:
         self.process_busy: bool = False
