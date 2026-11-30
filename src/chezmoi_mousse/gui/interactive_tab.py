@@ -21,10 +21,10 @@ from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal, PromptBtnGro
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
-    ChezmoiPrompts,
     ColorVar,
     LabelStr,
     LogStr,
+    PromptBtn,
     Tcss,
 )
 
@@ -191,6 +191,7 @@ class InteractiveTab(TabPane):
         yield PromptBtnGroup()
 
     def on_mount(self) -> None:
+        self.prompt_future: asyncio.Future[str] | None = None
         self.process_busy: bool = False
         self.main_label = self.query_one(Tcss.main_label.q, Static)
         self.widget_history = self.query_exactly_one(WidgetHistory)
@@ -259,7 +260,7 @@ class InteractiveTab(TabPane):
                     classes=Tcss.slim_green_label,
                 )
             )
-            return ChezmoiPrompts.quit.reply
+            return PromptBtn.quit.reply
         finally:
             self.prompt_future = None
             self.process_busy = True
@@ -300,7 +301,7 @@ class InteractiveTab(TabPane):
             response = await self._await_user_choice(options)
             # Pressing diff again for the same prompt toggles the existing diff
             while (
-                response == ChezmoiPrompts.diff.reply
+                response == PromptBtn.diff.reply
                 and last_diff_collapsible is not None
                 and prompt_question == last_diff_collapsible.title
             ):
@@ -310,21 +311,21 @@ class InteractiveTab(TabPane):
                     last_diff_collapsible.scroll_visible()
                 response = await self._await_user_choice(options)
 
-            if response == ChezmoiPrompts.no.reply:
+            if response == PromptBtn.no.reply:
                 self.interaction.mount(
                     widget_factory.truth_widget(prompt_question, False)
                 )
-            elif response == ChezmoiPrompts.yes.reply:
+            elif response == PromptBtn.yes.reply:
                 self.interaction.mount(
                     widget_factory.truth_widget(prompt_question, True)
                 )
-            elif response == ChezmoiPrompts.quit.reply:
+            elif response == PromptBtn.quit.reply:
                 self.interaction.mount(
                     Static(LabelStr.quit_op, classes=Tcss.slim_green_label)
                 )
 
             last_diff_question = (
-                prompt_question if response == ChezmoiPrompts.diff.reply else None
+                prompt_question if response == PromptBtn.diff.reply else None
             )
             return response
 
@@ -372,7 +373,7 @@ class InteractiveTab(TabPane):
                 button.display = False
             self._run_interactive()
         elif self.prompt_future is not None and not self.prompt_future.done():
-            for prompt in ChezmoiPrompts:
+            for prompt in PromptBtn:
                 if prompt.prompt_item == event_label:
                     self.prompt_future.set_result(prompt.reply)
                     break

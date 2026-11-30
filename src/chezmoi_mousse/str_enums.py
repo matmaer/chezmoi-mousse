@@ -9,13 +9,13 @@ __all__ = [
     "BindingDescription",
     "BtnLabel",
     "Chars",
-    "ChezmoiPrompts",
     "ColorVar",
     "ContainerName",
     "LabelStr",
     "LogStr",
     "PathFilters",
     "ProblemChars",
+    "PromptBtn",
     "ReadCmd",
     "RichLogName",
     "StatusCode",
@@ -179,7 +179,7 @@ class BtnLabel(StrEnum):
         return f"#{self.name}"
 
 
-class ChezmoiPrompts(StrEnum):
+class PromptBtn(StrEnum):
     # each member its name corresponds to a chezmoi prompt item and the member its value
     # corresponds to the value we send to the chezmoi process
     all = "all"

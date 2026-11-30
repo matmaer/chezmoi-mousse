@@ -22,7 +22,7 @@ from chezmoi_mousse.gui.interactive_tab import InteractiveTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import OperateTab, RightSideVertical
 from chezmoi_mousse.gui.splash_screen import SplashScreen
-from chezmoi_mousse.str_enums import AssertStr, BtnLabel, ChezmoiPrompts
+from chezmoi_mousse.str_enums import AssertStr, BtnLabel, PromptBtn
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -143,8 +143,8 @@ async def _test_path_operations(pilot: Pilot[object], debug_tab: DebugTab) -> No
 async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> None:
     safe_labels = {
         prompt.prompt_item
-        for prompt in ChezmoiPrompts
-        if prompt.reply in ChezmoiPrompts.no_op_replies()
+        for prompt in PromptBtn
+        if prompt.reply in PromptBtn.no_op_replies()
     }
     op_tab = tabbed_content.query_exactly_one(OperateTab)
     op_tab_btn = tabbed_content.get_tab(op_tab)

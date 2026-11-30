@@ -9,7 +9,7 @@ from textual.message import Message
 from textual.widgets import Button, Label, Switch
 
 from chezmoi_mousse import store
-from chezmoi_mousse.str_enums import BtnLabel, ChezmoiPrompts, LabelStr, Tcss
+from chezmoi_mousse.str_enums import BtnLabel, LabelStr, PromptBtn, Tcss
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
@@ -98,24 +98,24 @@ class DebugOpBtnGroup(Grid):
 class PromptBtnGroup(ItemGrid):
     def __init__(self) -> None:
         super().__init__(
-            min_column_width=len(ChezmoiPrompts.Skip_conflicts.name) + 2, regular=False
+            min_column_width=len(PromptBtn.Skip_conflicts.name) + 2, regular=False
         )
 
     def compose(self) -> ComposeResult:
         for btn_label in (
-            ChezmoiPrompts.all,
-            ChezmoiPrompts.all_overwrite,
-            ChezmoiPrompts.diff,
-            ChezmoiPrompts.edit,
-            ChezmoiPrompts.get,
-            ChezmoiPrompts.no,
-            ChezmoiPrompts.no_to_all,
-            ChezmoiPrompts.overwrite,
-            ChezmoiPrompts.quit,
-            ChezmoiPrompts.save,
-            ChezmoiPrompts.skip,
-            ChezmoiPrompts.Skip_conflicts,
-            ChezmoiPrompts.yes,
+            PromptBtn.all,
+            PromptBtn.all_overwrite,
+            PromptBtn.diff,
+            PromptBtn.edit,
+            PromptBtn.get,
+            PromptBtn.no,
+            PromptBtn.no_to_all,
+            PromptBtn.overwrite,
+            PromptBtn.quit,
+            PromptBtn.save,
+            PromptBtn.skip,
+            PromptBtn.Skip_conflicts,
+            PromptBtn.yes,
         ):
             yield Button(label=btn_label.value, classes=Tcss.prompt_btn)
 

@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import CommandResult, ExecData
-from chezmoi_mousse.str_enums import AssertStr, ChezmoiPrompts, ReadCmd, WriteCmd
+from chezmoi_mousse.str_enums import AssertStr, PromptBtn, ReadCmd, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
 _PROMPT_RE = re.compile(r"\(([^()]*)\)\? \Z")
-_PROMPT_OPTIONS = frozenset(prompt.prompt_item for prompt in ChezmoiPrompts)
+_PROMPT_OPTIONS = frozenset(prompt.prompt_item for prompt in PromptBtn)
 _INACTIVE_TIMEOUT = 15
 _SIGTERM_TIMEOUT = 2.0
 
@@ -272,7 +272,7 @@ async def create_interactive_process(
                         prompt_options,
                         output_before_prompt + separator,
                     )
-                    if user_choice not in ChezmoiPrompts.no_op_replies():
+                    if user_choice not in PromptBtn.no_op_replies():
                         interactive_approved = True
                     pipe_stdin.write(f"{user_choice}\n".encode())
                     await pipe_stdin.drain()
