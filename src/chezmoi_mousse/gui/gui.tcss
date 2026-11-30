@@ -183,24 +183,15 @@ InitTab {
   }
 }
 
+
 InteractiveTab {
-
-  CmGitConfigGrid {
-    border: none;
-    grid-size: 5 1;
-    grid-columns: 1fr;
-    height: auto;
-    max-height: 1fr;
-  }
-
-  CmGitConfig {
-    background: $surface;
-    background-tint: $surface;
-
+  CmGitConfig>Collapsible {
     &>Contents {
-      padding: 1 1 0 1;
       background: $surface;
       background-tint: $surface;
+      padding: 0 1;
+      border-top: inner $surface;
+      margin-bottom: 0;
     }
   }
 }

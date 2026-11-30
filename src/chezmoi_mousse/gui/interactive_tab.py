@@ -69,26 +69,19 @@ class PromptBtnGroup(Grid):
         self.notify(f"not yet implemented {choices}")
 
 
-class CmGitConfigGrid(ItemGrid):
-    def __init__(self) -> None:
-        super().__init__(min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
-
-    def compose(self) -> ComposeResult:
-        yield from self.cm_config_children()
-
-    def cm_config_children(self) -> Iterable[Widget]:
-        return (
-            widget_factory.truth_widget(label, truth)
-            for label, truth in store.init_data.git_cfg_dict.items()
-        )
-
-
 class CmGitConfig(VerticalGroup):
     def compose(self) -> ComposeResult:
         yield Collapsible(
-            CmGitConfigGrid(),
+            self.cm_config_children(),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
         )
+
+    def cm_config_children(self) -> ItemGrid:
+        children: Iterable[Widget] = (
+            widget_factory.truth_widget(label, truth)
+            for label, truth in store.init_data.git_cfg_dict.items()
+        )
+        return ItemGrid(*children, min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
 
 
 class PathsInScope(Collapsible):
