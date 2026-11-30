@@ -115,10 +115,6 @@ class BtnLabel(StrEnum):
     chezmoi_destroy = "chezmoi destroy"
     cm_init = "chezmoi init"
 
-    # Operate modal
-    cancel = "Cancel"
-    close = "Close"
-
     # Tree header buttons
     dest_dir = "destDir"
     refresh = Chars.refresh

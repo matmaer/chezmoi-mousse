@@ -180,12 +180,7 @@ class InteractiveTab(TabPane):
         yield WidgetHistory()
         yield Static(LabelStr.not_set, markup=False, classes=Tcss.slim_green_label)
         yield NavBtnHorizontal(
-            labels=(
-                BtnLabel.go_to_operate,
-                BtnLabel.go_to_init,
-                BtnLabel.re_run,
-                BtnLabel.cancel,
-            )
+            labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init, BtnLabel.re_run)
         )
         yield PromptBtnGroup()
 
@@ -202,11 +197,7 @@ class InteractiveTab(TabPane):
 
         self.cmd_label = self.query_one(Tcss.slim_green_label.q, Static)
         self.info_label = self.query_one(Tcss.main_label.q, Static)
-        for button in self.prompt_buttons:
-            if self.data is None:
-                break
-            if button.label in (BtnLabel.cancel, self.data.btn_label.run_label):
-                button.display = True
+
         self.loading_timer = self.set_interval(
             interval=BUSY_POLL_INTERVAL, callback=self._check_busy, pause=True
         )
@@ -346,9 +337,6 @@ class InteractiveTab(TabPane):
                 raise worker.error
             assert worker.result is not None, AssertStr.unexpected_none
             self._handle_cmd_result(worker.result)
-            for button in self.prompt_buttons:
-                button.display = button.label == BtnLabel.close
-                button.disabled = False
         finally:
             self.process_busy = False
 

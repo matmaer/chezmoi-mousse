@@ -62,12 +62,6 @@ class NavBtnHorizontal(ItemGrid):
         for label in self.labels:
             yield Button(label=label, classes=Tcss.horizontal_nav_btn)
 
-    def on_mount(self) -> None:
-        buttons = self.query_children(Button).results()
-        for btn in buttons:
-            if str(btn.label) in (BtnLabel.re_run.name, BtnLabel.cancel):
-                btn.display = False
-
 
 class OperateBtnGroup(ItemGrid):
     def __init__(self) -> None:

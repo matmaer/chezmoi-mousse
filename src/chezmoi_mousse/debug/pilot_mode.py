@@ -194,9 +194,7 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
     safe_buttons = [
         button for label, button in available.items() if label in safe_labels
     ]
-    if BtnLabel.close in available:
-        await WithChill.hover_and_click(pilot, available[BtnLabel.close])
-    elif safe_buttons:
+    if safe_buttons:
         await WithChill.hover_and_click(pilot, random.choice(safe_buttons))
     elif (
         interactive_tab.data is not None
@@ -205,5 +203,3 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
         await WithChill.hover_and_click(
             pilot, available[interactive_tab.data.btn_label.run_label]
         )
-    elif BtnLabel.cancel in available:
-        await WithChill.hover_and_click(pilot, available[BtnLabel.cancel])
