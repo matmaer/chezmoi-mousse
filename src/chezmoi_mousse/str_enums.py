@@ -294,6 +294,12 @@ class LabelStr(StrEnum):
     path_exists = "Exists on disk"
     path_has_status = "Has a status"
 
+    # Interactive tab GitConfig labels
+    auto_add = "autoadd"
+    auto_commit = "autocommit"
+    auto_push = "autopush"
+    git_lfs = "lfs"
+
     # Operate tab blue label
     read_file_output = "Read file from disk output"
     select_file_path = "<- Select a file path to view its contents."

@@ -6,7 +6,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import BtnLabel, WriteCmd
+from chezmoi_mousse.str_enums import BtnLabel, LabelStr, WriteCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import ReadCmd, StatusCode
@@ -137,11 +137,9 @@ class InitData:
             self._parsed_cfg = {}
             return False
 
-    @property
-    def git_cfg_dict(self) -> dict[str, bool]:
-        keys_to_check = ["autoadd", "autocommit", "autopush", "lfs"]
+    def get_git_cfg_dict(self, keys_to_check: list[LabelStr]) -> dict[LabelStr, bool]:
         git_cfg = self._parsed_cfg.get("git", {})
-        return {f"git.{key}": bool(git_cfg.get(key)) for key in keys_to_check}
+        return {LabelStr(key): bool(git_cfg.get(key)) for key in keys_to_check}
 
     @property
     def dest_dir_str(self) -> str:

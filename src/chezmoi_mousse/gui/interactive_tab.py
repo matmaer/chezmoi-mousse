@@ -18,6 +18,7 @@ from textual.widgets import (
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.gui.common import widgets
 from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal
+from chezmoi_mousse.gui.common.widgets import TruthItem
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
@@ -33,7 +34,6 @@ if TYPE_CHECKING:
 
     from textual import getters
     from textual.app import ComposeResult
-    from textual.widget import Widget
 
     from chezmoi_mousse.data_types import (
         CommandResult,
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     )
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
-__all__ = ["InteractiveTab"]
+__all__ = ["GitConfigGrid", "InteractiveTab"]
 
 PROMPT_TIMEOUT = 120  # timeout to revert to quit if a prompt is forgotten
 BUSY_POLL_INTERVAL = 0.05  # interval to check for toggling the loading reactive
@@ -51,7 +51,7 @@ LOADING_START_DELAY = 0.15  # delay before loading indicator starts showing
 LOADING_STOP_DELAY = 0.3  # delay before loading indicator stops showing
 
 
-class WidgetHistory(ScrollableContainer): ...
+class OpHistory(ScrollableContainer): ...
 
 
 class PromptBtnGroup(Grid):
@@ -69,19 +69,33 @@ class PromptBtnGroup(Grid):
         self.notify(f"not yet implemented {choices}")
 
 
+class GitConfigGrid(ItemGrid):
+    def __init__(self) -> None:
+        super().__init__(min_column_width=len(LabelStr.auto_commit) + 8, regular=True)
+        self.cfg_labels = [
+            LabelStr.auto_add,
+            LabelStr.auto_commit,
+            LabelStr.auto_push,
+            LabelStr.git_lfs,
+        ]
+
+    def compose(self) -> ComposeResult:
+        for label_enum in self.cfg_labels:
+            yield TruthItem(label_enum)
+
+    def on_mount(self) -> None:
+        for label_str, value in store.init_data.get_git_cfg_dict(
+            self.cfg_labels
+        ).items():
+            self.query_one(label_str.q, TruthItem).value = value
+
+
 class CmGitConfig(VerticalGroup):
     def compose(self) -> ComposeResult:
         yield Collapsible(
-            self.cm_config_children(),
+            GitConfigGrid(),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
         )
-
-    def cm_config_children(self) -> ItemGrid:
-        children: Iterable[Widget] = (
-            widgets.truth_widget(label, truth)
-            for label, truth in store.init_data.git_cfg_dict.items()
-        )
-        return ItemGrid(*children, min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
 
 
 class PathsInScope(VerticalGroup):
@@ -186,7 +200,7 @@ class InteractiveTab(TabPane):
     def compose(self) -> ComposeResult:
         yield Static(LabelStr.select_operation_first, classes=Tcss.main_label)
         yield CmGitConfig()
-        yield WidgetHistory()
+        yield OpHistory()
         yield PathsInScope()
         yield Static(LabelStr.not_set, markup=False, classes=Tcss.slim_green_label)
         yield NavBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
@@ -196,10 +210,9 @@ class InteractiveTab(TabPane):
         self.prompt_future: asyncio.Future[str] | None = None
         self.process_busy: bool = False
         self.main_label = self.query_one(Tcss.main_label.q, Static)
-        self.widget_history = self.query_exactly_one(WidgetHistory)
-        self.widget_history.display = False
+        self.op_history = self.query_exactly_one(OpHistory)
+        self.op_history.display = False
         self.paths_in_scope = self.query_exactly_one(PathsInScope)
-        self.interaction = self.query_exactly_one(ScrollableContainer)
 
         self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
         self.prompt_buttons = self.prompt_btn_group.query(Button)
@@ -253,7 +266,7 @@ class InteractiveTab(TabPane):
             async with asyncio.timeout(PROMPT_TIMEOUT):
                 return await self.prompt_future
         except TimeoutError:
-            self.interaction.mount(
+            self.op_history.mount(
                 Static(
                     f"No reply within {PROMPT_TIMEOUT} seconds, quitting.",
                     classes=Tcss.slim_green_label,
@@ -277,7 +290,7 @@ class InteractiveTab(TabPane):
 
         async def handle_output(output_chunk: str) -> None:
             if output_chunk:
-                self.interaction.mount(
+                self.op_history.mount(
                     Collapsible(
                         Static(output_chunk, markup=False, classes=Tcss.cmd_output),
                         title="Chezmoi output",
@@ -292,7 +305,7 @@ class InteractiveTab(TabPane):
             nonlocal last_diff_collapsible, last_diff_question
 
             if last_diff_question is not None:
-                last_diff_collapsible = self.widget_history.query(CmDiff).last()
+                last_diff_collapsible = self.op_history.query(CmDiff).last()
             else:
                 await handle_output(output_before_prompt)
 
@@ -310,15 +323,7 @@ class InteractiveTab(TabPane):
                     last_diff_collapsible.scroll_visible()
                 response = await self._await_user_choice(options)
 
-            if response == "no":
-                self.interaction.mount(widgets.truth_widget(prompt_question, False))
-            elif response == "yes":
-                self.interaction.mount(widgets.truth_widget(prompt_question, True))
-            elif response == "quit":
-                self.interaction.mount(
-                    Static(LabelStr.quit_op, classes=Tcss.slim_green_label)
-                )
-
+            self.op_history.mount(Static(f"{prompt_question}: answer {response}"))
             last_diff_question = prompt_question if response == "diff" else None
             return response
 

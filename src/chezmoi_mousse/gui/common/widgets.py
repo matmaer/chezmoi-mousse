@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from rich.markup import escape
-from textual.containers import Horizontal, HorizontalGroup
+from textual.containers import Horizontal
 from textual.reactive import reactive
 from textual.widgets import Collapsible, Label, Static
 
@@ -43,14 +43,6 @@ def cmd_result_collapsible(cr: CommandResult) -> Collapsible:
     contents.append(Static(LabelStr.stderr_output, classes=Tcss.green_no_border))
     contents.append(Static(f"{curated_stderr}", markup=False, classes=Tcss.cmd_output))
     return Collapsible(*contents, title=title)
-
-
-def truth_widget(label: str, truth: bool) -> HorizontalGroup:
-    label_text = "yes" if truth else "no"
-    classes = Tcss.true_label if truth else Tcss.false_label
-    return HorizontalGroup(
-        Label(label, classes=Tcss.truth_label), Label(label_text, classes=classes)
-    )
 
 
 class TruthItem(Horizontal):
