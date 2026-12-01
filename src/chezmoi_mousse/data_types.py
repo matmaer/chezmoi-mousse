@@ -209,21 +209,37 @@ class IterDirResult:
 
 @dataclass(slots=True, frozen=True)
 class DirData:
+    dest_dir: bool
+    extended_dir_children: set[Path]
+    extended_file_children: set[Path]
+    filtered_dir_children: set[Path]
+    filtered_file_children: set[Path]
     nested_managed: bool
     nested_status: bool
-    nested_un_managed: bool
-    nested_filtered: bool
-    dest_dir: bool
 
     @classmethod
     def for_file(cls) -> DirData:
         return cls(
+            dest_dir=False,
+            extended_dir_children=set(),
+            extended_file_children=set(),
+            filtered_dir_children=set(),
+            filtered_file_children=set(),
             nested_managed=False,
             nested_status=False,
-            nested_un_managed=False,
-            nested_filtered=False,
-            dest_dir=False,
         )
+
+    @property
+    def nested_filtered(self) -> bool:
+        return bool(self.filtered_dir_children or self.filtered_file_children)
+
+    @property
+    def nested_extended(self) -> bool:
+        return bool(self.extended_dir_children or self.extended_file_children)
+
+    @property
+    def nested_un_managed(self) -> bool:
+        return bool(self.extended_dir_children or self.extended_file_children)
 
 
 @dataclass(slots=True)

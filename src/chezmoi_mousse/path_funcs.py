@@ -55,6 +55,23 @@ def any_nested_in(*, dir_path: Path, check_paths: Iterable[Path]) -> bool:
     )
 
 
+def get_dir_children(
+    *, dir_path: Path, check_dir_paths: set[Path], check_file_paths: set[Path]
+) -> tuple[set[Path], set[Path]]:
+    dir_parts = dir_path.parts
+    depth = len(dir_parts)
+    dir_children: set[Path] = set()
+    file_children: set[Path] = set()
+    # we only return the direct children, so we only need to check one level deeper
+    for path in check_dir_paths | check_file_paths:
+        if len(path.parts) == depth + 1 and path.parts[:depth] == dir_parts:
+            if path in check_dir_paths:
+                dir_children.add(path)
+            if path in check_file_paths:
+                file_children.add(path)
+    return dir_children, file_children
+
+
 def get_common_top_level(*, dir_paths: Iterable[Path]) -> set[Path]:
     """Return the unique top-level parent paths from the provided directory paths."""
     path_set = dir_paths if isinstance(dir_paths, set) else set(dir_paths)
@@ -213,8 +230,11 @@ def is_extend_dir(dir_path: Path) -> bool:
 
 def _scan_un_man_dir_children(dir_path: Path) -> DirData:
     """Look one level into an unmanaged dir, `chezmoi unmanaged` doesn't recurse."""
-    nested_un_managed = False
-    nested_filtered = False
+    filtered_file_children: set[Path] = set()
+    filtered_dir_children: set[Path] = set()
+    extended_file_children: set[Path] = set()
+    extended_dir_children: set[Path] = set()
+
     try:
         for child in dir_path.iterdir():
             if child.is_symlink():
@@ -228,17 +248,23 @@ def _scan_un_man_dir_children(dir_path: Path) -> DirData:
             if (is_dir and not is_extend_dir(child)) or (
                 is_file and not is_extend_file(child)
             ):
-                nested_filtered = True
+                filtered_dir_children.add(
+                    child
+                ) if is_dir else filtered_file_children.add(child)
             else:
-                nested_un_managed = True
+                extended_dir_children.add(
+                    child
+                ) if is_dir else extended_file_children.add(child)
     except OSError:
         pass
     return DirData(
         dest_dir=False,
         nested_managed=False,
         nested_status=False,
-        nested_un_managed=nested_un_managed,
-        nested_filtered=nested_filtered,
+        extended_dir_children=extended_dir_children,
+        extended_file_children=extended_file_children,
+        filtered_dir_children=filtered_dir_children,
+        filtered_file_children=filtered_file_children,
     )
 
 

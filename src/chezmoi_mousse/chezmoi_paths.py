@@ -51,12 +51,15 @@ class ChezmoiTreePaths:
             filtered_files=filtered_files,
         )
         self._populate_dir_node_data(
-            un_man_dirs=un_man_dirs,
             dest_dir=store.init_data.dest_dir,
+            extended_dirs=extended_dirs,
+            extended_files=extended_files,
+            filtered_dirs=filtered_dirs,
+            filtered_filess=filtered_files,
+            filtered_paths=filtered_paths,
             managed_paths=managed_paths,
             status_paths=status_paths,
-            un_managed_paths=un_managed_paths,
-            filtered_paths=filtered_paths,
+            un_man_dirs=un_man_dirs,
         )
 
         self.file_node_data = path_funcs.sort_path_dict(self.file_node_data)
@@ -94,17 +97,22 @@ class ChezmoiTreePaths:
         self,
         *,
         dest_dir: Path,
+        extended_dirs: set[Path],
+        extended_files: set[Path],
+        filtered_dirs: set[Path],
+        filtered_filess: set[Path],
+        filtered_paths: set[Path],
         managed_paths: set[Path],
         status_paths: set[Path],
-        un_managed_paths: set[Path],
         un_man_dirs: set[Path],
-        filtered_paths: set[Path],
     ) -> None:
         for path in {dest_dir} | managed_paths | un_man_dirs:
             nested_status = False
             nested_managed = False
-            nested_filtered = False
-            nested_un_managed = False
+            filtered_dir_children: set[Path] = set()
+            filtered_file_children: set[Path] = set()
+            extended_dir_children: set[Path] = set()
+            extended_file_children: set[Path] = set()
 
             managed = path in self._man_dirs
             is_dest_dir = path == dest_dir
@@ -114,14 +122,20 @@ class ChezmoiTreePaths:
             if is_dest_dir:
                 nested_status = bool(status_paths)
                 nested_managed = bool(managed_paths)
-                nested_filtered = bool(filtered_paths)
-                nested_un_managed = bool(un_managed_paths)
             else:
-                nested_filtered = path_funcs.any_nested_in(
-                    dir_path=path, check_paths=filtered_paths
+                filtered_dir_children, filtered_file_children = (
+                    path_funcs.get_dir_children(
+                        dir_path=path,
+                        check_dir_paths=filtered_dirs,
+                        check_file_paths=filtered_filess,
+                    )
                 )
-                nested_un_managed = path_funcs.any_nested_in(
-                    dir_path=path, check_paths=un_managed_paths
+                extended_dir_children, extended_file_children = (
+                    path_funcs.get_dir_children(
+                        dir_path=path,
+                        check_dir_paths=extended_dirs,
+                        check_file_paths=extended_files,
+                    )
                 )
             if managed:
                 nested_status = path_funcs.any_nested_in(
@@ -134,17 +148,19 @@ class ChezmoiTreePaths:
             self.dir_node_data[path] = NodeData(
                 dir_data=DirData(
                     dest_dir=is_dest_dir,
+                    extended_dir_children=extended_dir_children,
+                    extended_file_children=extended_file_children,
+                    filtered_dir_children=filtered_dir_children,
+                    filtered_file_children=filtered_file_children,
                     nested_managed=nested_managed,
                     nested_status=nested_status,
-                    nested_un_managed=nested_un_managed,
-                    nested_filtered=nested_filtered,
                 ),
                 dir_path=True,
                 exists=exists,
+                filtered=path in filtered_paths,
                 managed=managed,
                 path=path,
                 status=status,
-                filtered=path in filtered_paths,
             )
 
     def load_un_man_children(self, dir_path: Path) -> IterDirResult:
