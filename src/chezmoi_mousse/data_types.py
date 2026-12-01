@@ -6,7 +6,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import BtnLabel, LabelStr, WriteCmd
+from chezmoi_mousse.str_enums import AssertStr, BtnLabel, LabelStr, WriteCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import ReadCmd, StatusCode
@@ -177,14 +177,27 @@ class InteractiveData:
     init_arg: str | None = None
     node_data: NodeData | None = None
 
+    def __post_init__(self) -> None:
+        assert (
+            self.btn_label in BtnLabel.op_chezmoi()
+            and self.path_scope is not None
+            and self.node_data is not None
+            and self.init_arg is None
+        ) or (
+            self.btn_label is BtnLabel.cm_init
+            and self.path_scope is None
+            and self.path_scope is None
+            and self.node_data is None
+        ), AssertStr.bad_value_combo
+
     @property
     def verb_arg(self) -> str:
-        verb_arg: str = ""
-        if self.init_arg is not None:
-            verb_arg = self.init_arg
-        elif self.node_data is not None:
-            verb_arg = str(self.node_data.path)
-        return verb_arg
+        if self.btn_label is BtnLabel.cm_init:
+            return self.init_arg if self.init_arg is not None else ""
+        elif self.btn_label in BtnLabel.op_chezmoi() and self.node_data is not None:
+            return self.node_data.path_str
+        else:
+            raise ValueError(AssertStr.bad_value_combo)
 
 
 @dataclass(slots=True, frozen=True)

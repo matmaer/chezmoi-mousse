@@ -38,6 +38,7 @@ class AssertStr(StrEnum):
     path_not_absolute = "Path needs to be absolute, got relative path"
     process_not_returned = "Process did not return a code"
     unexpected_none = "The value is None, which is unexpected"
+    bad_value_combo = "The value has a bad combination of values."
 
 
 class Chars(StrEnum):
