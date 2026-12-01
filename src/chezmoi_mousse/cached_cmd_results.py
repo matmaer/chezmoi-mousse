@@ -93,6 +93,9 @@ class CachedCommands:
         self._complete_dicts[nd.path] = new_result
         return new_result
 
+    def paths_in_scope(self, path: Path, op_btn: BtnLabel) -> str:
+        return self._complete_dicts[path][op_btn]
+
     async def get_source_path(self, target: Path) -> Path | None:
         if target in self._source_paths:
             return self._source_paths[target]
