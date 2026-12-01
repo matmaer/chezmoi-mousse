@@ -271,8 +271,9 @@ class LabelStr(StrEnum):
     colors = "Colors from ColorVar StrEnum class"
 
     # Interactive tab
-    select_operation_first = "Select an Operation First"
-    ready_to_run = "Ready to run"
+    run_chezmoi_interactive = "Run Interactive Chezmoi Command"
+    select_operation = "Select an Operation To Run a Chezmoi Command"
+    ready_to_run = "Ready To Run Command"
     quit_op = "Asked to quit the operation"
 
     # Init tab

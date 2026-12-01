@@ -345,6 +345,9 @@ class OperateTab(TabPane):
     @on(Button.Pressed)
     def handle_operate_btn(self, event: Button.Pressed) -> None:
         btn_enum = BtnLabel(str(event.button.label))
+        if btn_enum not in BtnLabel.op_chezmoi():
+            return
+        event.stop()
         scope = self.app.cached.paths_in_scope(self.current_node.path, btn_enum)
         data = InteractiveData(
             btn_label=btn_enum, path_scope=scope, node_data=self.current_node

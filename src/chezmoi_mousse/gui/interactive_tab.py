@@ -4,7 +4,13 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import Grid, ItemGrid, ScrollableContainer, VerticalGroup
+from textual.containers import (
+    Grid,
+    Horizontal,
+    ItemGrid,
+    ScrollableContainer,
+    VerticalGroup,
+)
 from textual.reactive import reactive
 from textual.widgets import (
     Button,
@@ -99,15 +105,45 @@ class CmGitConfig(VerticalGroup):
 
 
 class PathsInScope(VerticalGroup):
+    data: reactive[InteractiveData | None] = reactive(None)
+
     def compose(self) -> ComposeResult:
         yield Collapsible(
             Static(LabelStr.not_set, classes=Tcss.cmd_output),
-            title=f"[${ColorVar.text_success}]{'Paths in scope'}[/]",
+            title=f"[${ColorVar.text_success}]{'Paths in Scope'}[/]",
+            collapsed=False,
         )
 
-    def on_mount(self) -> None:
-        self.display = False
-        self.static = self.query_one(Tcss.cmd_output.q, Static)
+    def watch_data(self, data: InteractiveData | None) -> None:
+        if data is None or data.path_scope is None:
+            self.display = False
+            return
+        static = self.query_one(Tcss.cmd_output.q, Static)
+        static.update(data.path_scope)
+        self.display = True
+
+
+class InitContext(VerticalGroup):
+    data: reactive[InteractiveData | None] = reactive(None)
+
+    def compose(self) -> ComposeResult:
+        yield Collapsible(
+            Static(LabelStr.not_set, classes=Tcss.cmd_output),
+            title=f"[${ColorVar.text_success}]{'Init Context'}[/]",
+            collapsed=False,
+        )
+
+    def watch_init_context(self, data: InteractiveData | None) -> None:
+        if (
+            data is None
+            or data.btn_label is not BtnLabel.cm_init
+            or data.path_scope is None
+        ):
+            self.display = False
+            return
+        init_info = data.init_arg if data.init_arg is not None else "no init argument"
+        self.query_one(Tcss.cmd_output.q, Static).update(init_info)
+        self.display = True
 
 
 class CmDiff(Collapsible):
@@ -115,7 +151,7 @@ class CmDiff(Collapsible):
         self.nd = node_data
         self.reverse = reverse
         title = self.pretty_title(node_data)
-        super().__init__(title=title)
+        super().__init__(title=title, collapsed=False)
 
     def on_mount(self) -> None:
         self.collapsible = self.query_exactly_one(Collapsible)
@@ -188,6 +224,33 @@ class SelectPaths(VerticalGroup):
         self.refresh()
 
 
+class ReadyToRun(Horizontal):
+    data: reactive[InteractiveData | None] = reactive(None)
+
+    def compose(self) -> ComposeResult:
+        yield PathsInScope()
+        yield InitContext()
+        yield Static(LabelStr.run_chezmoi_interactive, classes=Tcss.green_label)
+        yield Button(LabelStr.not_set, classes=Tcss.operate_btn)
+
+    def watch_data(self, data: InteractiveData | None) -> None:
+        if data is None:
+            self.display = False
+            return
+        self.update_ready_to_run(self.data)
+
+    @work(exclusive=True, description="update ready to run data")
+    async def update_ready_to_run(self, data: InteractiveData) -> None:
+        paths_in_scope = self.query_exactly_one(PathsInScope)
+        paths_in_scope.data = data
+        init_context = self.query_exactly_one(InitContext)
+        init_context.data = data
+        op_btn = self.query_one(Tcss.operate_btn.q, Button)
+        pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
+        op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
+        op_btn.display = True
+
+
 class InteractiveTab(TabPane):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
@@ -195,28 +258,29 @@ class InteractiveTab(TabPane):
     data: reactive[InteractiveData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        yield Static(LabelStr.select_operation_first, classes=Tcss.main_label)
+        yield Static(LabelStr.run_chezmoi_interactive, classes=Tcss.main_label)
         yield CmGitConfig()
         yield OpHistory()
-        yield PathsInScope()
-        yield Static(LabelStr.not_set, markup=False, classes=Tcss.slim_green_label)
-        yield NavBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
+        yield Static(LabelStr.select_operation, markup=False, classes=Tcss.green_label)
+        yield ReadyToRun()
         yield PromptBtnGroup()
+        yield NavBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
 
     def on_mount(self) -> None:
         self.prompt_future: asyncio.Future[str] | None = None
+        for widget in self.children:
+            if isinstance(widget, (OpHistory, ReadyToRun, PromptBtnGroup)):
+                widget.display = False
+
+        self.operate_btn = self.query_one(Tcss.operate_btn.q, Button)
+        self.operate_btn.display = False
+
         self.process_busy: bool = False
-        self.main_label = self.query_one(Tcss.main_label.q, Static)
         self.op_history = self.query_exactly_one(OpHistory)
         self.op_history.display = False
-        self.paths_in_scope = self.query_exactly_one(PathsInScope)
-
         self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
         self.prompt_buttons = self.prompt_btn_group.query(Button)
-
-        self.cmd_label = self.query_one(Tcss.slim_green_label.q, Static)
-        self.info_label = self.query_one(Tcss.main_label.q, Static)
-
+        self.green_label = self.query_one(Tcss.green_label.q, Static)
         self.loading_timer = self.set_interval(
             interval=BUSY_POLL_INTERVAL, callback=self._check_busy, pause=True
         )
@@ -236,15 +300,11 @@ class InteractiveTab(TabPane):
             await asyncio.sleep(LOADING_START_DELAY)
         self.prompt_btn_group.loading = self.process_busy
 
-    def _collapse_all_collapsibles(self) -> None:
-        for collapsible in self.query(Collapsible):
-            collapsible.collapsed = True
-
     def _handle_cmd_result(self, result: CommandResult) -> None:
         container = self.query_exactly_one(ScrollableContainer)
         container.mount(widgets.cmd_result_collapsible(result))
         self.app.logs_tab.cmd_result = result
-        self.info_label.update(
+        self.green_label.update(
             LogStr.proces_completed
             if result.returncode == 0
             else f"Process exit, returncode {result.returncode})."
@@ -280,8 +340,6 @@ class InteractiveTab(TabPane):
     @work(description="run chezmoi interactive")
     async def _run_interactive(self) -> None:
         assert self.data is not None, AssertStr.unexpected_none
-
-        self._collapse_all_collapsibles()
         last_diff_collapsible: CmDiff | None = None
         last_diff_question: str | None = None
 
@@ -306,7 +364,7 @@ class InteractiveTab(TabPane):
             else:
                 await handle_output(output_before_prompt)
 
-            self.info_label.update(f"{prompt_question} ({'/'.join(options)})?")
+            self.green_label.update(f"{prompt_question} ({'/'.join(options)})?")
             response = await self._await_user_choice(options)
             # Pressing diff again for the same prompt toggles the existing diff
             while (
@@ -357,15 +415,21 @@ class InteractiveTab(TabPane):
             event.stop()
             self.notify(f"not yet implemented {event.button.label}")
 
+    @work(exclusive=True, description="update ready to run data")
+    async def update_widgets(self, data: InteractiveData) -> None:
+        paths_in_scope = self.query_exactly_one(PathsInScope)
+        paths_in_scope.data = data
+        init_context = self.query_exactly_one(InitContext)
+        init_context.data = data
+        if paths_in_scope.display or init_context.display:
+            self.green_label.update(LabelStr.ready_to_run)
+            op_btn = self.query_one(Tcss.operate_btn.q, Button)
+            pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
+            op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
+            op_btn.display = True
+
     def watch_data(self, data: InteractiveData | None) -> None:
         if data is None:
             return
         self.query_children().focus()
-        if data.path_scope is not None:
-            self.notify("setting path scope")
-            self.paths_in_scope.static.update(data.path_scope)
-            self.paths_in_scope.display = True
-        if data.node_data is not None:
-            self.main_label.update(
-                f"Run {data.btn_label} for {data.node_data.path_str}"
-            )
+        self.update_widgets(data)
