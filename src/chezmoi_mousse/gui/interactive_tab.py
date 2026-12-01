@@ -1,27 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import (
-    Grid,
-    Horizontal,
-    ItemGrid,
-    ScrollableContainer,
-    VerticalGroup,
-)
+from textual.containers import Grid, ItemGrid, ScrollableContainer, VerticalGroup
 from textual.reactive import reactive
-from textual.widgets import (
-    Button,
-    Checkbox,
-    Collapsible,
-    Static,
-    TabbedContent,
-    TabPane,
-)
+from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
 
-from chezmoi_mousse import path_funcs, store
+from chezmoi_mousse import store
 from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal, SelectedPathsMsg
 from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, TruthItem
 from chezmoi_mousse.str_enums import (
@@ -31,21 +19,16 @@ from chezmoi_mousse.str_enums import (
     LabelStr,
     LogStr,
     Tcss,
+    TreeName,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
     from pathlib import Path
 
     from textual import getters
     from textual.app import ComposeResult
 
-    from chezmoi_mousse.data_types import (
-        CommandResult,
-        InteractiveData,
-        IterDirResult,
-        NodeData,
-    )
+    from chezmoi_mousse.data_types import CommandResult, InteractiveData, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 __all__ = ["GitConfigGrid", "InteractiveTab"]
@@ -54,6 +37,22 @@ PROMPT_TIMEOUT = 120  # timeout to revert to quit if a prompt is forgotten
 BUSY_POLL_INTERVAL = 0.05  # interval to check for toggling the loading reactive
 LOADING_START_DELAY = 0.15  # delay before loading indicator starts showing
 LOADING_STOP_DELAY = 0.3  # delay before loading indicator stops showing
+
+
+@dataclass
+class CheckboxGroup:
+    select_all: Checkbox
+    items: dict[str, Checkbox] = field(default_factory=dict[str, Checkbox])
+
+    def all_checkboxes(self) -> list[Checkbox]:
+        return [self.select_all, *self.items.values()]
+
+    def set_all(self, checked: bool) -> None:
+        for cb in self.items.values():
+            cb.value = checked
+
+    def selected(self) -> list[str]:
+        return [name for name, cb in self.items.items() if cb.value]
 
 
 class OpHistory(ScrollableContainer): ...
@@ -132,7 +131,7 @@ class InitContext(VerticalGroup):
             collapsed=False,
         )
 
-    def watch_init_context(self, data: InteractiveData | None) -> None:
+    def watch_data(self, data: InteractiveData | None) -> None:
         if (
             data is None
             or data.btn_label is not BtnLabel.cm_init
@@ -165,6 +164,8 @@ class SelectPaths(VerticalGroup):
         app = getters.app(ChezmoiGui)
 
     data: reactive[InteractiveData | None] = reactive(None, init=False)
+    dirs_group: CheckboxGroup | None = None
+    files_group: CheckboxGroup | None = None
 
     def __init__(self) -> None:
         self.dir_path: Path | None = None
@@ -172,59 +173,76 @@ class SelectPaths(VerticalGroup):
 
     def compose(self) -> ComposeResult:
         yield Collapsible(
-            *self._collapsible_contents(),
+            Static(LabelStr.not_set),
             title=f"[${ColorVar.text_success}]{LabelStr.select_add_paths}[/]",
             collapsed=False,
         )
 
     def on_mount(self) -> None:
-        self._checkbox_paths: dict[Checkbox, Path] = {}
-        self._select_all_sections: dict[Checkbox, list[Checkbox]] = {}
+        self.collapsible = self.query_exactly_one(Collapsible)
 
-    def _get_selected_paths(self) -> list[Path]:
-        if self.data is None or self.data.node_data is None:
-            return []
-        return path_funcs.sort_paths(
-            path for checkbox, path in self._checkbox_paths.items() if checkbox.value
-        )
+    def _build_groups(self, data: InteractiveData) -> list[Checkbox]:
+        self.dirs_group = None
+        self.files_group = None
+        widgets: list[Checkbox] = []
 
-    def _create_select_section(
-        self, select_all_label: str, paths: Iterable[Path]
-    ) -> list[Checkbox]:
-        select_all = Checkbox(select_all_label, classes=Tcss.select_all)
-        path_checkboxes: list[Checkbox] = [Checkbox(str(path)) for path in paths]
-        self._select_all_sections[select_all] = path_checkboxes
-        return [select_all, *path_checkboxes]
+        if data.node_data is None:
+            return widgets
 
-    def _collapsible_contents(self) -> list[Checkbox]:
-        if self.dir_path is None:
-            return []
-        dir_children: IterDirResult = path_funcs.get_un_man_children(self.dir_path)
-        if dir_children.error:
-            self.notify(f"dir children has error {dir_children.error}")
-        check_box_list: list[Checkbox] = []
-        if dir_children.dirs:
-            check_box_list.extend(
-                self._create_select_section(LabelStr.select_all_dirs, dir_children.dirs)
+        if data.tree_name is TreeName.extended:
+            dir_children = data.node_data.dir_data.extended_dir_children
+            file_children = data.node_data.dir_data.extended_file_children
+        else:
+            dir_children = data.node_data.dir_data.filtered_dir_children
+            file_children = data.node_data.dir_data.filtered_file_children
+
+        dir_strings = sorted(str(path) for path in dir_children)
+        file_strings = sorted(str(path) for path in file_children)
+
+        if dir_strings:
+            self.dirs_group = CheckboxGroup(
+                select_all=Checkbox(
+                    LabelStr.select_all_dirs, classes=Tcss.select_all_checkbox
+                ),
+                items={name: Checkbox(name) for name in dir_strings},
             )
-        if dir_children.files:
-            check_box_list.extend(
-                self._create_select_section(
-                    LabelStr.select_all_files, dir_children.files
-                )
+            widgets.extend(self.dirs_group.all_checkboxes())
+
+        if file_strings:
+            self.files_group = CheckboxGroup(
+                select_all=Checkbox(
+                    LabelStr.select_all_files, classes=Tcss.select_all_checkbox
+                ),
+                items={name: Checkbox(name) for name in file_strings},
             )
-        return check_box_list
+            widgets.extend(self.files_group.all_checkboxes())
+
+        return widgets
+
+    def _emit_selected_paths(self) -> None:
+        selected: list[str] = []
+        for group in (self.dirs_group, self.files_group):
+            if group is not None:
+                selected.extend(group.selected())
+        self.post_message(SelectedPathsMsg(selected))
+        self.notify(f"Selected ({len(selected)}): {selected}")
+
+        self.post_message(SelectedPathsMsg(selected))
 
     @on(Checkbox.Changed)
-    def _update_selected(self, event: Checkbox.Changed) -> None:
-        # if event.checkbox.name
-        section = self._select_all_sections.get(event.checkbox)
-        if section is None:
-            return
-        for checkbox in section:
-            checkbox.value = event.value
-        selected_paths: list[str] = [str(p) for p in self._get_selected_paths()]
-        self.post_message(SelectedPathsMsg(selected_paths))
+    def handle_new_checkbox_selection(self, event: Checkbox.Changed) -> None:
+        event.stop()
+        for group in (self.dirs_group, self.files_group):
+            if group is None:
+                continue
+            if event.checkbox is group.select_all:
+                group.set_all(event.value)
+                break
+            if not event.value and event.checkbox in group.items.values():
+                if group.select_all.value:
+                    group.select_all.value = False
+                break
+        self.app.call_after_refresh(self._emit_selected_paths)
 
     def watch_data(self, data: InteractiveData | None) -> None:
         if (
@@ -233,54 +251,74 @@ class SelectPaths(VerticalGroup):
             or data.node_data is None
             or data.node_data.file_path
         ):
+            self.dirs_group = None
+            self.files_group = None
             self.display = False
             return
-        # reset
+
+        checkboxes = self._build_groups(data)
+        self.collapsible.remove_children()
+        if checkboxes:
+            self.collapsible.mount(*checkboxes)
         self.dir_path = data.node_data.path
-        self._checkbox_paths: dict[Checkbox, Path] = {}
-        self._select_all_sections: dict[Checkbox, list[Checkbox]] = {}
         self.display = True
-        self.refresh()
+        self.app.call_after_refresh(self._emit_selected_paths)
 
 
-class ReadyToRun(Horizontal):
+class ReadyToRun(VerticalGroup):
     data: reactive[InteractiveData | None] = reactive(None)
 
     def compose(self) -> ComposeResult:
         yield PathsInScope()
-        if (
-            self.data is not None
-            and self.data.node_data is not None
-            and self.data.node_data.dir_path
-        ):
-            yield InitContext()
+        yield InitContext()
         yield SelectPaths()
         yield Static(LabelStr.run_chezmoi_interactive, classes=Tcss.green_label)
         yield Button(LabelStr.not_set, classes=Tcss.operate_btn)
 
+    def on_mount(self) -> None:
+        self.paths_in_scope = self.query_exactly_one(PathsInScope)
+        self.select_paths = self.query_exactly_one(SelectPaths)
+        self.init_context = self.query_exactly_one(InitContext)
+        self.green_label = self.query_one(Tcss.green_label.q, Static)
+
     def watch_data(self, data: InteractiveData | None) -> None:
+
         if data is None:
             self.display = False
             return
+        self.notify(f"paths in scope\n{data.path_scope}")
+        self.display = False
         self.update_ready_to_run(self.data)
 
-    @work(exclusive=True, description="update ready to run data")
-    async def update_ready_to_run(self, data: InteractiveData) -> None:
-        self.green_label = self.query_one(Tcss.green_label.q, Static)
-        paths_in_scope = self.query_exactly_one(PathsInScope)
-        paths_in_scope.data = data
-        init_context = self.query_exactly_one(InitContext)
-        init_context.data = data
+    @work(exclusive=True, description="update ReadyToRun data")
+    async def update_ready_to_run(self, data: InteractiveData | None) -> None:
+        if data is None:
+            return
+        if data.node_data is not None and data.btn_label in BtnLabel.op_chezmoi():
+            if data.btn_label is BtnLabel.chezmoi_add and data.node_data.dir_path:
+                self.select_paths.data = data
+                self.select_paths.data = data
+            self.paths_in_scope.data = data
+            self.paths_in_scope.display = True
+        elif data.btn_label is BtnLabel.cm_init:
+            self.init_context.data = data
+            self.init_context.display = True
+        else:
+            return
+
         op_btn = self.query_one(Tcss.operate_btn.q, Button)
         pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
         op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
         op_btn.display = True
-        if paths_in_scope.display or init_context.display:
-            self.green_label.update(LabelStr.ready_to_run)
-            op_btn = self.query_one(Tcss.operate_btn.q, Button)
-            pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
-            op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
-            op_btn.display = True
+
+        if not (self.paths_in_scope.display or self.init_context.display):
+            return
+        self.green_label.update(LabelStr.ready_to_run)
+        op_btn = self.query_one(Tcss.operate_btn.q, Button)
+        pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
+        op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
+        op_btn.display = True
+        self.display = True
 
 
 class InteractiveTab(TabPane):
@@ -306,24 +344,16 @@ class InteractiveTab(TabPane):
 
         self.operate_btn = self.query_one(Tcss.operate_btn.q, Button)
         self.operate_btn.display = False
-
+        self.nav_btn_horizontal = self.query_exactly_one(NavBtnHorizontal)
+        self.ready_to_run = self.query_exactly_one(ReadyToRun)
         self.process_busy: bool = False
         self.op_history = self.query_exactly_one(OpHistory)
-        self.op_history.display = False
         self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
         self.prompt_buttons = self.prompt_btn_group.query(Button)
         self.green_label = self.query_one(Tcss.green_label.q, Static)
         self.loading_timer = self.set_interval(
             interval=BUSY_POLL_INTERVAL, callback=self._check_busy, pause=True
         )
-
-    def _reset_for_new_operation(self) -> None:
-        self.process_busy: bool = False
-        self.prompt_future: asyncio.Future[str] | None = None
-        tc = self.app.query_exactly_one(TabbedContent)
-        for tab_pane in tc.query(TabPane).results():
-            if tab_pane.id != self.id:
-                self.notify("Have to update")
 
     async def _check_busy(self) -> None:
         if not self.process_busy and self.prompt_btn_group.loading:
@@ -441,11 +471,15 @@ class InteractiveTab(TabPane):
 
     @work(exclusive=True, description="update ready to run data")
     async def update_widgets(self, data: InteractiveData) -> None:
-        ready_to_run = self.query_exactly_one(ReadyToRun)
-        ready_to_run.data = data
+        self.ready_to_run.data = data
+        if data.path_scope:
+            self.nav_btn_horizontal.display = False
+        else:
+            self.nav_btn_horizontal.display = True
 
     def watch_data(self, data: InteractiveData | None) -> None:
         if data is None:
             return
+        self.notify(f"received {data}")
         self.query_children().focus()
         self.update_widgets(data)

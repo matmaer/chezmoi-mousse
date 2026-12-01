@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from chezmoi_mousse.str_enums import AssertStr, BtnLabel, LabelStr, WriteCmd
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import ReadCmd, StatusCode
+    from chezmoi_mousse.str_enums import ReadCmd, StatusCode, TreeName
 
 
 __all__ = [
@@ -173,9 +173,10 @@ class InitData:
 @dataclass(slots=True)
 class InteractiveData:
     btn_label: BtnLabel
-    path_scope: str | None = None
+    tree_name: TreeName
     init_arg: str | None = None
     node_data: NodeData | None = None
+    path_scope: str | None = None
 
     def __post_init__(self) -> None:
         assert (

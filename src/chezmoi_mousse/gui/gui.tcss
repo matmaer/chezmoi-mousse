@@ -202,7 +202,7 @@ SelectPaths>Collapsible {
     margin-right: 1;
     width: 1fr;
 
-    &.select_all {
+    &.select_all_checkbox {
       background: $panel;
       background-tint: $panel;
       border-bottom: inner $panel;

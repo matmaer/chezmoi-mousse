@@ -563,7 +563,7 @@ class Tcss(StrEnum):
     op_modal_collapsible = auto()
     operate_btn = auto()
     prompt_btn = auto()
-    select_all = auto()
+    select_all_checkbox = auto()
     splash_log = auto()
     tree_header = auto()
 

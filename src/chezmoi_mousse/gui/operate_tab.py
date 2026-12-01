@@ -345,12 +345,16 @@ class OperateTab(TabPane):
     @on(Button.Pressed)
     def handle_operate_btn(self, event: Button.Pressed) -> None:
         btn_enum = BtnLabel(str(event.button.label))
-        if btn_enum not in BtnLabel.op_chezmoi():
+        tree_name = self.current_displayed_tree.name
+        if btn_enum not in BtnLabel.op_chezmoi() or tree_name is None:
             return
         event.stop()
-        scope = self.app.cached.paths_in_scope(self.current_node.path, btn_enum)
+        current_node = self.current_node
         data = InteractiveData(
-            btn_label=btn_enum, path_scope=scope, node_data=self.current_node
+            btn_label=btn_enum,
+            tree_name=TreeName(tree_name),
+            path_scope=self.app.cached.paths_in_scope(current_node.path, btn_enum),
+            node_data=current_node,
         )
         self.app.interactive_tab.data = data
 
