@@ -178,7 +178,7 @@ class PathView(ItemGrid):
     node_data: reactive[NodeData | None] = reactive(None, init=False)
 
     def __init__(self) -> None:
-        super().__init__(min_column_width=len(LabelStr.has_nested_un_man) + 9)
+        super().__init__(min_column_width=len(LabelStr.has_nested_un_man) + 7)
 
     def compose(self) -> ComposeResult:
         yield TruthItem(LabelStr.is_managed)

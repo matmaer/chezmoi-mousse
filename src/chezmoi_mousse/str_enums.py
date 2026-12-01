@@ -287,10 +287,10 @@ class LabelStr(StrEnum):
     un_man_dir = "Un-managed Directory"
 
     # Operate tab PathInfo labels
-    has_nested_status = "Has nested status paths"
+    has_nested_status = "Has nested status"
     is_managed = "Is managed"
-    has_nested_managed = "Has nested managed paths"
-    has_nested_un_man = "Has nested un-managed paths"
+    has_nested_managed = "Has nested managed"
+    has_nested_un_man = "Has nested un-managed"
     path_exists = "Exists on disk"
     path_has_status = "Has a status"
 
