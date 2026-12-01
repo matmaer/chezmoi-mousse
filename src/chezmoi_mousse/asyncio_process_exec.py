@@ -299,7 +299,7 @@ async def create_interactive_process(
             interactive_approved=interactive_approved,
             pretty_cmd=exec_data.pretty_cmd,
             returncode=returncode,
-            std_err=std_err,
-            std_out=b"".join(stdout_chunks).decode("utf-8", errors="replace"),
+            std_err=std_err.strip(),
+            std_out=b"".join(stdout_chunks).decode("utf-8", errors="replace").strip(),
             time_stamp=f"{datetime.now().strftime('%H:%M:%S')}",
         )
