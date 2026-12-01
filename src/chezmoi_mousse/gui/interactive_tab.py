@@ -111,9 +111,6 @@ class PathsInScope(VerticalGroup):
 
 
 class CmDiff(Collapsible):
-    if TYPE_CHECKING:
-        app = getters.app(ChezmoiGui)
-
     def __init__(self, node_data: NodeData, reverse: bool) -> None:
         self.nd = node_data
         self.reverse = reverse
