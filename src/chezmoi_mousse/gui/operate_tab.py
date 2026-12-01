@@ -10,6 +10,7 @@ from textual.widgets import Button, RadioButton, RadioSet, Static, TabPane, Tree
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.cached_cmd_results import CachedCommands
+from chezmoi_mousse.data_types import InteractiveData
 from chezmoi_mousse.gui.common.actionables import (
     OperateBtnGroup,
     ShowTreeQidMsg,
@@ -339,6 +340,13 @@ class OperateTab(TabPane):
         if event.button.label == BtnLabel.collapse:
             event.stop()
             self.current_displayed_tree.collapse_bottom_level()
+
+    @on(Button.Pressed)
+    def handle_operate_btn(self, event: Button.Pressed) -> None:
+        btn_enum = BtnLabel(str(event.button.label))
+        scope = self.app.cached.paths_in_scope(self.app.current_node.path, btn_enum)
+        data = InteractiveData(btn_label=btn_enum, path_scope=scope)
+        self.app.interactive_tab.data = data
 
     @on(ShowTreeQidMsg)
     def handle_show_tree(self, msg: ShowTreeQidMsg) -> None:

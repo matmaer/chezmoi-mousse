@@ -84,13 +84,16 @@ class CmGitConfig(VerticalGroup):
         return ItemGrid(*children, min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
 
 
-class PathsInScope(Collapsible):
-    def __init__(self, path_scope: str) -> None:
-        super().__init__(
-            Static(path_scope, markup=False, classes=Tcss.cmd_output),
+class PathsInScope(VerticalGroup):
+    def compose(self) -> ComposeResult:
+        yield Collapsible(
+            Static(LabelStr.not_set, classes=Tcss.cmd_output),
             title=f"[${ColorVar.text_success}]{'Paths in scope'}[/]",
-            collapsed=False,
         )
+
+    def on_mount(self) -> None:
+        self.display = False
+        self.static = self.query_one(Tcss.cmd_output.q, Static)
 
 
 class CmDiff(Collapsible):
@@ -184,6 +187,7 @@ class InteractiveTab(TabPane):
         yield Static(LabelStr.select_operation_first, classes=Tcss.main_label)
         yield CmGitConfig()
         yield WidgetHistory()
+        yield PathsInScope()
         yield Static(LabelStr.not_set, markup=False, classes=Tcss.slim_green_label)
         yield NavBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
         yield PromptBtnGroup()
@@ -193,6 +197,8 @@ class InteractiveTab(TabPane):
         self.process_busy: bool = False
         self.main_label = self.query_one(Tcss.main_label.q, Static)
         self.widget_history = self.query_exactly_one(WidgetHistory)
+        self.widget_history.display = False
+        self.paths_in_scope = self.query_exactly_one(PathsInScope)
         self.interaction = self.query_exactly_one(ScrollableContainer)
 
         self.prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
@@ -341,13 +347,6 @@ class InteractiveTab(TabPane):
         finally:
             self.process_busy = False
 
-    def on_show(self) -> None:
-        self.update_data()
-        first_btn = self.query(Button).first()
-        first_btn.focus()
-
-    def update_data(self) -> None: ...
-
     @on(Button.Pressed)
     def handle_prompt_btn_pressed(self, event: Button.Pressed) -> None:
         prompt_btn_group = self.query_exactly_one(PromptBtnGroup)
@@ -360,9 +359,12 @@ class InteractiveTab(TabPane):
             event.stop()
             self.notify(f"not yet implemented {event.button.label}")
 
-    def watch_data(self, data: InteractiveData) -> None:
-        self.process_busy: bool = False
-        self.path_scope = data.path_scope
-        nd = data.node_data
-        if data.btn_label == BtnLabel.chezmoi_add and nd is not None and nd.dir_path:
-            self.interaction.mount(SelectPaths(nd.path))
+    def watch_data(self, data: InteractiveData | None) -> None:
+        if data is None:
+            return
+        self.query_children().focus()
+        scope = data.path_scope
+        if scope is not None:
+            self.notify("setting path scope")
+            self.paths_in_scope.static.update(scope)
+            self.paths_in_scope.display = True
