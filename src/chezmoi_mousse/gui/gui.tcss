@@ -443,6 +443,8 @@ Static {
   &.green_label {
     background-tint: $panel;
     background: $panel;
+    border-bottom: inner $panel;
+    border-top: inner $panel;
     color: $text-success;
     width: 1fr;
   }
