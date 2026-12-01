@@ -16,7 +16,7 @@ from textual.widgets import (
 )
 
 from chezmoi_mousse import path_funcs, store
-from chezmoi_mousse.gui.common import widget_factory
+from chezmoi_mousse.gui.common import widgets
 from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal
 from chezmoi_mousse.str_enums import (
     AssertStr,
@@ -78,7 +78,7 @@ class CmGitConfig(VerticalGroup):
 
     def cm_config_children(self) -> ItemGrid:
         children: Iterable[Widget] = (
-            widget_factory.truth_widget(label, truth)
+            widgets.truth_widget(label, truth)
             for label, truth in store.init_data.git_cfg_dict.items()
         )
         return ItemGrid(*children, min_column_width=len(BtnLabel.chezmoi_destroy) + 2)
@@ -232,7 +232,7 @@ class InteractiveTab(TabPane):
 
     def _handle_cmd_result(self, result: CommandResult) -> None:
         container = self.query_exactly_one(ScrollableContainer)
-        container.mount(widget_factory.cmd_result_collapsible(result))
+        container.mount(widgets.cmd_result_collapsible(result))
         self.app.logs_tab.cmd_result = result
         self.info_label.update(
             LogStr.proces_completed
@@ -311,13 +311,9 @@ class InteractiveTab(TabPane):
                 response = await self._await_user_choice(options)
 
             if response == "no":
-                self.interaction.mount(
-                    widget_factory.truth_widget(prompt_question, False)
-                )
+                self.interaction.mount(widgets.truth_widget(prompt_question, False))
             elif response == "yes":
-                self.interaction.mount(
-                    widget_factory.truth_widget(prompt_question, True)
-                )
+                self.interaction.mount(widgets.truth_widget(prompt_question, True))
             elif response == "quit":
                 self.interaction.mount(
                     Static(LabelStr.quit_op, classes=Tcss.slim_green_label)

@@ -9,7 +9,7 @@ from textual.reactive import reactive
 from textual.widgets import Static, TabPane
 
 from chezmoi_mousse import parsers
-from chezmoi_mousse.gui.common import widget_factory
+from chezmoi_mousse.gui.common import widgets
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr, ReadCmd
 
 if TYPE_CHECKING:
@@ -57,7 +57,7 @@ class LogsTab(TabPane):
         self._mount_collapsible(self.dump_config_result)
 
     def _mount_collapsible(self, cr: CommandResult) -> None:
-        self.scroll.mount(widget_factory.cmd_result_collapsible(cr))
+        self.scroll.mount(widgets.cmd_result_collapsible(cr))
 
     def mount_in_log(
         self, msg: str, cv: Cv = Cv.secondary, start: bool = False
