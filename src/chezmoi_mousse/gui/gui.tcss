@@ -329,16 +329,19 @@ Button {
 Collapsible {
   border: none;
   padding: 0;
-  margin-left: 0;
+  margin: 0;
+  width: 100%;
+  scrollbar-gutter: stable;
+  text-wrap: nowrap;
 
   &>Contents {
     border-bottom: wide $surface;
     border-top: inner $surface;
     background: $surface;
     background-tint: $surface;
-    padding-left: 1;
-    padding-right: 1;
+    padding: 0 1;
     margin-left: 1;
+    text-wrap: nowrap;
   }
 }
 
@@ -347,6 +350,7 @@ CollapsibleTitle {
   margin: 0;
   padding: 0;
   text-style: none;
+  text-wrap: nowrap;
 
   &:hover {
     text-style: bold;
@@ -363,9 +367,7 @@ Grid {
   grid-gutter: 0 1;
 }
 
-LogsTab>ScrollableContainer {
-  scrollbar-gutter: stable;
-}
+
 
 TruthItem {
   height: auto;
@@ -480,9 +482,11 @@ Static {
   }
 
   &.cmd_output {
+    border-title-color: $success-muted;
+    border-top: wide $success-muted;
     background: $surface;
     background-tint: $surface;
-    padding: 0 1 1 1;
+    padding: 1;
   }
 
   &.info {

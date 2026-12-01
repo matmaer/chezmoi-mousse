@@ -22,9 +22,8 @@ from textual.widgets import (
 )
 
 from chezmoi_mousse import path_funcs, store
-from chezmoi_mousse.gui.common import widgets
 from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal
-from chezmoi_mousse.gui.common.widgets import TruthItem
+from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, TruthItem
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
@@ -302,7 +301,7 @@ class InteractiveTab(TabPane):
 
     def _handle_cmd_result(self, result: CommandResult) -> None:
         container = self.query_exactly_one(ScrollableContainer)
-        container.mount(widgets.cmd_result_collapsible(result))
+        container.mount(CmdResultCollapsible(cr=result))
         self.app.logs_tab.cmd_result = result
         self.green_label.update(
             LogStr.proces_completed

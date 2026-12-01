@@ -3,46 +3,66 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from rich.markup import escape
-from textual.containers import Horizontal
+from textual.containers import Horizontal, VerticalGroup
 from textual.reactive import reactive
 from textual.widgets import Collapsible, Label, Static
 
-from chezmoi_mousse.str_enums import ColorVar, LabelStr, LogStr, ReadCmd, Tcss
+from chezmoi_mousse.str_enums import BorderStr, ColorVar, ReadCmd, Tcss
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
 
     from chezmoi_mousse.data_types import CommandResult
+    from chezmoi_mousse.str_enums import LabelStr
 
 
 __all__ = ["TruthItem"]
 
 
-def cmd_result_collapsible(cr: CommandResult) -> Collapsible:
-    rc = cr.returncode
-    appr = cr.interactive_approved
-    color = f"${ColorVar.text_success}" if rc == 0 else f"${ColorVar.text_warning}"
-    suffix = f"(returncode {rc})"
-    suffix_color = f"${ColorVar.foreground_darken_3}"
-    if cr.cmd_enum in ReadCmd.managed_commands():
-        parsed_count = f"parsed {len(cr.out_list)} paths"
-        suffix = suffix.replace(")", f", {parsed_count})")
-    elif "--dry-run" in cr.long_cmd:
-        color = f"${ColorVar.text_primary}"
-    elif appr is False:
-        suffix = "(no operations approved)"
-    ts = cr.time_stamp
-    title = f"[{color}][{ts}] {escape(cr.pretty_cmd)}[/] [{suffix_color}]{suffix}[/]"
-    curated_stdout = cr.std_out or f"{LogStr.no_stdout}"
-    curated_stderr = cr.std_err or f"{LogStr.no_stderr}"
-    contents: list[Label | Static] = [
-        Static(cr.long_cmd, markup=False, classes=Tcss.slim_blue_label)
-    ]
-    contents.append(Static(LabelStr.stdout_output, classes=Tcss.green_no_border))
-    contents.append(Static(f"{curated_stdout}", markup=False, classes=Tcss.cmd_output))
-    contents.append(Static(LabelStr.stderr_output, classes=Tcss.green_no_border))
-    contents.append(Static(f"{curated_stderr}", markup=False, classes=Tcss.cmd_output))
-    return Collapsible(*contents, title=title)
+class CmdResultCollapsible(VerticalGroup):
+    def __init__(self, *, cr: CommandResult) -> None:
+        self.cr = cr
+        super().__init__()
+
+    def compose(self) -> ComposeResult:
+        yield Collapsible(
+            *self.cmd_result_content(self.cr), title=self.get_title(self.cr)
+        )
+
+    def get_title(self, cr: CommandResult) -> str:
+        rc = cr.returncode
+        appr = cr.interactive_approved
+        color = f"${ColorVar.text_success}" if rc == 0 else f"${ColorVar.text_warning}"
+        suffix = f"(returncode {rc})"
+        suffix_color = f"${ColorVar.foreground_darken_3}"
+        if cr.cmd_enum in ReadCmd.managed_commands():
+            parsed_count = f"parsed {len(cr.out_list)} paths"
+            suffix = suffix.replace(")", f", {parsed_count})")
+        elif "--dry-run" in cr.long_cmd:
+            color = f"${ColorVar.text_primary}"
+        elif appr is False:
+            suffix = "(no operations approved)"
+        ts = cr.time_stamp
+        title = (
+            f"[{color}][{ts}] {escape(cr.pretty_cmd)}[/] [{suffix_color}]{suffix}[/]"
+        )
+        return title
+
+    def cmd_result_content(self, cr: CommandResult) -> list[Static]:
+        result = [Static(cr.long_cmd, markup=False, classes=Tcss.slim_blue_label)]
+
+        stdout = Static(cr.std_out, markup=False, classes=Tcss.cmd_output)
+        stdout = stdout.set_styles("padding: 0 1;") if not cr.std_out else stdout
+        stdout_border = BorderStr.stdout if cr.std_out else BorderStr.stdout_no_output
+        stdout.border_title = stdout_border
+
+        stderr = Static(cr.std_err, markup=False, classes=Tcss.cmd_output)
+        stderr = stderr.set_styles("padding: 0 1;") if not cr.std_err else stderr
+        stderr_border = BorderStr.stderr if cr.std_err else BorderStr.stderr_no_output
+        stderr.border_title = stderr_border
+
+        result.extend([stdout, stderr])
+        return result
 
 
 class TruthItem(Horizontal):

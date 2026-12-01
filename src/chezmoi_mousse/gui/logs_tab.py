@@ -9,7 +9,7 @@ from textual.reactive import reactive
 from textual.widgets import Static, TabPane
 
 from chezmoi_mousse import parsers
-from chezmoi_mousse.gui.common import widgets
+from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr, ReadCmd
 
 if TYPE_CHECKING:
@@ -41,8 +41,8 @@ class LogsTab(TabPane):
     def on_mount(self) -> None:
         self.scroll = self.query_exactly_one(ScrollableContainer)
         self.mount_in_log(LogStr.app_log_initialized, Cv.foreground_darken_1)
-        self._mount_collapsible(self.cr)
-        self._log_initial()
+        if "debug" in self.app.features:
+            self.mount_in_log(LogStr.debug_tab_enabled, Cv.warning_darken_3)
 
     def _log_static(self, msg: str, cv: Cv, *, start: bool = False) -> Static:
         log_time = parsers.get_log_time()
@@ -51,29 +51,24 @@ class LogsTab(TabPane):
             cv = Cv.accent_darken_3
         return Static(f"  [${cv}]{log_time} {escape(msg)}[/]")
 
-    @work(description="Log initial application messages")
-    async def _log_initial(self) -> None:
-        if "debug" in self.app.features:
-            self.mount_in_log(LogStr.debug_tab_enabled, Cv.warning_darken_3)
+    @work(description="Mount CommandResult collapsible")
+    async def _mount_collapsible(self, cr: CommandResult) -> None:
+        await self.scroll.mount(CmdResultCollapsible(cr=cr))
 
-    def _mount_collapsible(self, cr: CommandResult) -> None:
-        self.scroll.mount(widgets.cmd_result_collapsible(cr))
-        self.scroll.scroll_end()
-
-    def mount_in_log(
+    @work(description="Mount Static in LogsTab")
+    async def mount_in_log(
         self, msg: str, cv: Cv = Cv.secondary, start: bool = False
     ) -> None:
         log_static = self._log_static(msg, cv, start=start)
-        self.scroll.mount(log_static)
-        self.scroll.scroll_end()
+        await self.scroll.mount(log_static)
 
     @work(description="Log chezmoi doctor output")
     async def log_chezmoi_doctor(self, cr: CommandResult) -> None:
+        scroll = self.query_exactly_one(ScrollableContainer)
         self.mount_in_log(LogStr.doctor_section, start=True)
         self._mount_collapsible(cr)
         log_statics: Iterable[Static] = []
-        dr_lines = cr.out_list
-        first_col: list[str] = [line.split()[0] for line in dr_lines if line.strip()]
+        first_col: list[str] = [line.split()[0] for line in cr.out_list if line.strip()]
         nothing_serious = True
         if "error" in first_col:
             static = self._log_static(LogStr.doctor_errors_found, Cv.text_error)
@@ -87,7 +82,7 @@ class LogsTab(TabPane):
             static = self._log_static(LogStr.doctor_warnings_found, Cv.text_warning)
             log_statics.append(static)
             nothing_serious = False
-        if "not set" in dr_lines:
+        if "not set" in cr.out_list:
             static = self._log_static(LogStr.doctor_not_set_found, Cv.text_warning)
             log_statics.append(static)
         if nothing_serious:
@@ -96,7 +91,7 @@ class LogsTab(TabPane):
         else:
             static = self._log_static(LogStr.doctor_minor_issues_found, Cv.text_warning)
             log_statics.append(static)
-        self.scroll.mount_all(log_statics)
+        scroll.mount_all(log_statics)
 
     def watch_cmd_result(self, cmd_result: CommandResult | None) -> None:
         if cmd_result is None:

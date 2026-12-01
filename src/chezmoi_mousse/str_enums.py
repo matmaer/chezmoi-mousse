@@ -65,6 +65,13 @@ class BindingDescription(StrEnum):
     minimize = "Minimize"
 
 
+class BorderStr(StrEnum):
+    stderr = " stderr "
+    stdout = " stdout "
+    stderr_no_output = " stderr: no output "
+    stdout_no_output = " stdout: no output "
+
+
 class BtnLabel(StrEnum):
     # Main tabs
     operate = "Operate"
@@ -334,10 +341,6 @@ class LabelStr(StrEnum):
     context = "Context"
     not_set = "Not Set"
 
-    # CommandResult collapsible sections
-    stderr_output = "Output from stderr"
-    stdout_output = "Output from stdout"
-
     @property
     def q(self) -> str:
         return f"#{self.name}"
@@ -359,8 +362,6 @@ class LogStr(StrEnum):
     doctor_not_set_found = "See the Config tab for commands not set"
     doctor_section = "Chezmoi doctor output"
     doctor_warnings_found = "See the Config tab for warnings"
-    no_stderr = "No output on stderr"
-    no_stdout = "No output on stdout"
     not_implemented = "Feature not yet implemented"
     proces_completed = "Process completed"
     start_config_tab_commands = "Start Config tab commands"
