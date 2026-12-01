@@ -316,7 +316,7 @@ class ChezmoiGui(App[str]):
             assert worker.result is not None, AssertStr.unexpected_none
             self.logs_tab.cmd_result = worker.result
             if worker.result.out_list:
-                return "\n".join(f"{Chars.bullet} {item}" for item in paths)
+                return "\n".join(f"{item}" for item in paths)
             return ""
 
         scope_workers: dict[BtnLabel, Worker[str]] = {
