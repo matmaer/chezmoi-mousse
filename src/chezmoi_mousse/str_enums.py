@@ -596,8 +596,6 @@ def _get_pretty_flag(flag: str, default: str | None) -> str:
 
 
 def _format_pretty_cmd(args: tuple[str, ...]) -> str:
-    # Only flags explicitly listed here are shown in the short pretty_cmd,
-    # mapped to their clean .pretty_flag form.
     short_flag_map: dict[str, str] = {
         _GlobalFlag.dry_run_true: _GlobalFlag.dry_run_true.pretty_flag,
         _ChezmoiDiffFlags.reverse_true: _ChezmoiDiffFlags.reverse_true.pretty_flag,
@@ -606,7 +604,7 @@ def _format_pretty_cmd(args: tuple[str, ...]) -> str:
     }
 
     # Plumbing/noise tokens that aren't key=value flags
-    ignored_tokens = {
+    ignored_tokens: set[str] = {
         *_ChezmoiGitArgs.global_args.value,
         *_ChezmoiGitArgs.git_log_args.value,
         _ChezmoiGitArgs.verbose.value,
