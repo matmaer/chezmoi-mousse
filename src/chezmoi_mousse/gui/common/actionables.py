@@ -20,6 +20,7 @@ __all__ = [
     "NavBtnHorizontal",
     "NavBtnVertical",
     "OperateBtnGroup",
+    "SelectedPathsMsg",
     "ShowTreeQidMsg",
     "TreeBtnGroup",
     "TreeSwitchGroup",
@@ -29,6 +30,12 @@ __all__ = [
 class ShowTreeQidMsg(Message):
     def __init__(self, tree_id_q: str) -> None:
         self.tree_id_q = tree_id_q
+        super().__init__()
+
+
+class SelectedPathsMsg(Message):
+    def __init__(self, paths: list[str]) -> None:
+        self.paths = paths
         super().__init__()
 
 
