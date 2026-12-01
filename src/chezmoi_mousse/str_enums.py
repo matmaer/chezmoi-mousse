@@ -586,13 +586,35 @@ class TreeName(StrEnum):
 ##############################################
 
 
-def _get_pretty_flag(flag: str, default: str | None) -> str:
+def _get_bool_flag(flag: str, default: str | None) -> str:
     flag_name, flag_value = flag.split("=", 1)
     if flag_value == default:
         return ""
     if default == "false" and flag_value == "true":
         return flag_name
     return flag
+
+
+def _flags_to_filter(flag: str, long_cmd: bool) -> bool:
+    filter_always = {
+        _GlobalFlag.color_off.value,
+        _GlobalFlag.progress_false.value,
+        _GlobalFlag.debug_false.value,
+        _GlobalFlag.less_interactive_false.value,
+        _GlobalFlag.no_pager_true.value,
+        _GlobalFlag.source_path_false.value,
+        *_ChezmoiGitArgs.global_args.value,
+        *_ChezmoiGitArgs.git_log_args.value,
+        _ChezmoiGitArgs.verbose.value,
+    }
+    filter_from_pretty_cmd = {
+        _GlobalFlag.error_on_conflict_false.value,
+        _GlobalFlag.no_tty_true.value,
+        _GlobalFlag.skip_secrets_true.value,
+        _ChezmoiGitArgs.verbose.value,
+    }
+    filters = filter_always if long_cmd else filter_always | filter_from_pretty_cmd
+    return flag in filters
 
 
 def _format_pretty_cmd(args: tuple[str, ...]) -> str:
@@ -604,22 +626,17 @@ def _format_pretty_cmd(args: tuple[str, ...]) -> str:
     }
 
     # Plumbing/noise tokens that aren't key=value flags
-    ignored_tokens: set[str] = {
-        *_ChezmoiGitArgs.global_args.value,
-        *_ChezmoiGitArgs.git_log_args.value,
-        _ChezmoiGitArgs.verbose.value,
-    }
 
     parts: list[str] = []
     for arg in args:
+        if _flags_to_filter(arg, long_cmd=False):
+            continue
         if arg in short_flag_map:
             pretty = short_flag_map[arg]
             if pretty:
                 parts.append(pretty)
         elif arg.startswith("--") and arg != _ChezmoiGitArgs.option_terminator.value:
             # Drop all other global and subcommand flags
-            continue
-        elif arg in ignored_tokens:
             continue
         else:
             parts.append(arg)
@@ -644,6 +661,8 @@ def _format_long_pretty_cmd(args: tuple[str, ...]) -> str:
 
     parts: list[str] = []
     for arg in args:
+        if _flags_to_filter(arg, long_cmd=True):
+            continue
         if arg in flag_map:
             pretty = flag_map[arg]
             if pretty:
@@ -686,25 +705,10 @@ class _GlobalFlag(StrEnum):
     mode_file = "--mode=file"
 
     @property
-    def _hidden_flags(self) -> tuple[str, ...]:
-        return (
-            _GlobalFlag.color_off.value,
-            _GlobalFlag.progress_false.value,
-            _GlobalFlag.debug_false.value,
-            _GlobalFlag.less_interactive_false.value,
-            _GlobalFlag.no_pager_true.value,
-            _GlobalFlag.no_tty_true.value,
-            _GlobalFlag.skip_secrets_true.value,
-            _GlobalFlag.source_path_false.value,
-        )
-
-    @property
     def pretty_flag(self) -> str:
-        if self.value in self._hidden_flags:
-            return ""
         if self is _GlobalFlag.mode_file:
             return self.value
-        return _get_pretty_flag(self.value, "false")
+        return _get_bool_flag(self.value, "false")
 
 
 class _ChezmoiGitArgs(Enum):
@@ -804,7 +808,7 @@ class _InitFlags(StrEnum):
             default = "false"
         else:
             default = None
-        return _get_pretty_flag(self.value, default)
+        return _get_bool_flag(self.value, default)
 
 
 class _ManagedFlags(StrEnum):
@@ -822,9 +826,9 @@ class _ManagedFlags(StrEnum):
             return ""
         flag_name = self.value.split("=", 1)[0]
         if flag_name == "--recursive":
-            return _get_pretty_flag(self.value, "true")
+            return _get_bool_flag(self.value, "true")
         if flag_name == "--tree":
-            return _get_pretty_flag(self.value, "false")
+            return _get_bool_flag(self.value, "false")
         return self.value
 
 
@@ -841,7 +845,7 @@ class _ChezmoiAddFlags(StrEnum):
         if flag_name == "--secrets":
             return ""
         default = "false" if flag_name == "--prompt" else "true"
-        return _get_pretty_flag(self.value, default)
+        return _get_bool_flag(self.value, default)
 
 
 class _ChezmoiDiffFlags(StrEnum):
@@ -850,7 +854,7 @@ class _ChezmoiDiffFlags(StrEnum):
 
     @property
     def pretty_flag(self) -> str:
-        return _get_pretty_flag(self.value, "false")
+        return _get_bool_flag(self.value, "false")
 
 
 class ReadCmd(Enum):
