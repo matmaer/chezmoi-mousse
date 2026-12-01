@@ -13,7 +13,7 @@ from textual import on, work
 from textual.app import App
 from textual.binding import Binding
 from textual.scrollbar import ScrollBar, ScrollBarRender
-from textual.widgets import Button, Footer, RadioButton, TabbedContent, Tabs
+from textual.widgets import Footer, RadioButton, TabbedContent, Tabs
 
 from chezmoi_mousse import store
 from chezmoi_mousse.asyncio_process_exec import (
@@ -22,7 +22,6 @@ from chezmoi_mousse.asyncio_process_exec import (
 )
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
-from chezmoi_mousse.data_types import InteractiveData
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import (
     DebugOpBtnGroup,
@@ -207,6 +206,7 @@ class ChezmoiGui(App[str]):
         tc = self.query_exactly_one(TabbedContent)
 
         await tc.add_pane(InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init))
+        self.init_tab = self.query_exactly_one(InitTab)
 
         await tc.add_pane(LogsTab(dump_cfg_cr))
         self.logs_tab = self.query_exactly_one(LogsTab)
@@ -245,6 +245,7 @@ class ChezmoiGui(App[str]):
             InteractiveTab(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive),
             after=BtnLabel.operate.pane_id,
         )
+        self.interactive_tab = self.query_exactly_one(InteractiveTab)
         tc.active = BtnLabel.operate.pane_id
         startup_workers = [
             w for w in self.workers if w.group == WorkerGroup.startup_group
@@ -331,29 +332,6 @@ class ChezmoiGui(App[str]):
         for btn, worker in scope_workers.items():
             dry_dict[btn] = worker.result
         return {k: v for k, v in dry_dict.items() if v is not None}
-
-    ############################
-    # Message Handling Methods #
-    ############################
-
-    @on(Button.Pressed)
-    def handle_show_other_tab(self, event: Button.Pressed) -> None:
-        btn_enum = BtnLabel(str(event.button.label))
-        if btn_enum not in (*BtnLabel.nav_buttons(), *BtnLabel.op_chezmoi()):
-            return
-        event.stop()
-        tc = self.query_exactly_one(TabbedContent)
-        if btn_enum in BtnLabel.op_chezmoi():
-            node = self.current_node
-            interactive_tab = self.query_exactly_one(InteractiveTab)
-            interactive_tab.data = InteractiveData(
-                btn_label=btn_enum, path_scope="", node_data=node
-            )
-            tc.active = BtnLabel.interactive.pane_id
-        elif btn_enum == BtnLabel.go_to_operate:
-            tc.active = BtnLabel.operate.pane_id
-        elif btn_enum == BtnLabel.go_to_init:
-            tc.active = BtnLabel.init.pane_id
 
     ##################
     # Action Methods #
