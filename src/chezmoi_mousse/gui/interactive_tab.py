@@ -22,7 +22,7 @@ from textual.widgets import (
 )
 
 from chezmoi_mousse import path_funcs, store
-from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal
+from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal, SelectedPathsMsg
 from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, TruthItem
 from chezmoi_mousse.str_enums import (
     AssertStr,
@@ -164,62 +164,82 @@ class SelectPaths(VerticalGroup):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
 
-    def __init__(self, dir_path: Path) -> None:
-        self.dir_path = dir_path
-        self._checkbox_paths: dict[Checkbox, Path] = {}
-        self._select_all_sections: dict[Checkbox, list[Checkbox]] = {}
+    data: reactive[InteractiveData | None] = reactive(None, init=False)
+
+    def __init__(self) -> None:
+        self.dir_path: Path | None = None
         super().__init__()
 
     def compose(self) -> ComposeResult:
         yield Collapsible(
             *self._collapsible_contents(),
-            title=f"[${ColorVar.text_success}]{'Select additional paths'}[/]",
+            title=f"[${ColorVar.text_success}]{LabelStr.select_add_paths}[/]",
             collapsed=False,
         )
 
-    @property
-    def selected_paths(self) -> list[Path]:
+    def on_mount(self) -> None:
+        self._checkbox_paths: dict[Checkbox, Path] = {}
+        self._select_all_sections: dict[Checkbox, list[Checkbox]] = {}
+
+    def _get_selected_paths(self) -> list[Path]:
+        if self.data is None or self.data.node_data is None:
+            return []
         return path_funcs.sort_paths(
             path for checkbox, path in self._checkbox_paths.items() if checkbox.value
         )
 
-    def _path_checkbox(self, path: Path) -> Checkbox:
-        checkbox = Checkbox(str(path))
-        self._checkbox_paths[checkbox] = path
-        return checkbox
-
-    def _section(self, select_all_label: str, paths: Iterable[Path]) -> list[Checkbox]:
+    def _create_select_section(
+        self, select_all_label: str, paths: Iterable[Path]
+    ) -> list[Checkbox]:
         select_all = Checkbox(select_all_label, classes=Tcss.select_all)
-        path_checkboxes = [self._path_checkbox(path) for path in paths]
+        path_checkboxes: list[Checkbox] = [Checkbox(str(path)) for path in paths]
         self._select_all_sections[select_all] = path_checkboxes
         return [select_all, *path_checkboxes]
 
     def _collapsible_contents(self) -> list[Checkbox]:
+        if self.dir_path is None:
+            return []
         dir_children: IterDirResult = path_funcs.get_un_man_children(self.dir_path)
         if dir_children.error:
             self.notify(f"dir children has error {dir_children.error}")
         check_box_list: list[Checkbox] = []
         if dir_children.dirs:
             check_box_list.extend(
-                self._section("Select all directories", dir_children.dirs)
+                self._create_select_section(LabelStr.select_all_dirs, dir_children.dirs)
             )
         if dir_children.files:
-            check_box_list.extend(self._section("Select all files", dir_children.files))
+            check_box_list.extend(
+                self._create_select_section(
+                    LabelStr.select_all_files, dir_children.files
+                )
+            )
         return check_box_list
 
     @on(Checkbox.Changed)
-    def _apply_select_all(self, event: Checkbox.Changed) -> None:
+    def _update_selected(self, event: Checkbox.Changed) -> None:
+        # if event.checkbox.name
         section = self._select_all_sections.get(event.checkbox)
         if section is None:
             return
         for checkbox in section:
             checkbox.value = event.value
+        selected_paths: list[str] = [str(p) for p in self._get_selected_paths()]
+        self.post_message(SelectedPathsMsg(selected_paths))
 
-    def watch_dir_path(self, dir_path: Path | None) -> None:
-        if dir_path is None:
+    def watch_data(self, data: InteractiveData | None) -> None:
+        if (
+            data is None
+            or data.btn_label is not BtnLabel.chezmoi_add
+            or data.node_data is None
+            or data.node_data.file_path
+        ):
+            self.display = False
             return
-        self._checkbox_paths = {}
-        self._select_all_sections = {}
+        # reset
+        self.dir_path = data.node_data.path
+        self._checkbox_paths: dict[Checkbox, Path] = {}
+        self._select_all_sections: dict[Checkbox, list[Checkbox]] = {}
+        self.display = True
         self.refresh()
 
 
@@ -228,7 +248,13 @@ class ReadyToRun(Horizontal):
 
     def compose(self) -> ComposeResult:
         yield PathsInScope()
-        yield InitContext()
+        if (
+            self.data is not None
+            and self.data.node_data is not None
+            and self.data.node_data.dir_path
+        ):
+            yield InitContext()
+        yield SelectPaths()
         yield Static(LabelStr.run_chezmoi_interactive, classes=Tcss.green_label)
         yield Button(LabelStr.not_set, classes=Tcss.operate_btn)
 
@@ -240,6 +266,7 @@ class ReadyToRun(Horizontal):
 
     @work(exclusive=True, description="update ready to run data")
     async def update_ready_to_run(self, data: InteractiveData) -> None:
+        self.green_label = self.query_one(Tcss.green_label.q, Static)
         paths_in_scope = self.query_exactly_one(PathsInScope)
         paths_in_scope.data = data
         init_context = self.query_exactly_one(InitContext)
@@ -248,6 +275,12 @@ class ReadyToRun(Horizontal):
         pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
         op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
         op_btn.display = True
+        if paths_in_scope.display or init_context.display:
+            self.green_label.update(LabelStr.ready_to_run)
+            op_btn = self.query_one(Tcss.operate_btn.q, Button)
+            pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
+            op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
+            op_btn.display = True
 
 
 class InteractiveTab(TabPane):
@@ -337,7 +370,7 @@ class InteractiveTab(TabPane):
                 button.disabled = True
 
     @work(description="run chezmoi interactive")
-    async def _run_interactive(self) -> None:
+    async def _run_interactive(self, verb_arg: str | list[str]) -> None:
         assert self.data is not None, AssertStr.unexpected_none
         last_diff_collapsible: CmDiff | None = None
         last_diff_question: str | None = None
@@ -381,15 +414,7 @@ class InteractiveTab(TabPane):
             last_diff_question = prompt_question if response == "diff" else None
             return response
 
-        assert self.data.node_data
-        all_paths: list[Path] = [self.data.node_data.path]
-        for select_paths in self.query(SelectPaths):
-            select_paths.disabled = True
-            if selected := select_paths.selected_paths:
-                all_paths = [*selected]
-                all_paths.extend(selected)
         self.process_busy = True
-        verb_arg: list[str] = [str(path) for path in all_paths]
         try:
             worker = self.app.run_chezmoi_interactive(
                 self.data.btn_label.write_cmd, verb_arg, handle_prompt, handle_output
@@ -416,16 +441,8 @@ class InteractiveTab(TabPane):
 
     @work(exclusive=True, description="update ready to run data")
     async def update_widgets(self, data: InteractiveData) -> None:
-        paths_in_scope = self.query_exactly_one(PathsInScope)
-        paths_in_scope.data = data
-        init_context = self.query_exactly_one(InitContext)
-        init_context.data = data
-        if paths_in_scope.display or init_context.display:
-            self.green_label.update(LabelStr.ready_to_run)
-            op_btn = self.query_one(Tcss.operate_btn.q, Button)
-            pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
-            op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
-            op_btn.display = True
+        ready_to_run = self.query_exactly_one(ReadyToRun)
+        ready_to_run.data = data
 
     def watch_data(self, data: InteractiveData | None) -> None:
         if data is None:
