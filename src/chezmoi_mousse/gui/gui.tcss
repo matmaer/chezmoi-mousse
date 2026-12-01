@@ -183,24 +183,6 @@ InitTab {
   }
 }
 
-
-InteractiveTab {
-  CmGitConfig>Collapsible {
-    &>Contents {
-      background: $surface;
-      background-tint: $surface;
-      padding: 0 1;
-      border-top: inner $surface;
-      margin-bottom: 0;
-    }
-  }
-}
-
-LogsTab>ScrollableContainer {
-  margin-bottom: 1;
-  border: outer $surface-lighten-1;
-}
-
 DebugOpBtnGroup {
   align: center bottom;
   grid-size: 3 1;
@@ -345,18 +327,24 @@ Button {
 }
 
 Collapsible {
-  border-top: none;
+  border: none;
   padding: 0;
+  margin-left: 0;
 
   &>Contents {
-    margin-right: 1;
-    margin-top: 1;
-    margin-bottom: 1;
+    border-bottom: wide $surface;
+    border-top: inner $surface;
+    background: $surface;
+    background-tint: $surface;
     padding-left: 1;
+    padding-right: 1;
+    margin-left: 1;
   }
 }
 
 CollapsibleTitle {
+  border: none;
+  margin: 0;
   padding: 0;
   text-style: none;
 
@@ -375,37 +363,40 @@ Grid {
   grid-gutter: 0 1;
 }
 
-Label {
-  padding: 0 1;
+TruthItem {
+  height: auto;
 
-  &.truth_label {
-    background-tint: $panel;
-    background: $panel;
-    border-bottom: inner $panel;
-    text-overflow: ellipsis;
-    text-wrap: nowrap;
-    width: 1fr;
-  }
+  &>Label {
+    padding: 0 1;
 
-  &.true_label,
-  &.false_label {
-    width: 5;
-    height: 100%;
-    text-align: center;
-  }
+    &.truth_label {
+      background-tint: $panel;
+      background: $panel;
+      border-bottom: inner $panel;
+      text-overflow: ellipsis;
+      text-wrap: nowrap;
+      width: 1fr;
+    }
 
-  &.true_label {
-    background: $success-muted;
-    background-tint: $success-muted;
-    border-bottom: inner $success-muted;
-    color: $text-success;
-  }
+    &.true_label,
+    &.false_label {
+      width: 5;
+      text-align: center;
+    }
 
-  &.false_label {
-    background: $error-muted;
-    background-tint: $error-muted;
-    border-bottom: inner $error-muted;
-    color: $text-error;
+    &.true_label {
+      background: $success-muted;
+      background-tint: $success-muted;
+      border-bottom: inner $success-muted;
+      color: $text-success;
+    }
+
+    &.false_label {
+      background: $error-muted;
+      background-tint: $error-muted;
+      border-bottom: inner $error-muted;
+      color: $text-error;
+    }
   }
 }
 
@@ -460,6 +451,7 @@ Static {
     background-tint: $surface;
     background: $surface;
     color: $text-success;
+    text-align: left;
   }
 
   &.slim_green_label {
@@ -484,7 +476,7 @@ Static {
   &.cmd_output {
     background: $surface;
     background-tint: $surface;
-    padding: 0 1;
+    padding: 0 1 1 1;
   }
 
   &.info {
