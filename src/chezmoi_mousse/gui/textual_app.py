@@ -60,7 +60,7 @@ if TYPE_CHECKING:
     from textual.containers import Vertical
     from textual.worker import Worker
 
-    from chezmoi_mousse.data_types import CommandResult, NodeData
+    from chezmoi_mousse.data_types import CommandResult
 
 
 __all__ = ["ChezmoiGui"]
@@ -112,7 +112,6 @@ class ChezmoiGui(App[str]):
 
     def on_mount(self) -> None:
         self.cached = CachedCommands(self)
-        self.current_node: NodeData
         self.query_exactly_one(TabbedContent).border_title = TITLE
         self.maximize_toggle = False
         self.register_theme(chezmoi_mousse_dark)
@@ -237,8 +236,6 @@ class ChezmoiGui(App[str]):
             before=BtnLabel.init.pane_id,
         )
         self.operate_tab = self.query_exactly_one(OperateTab)
-
-        self.current_node = store.cm_paths.dir_node_data[store.init_data.dest_dir]
         self.operate_tab.show_dest_dir()
 
         await tc.add_pane(

@@ -364,8 +364,11 @@ class InteractiveTab(TabPane):
         if data is None:
             return
         self.query_children().focus()
-        scope = data.path_scope
-        if scope is not None:
+        if data.path_scope is not None:
             self.notify("setting path scope")
-            self.paths_in_scope.static.update(scope)
+            self.paths_in_scope.static.update(data.path_scope)
             self.paths_in_scope.display = True
+        if data.node_data is not None:
+            self.main_label.update(
+                f"Run {data.btn_label} for {data.node_data.path_str}"
+            )

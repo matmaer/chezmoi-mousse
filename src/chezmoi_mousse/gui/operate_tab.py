@@ -128,6 +128,7 @@ class OperateTab(TabPane):
         yield OperateBtnGroup()
 
     def on_mount(self) -> None:
+        self.current_node = store.cm_paths.dir_node_data[store.init_data.dest_dir]
         self.source_path_label = self.query_one(Tcss.slim_green_label.q, Static)
         self.op_btn_group = self.query_exactly_one(OperateBtnGroup)
         self.op_buttons: list[Button] = [
@@ -193,7 +194,7 @@ class OperateTab(TabPane):
         return f"{prefix} ...{os.sep}{Path(*nd.path.parts[-count:])}"
 
     def _update_widgets(self, node_data: NodeData) -> None:
-        self.app.current_node = node_data
+        self.current_node = node_data
         size = self.middle_label.container_size.width
         self.middle_label.update(self.get_main_label(node_data, size))
         self._update_op_buttons(node_data)
@@ -291,7 +292,7 @@ class OperateTab(TabPane):
         for tree in self.left_side_vertical.query_children(OperateTree).results():
             await tree.update_nodes(store.cm_changes)
         self.app.cached = CachedCommands(_app=self.app)
-        tree_node = self.current_displayed_tree.node_map.get(self.app.current_node.path)
+        tree_node = self.current_displayed_tree.node_map.get(self.current_node.path)
         if tree_node is None or tree_node.data is None:
             self.show_dest_dir()
         else:
@@ -316,7 +317,7 @@ class OperateTab(TabPane):
     def handle_dest_dir_btn(self, event: Button.Pressed) -> None:
         if (
             event.button.label == BtnLabel.dest_dir
-            and self.app.current_node.path != store.init_data.dest_dir
+            and self.current_node.path != store.init_data.dest_dir
         ):
             event.stop()
             self.show_dest_dir()
@@ -344,8 +345,10 @@ class OperateTab(TabPane):
     @on(Button.Pressed)
     def handle_operate_btn(self, event: Button.Pressed) -> None:
         btn_enum = BtnLabel(str(event.button.label))
-        scope = self.app.cached.paths_in_scope(self.app.current_node.path, btn_enum)
-        data = InteractiveData(btn_label=btn_enum, path_scope=scope)
+        scope = self.app.cached.paths_in_scope(self.current_node.path, btn_enum)
+        data = InteractiveData(
+            btn_label=btn_enum, path_scope=scope, node_data=self.current_node
+        )
         self.app.interactive_tab.data = data
 
     @on(ShowTreeQidMsg)
@@ -374,7 +377,7 @@ class OperateTab(TabPane):
                 to_node.collapse()
 
     def _select_current_node(self, tree: OperateTree) -> None:
-        node = tree.node_map.get(self.app.current_node.path)
+        node = tree.node_map.get(self.current_node.path)
         if node is None or node.data is None:
             return
         if node is tree.root:
@@ -399,4 +402,4 @@ class OperateTab(TabPane):
     @on(RadioSet.Changed)
     def switch_radio_view(self, event: RadioSet.Changed) -> None:
         event.stop()
-        self._update_view_widgets(self.app.current_node)
+        self._update_view_widgets(self.current_node)
