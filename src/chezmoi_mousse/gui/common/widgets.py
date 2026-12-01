@@ -3,13 +3,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from rich.markup import escape
-from textual.containers import HorizontalGroup
+from textual.containers import Horizontal, HorizontalGroup
+from textual.reactive import reactive
 from textual.widgets import Collapsible, Label, Static
 
 from chezmoi_mousse.str_enums import ColorVar, LabelStr, LogStr, ReadCmd, Tcss
 
 if TYPE_CHECKING:
+    from textual.app import ComposeResult
+
     from chezmoi_mousse.data_types import CommandResult
+
+
+__all__ = ["TruthItem"]
 
 
 def cmd_result_collapsible(cr: CommandResult) -> Collapsible:
@@ -45,3 +51,22 @@ def truth_widget(label: str, truth: bool) -> HorizontalGroup:
     return HorizontalGroup(
         Label(label, classes=Tcss.truth_label), Label(label_text, classes=classes)
     )
+
+
+class TruthItem(Horizontal):
+    value: reactive[bool] = reactive(False, init=False)
+
+    def __init__(self, label: LabelStr) -> None:
+        super().__init__(id=label.name)
+        self._label_text = label
+
+    def compose(self) -> ComposeResult:
+        yield Label(self._label_text, classes=Tcss.truth_label)
+        yield Label("no", classes=Tcss.false_label)
+
+    def watch_value(self, value: bool) -> None:
+        badge = self.query_children(Label).last()
+        change_class = Tcss.true_label if value else Tcss.false_label
+        badge.set_class(value, change_class)
+        badge.set_class(not value, Tcss.false_label)
+        badge.update("yes" if value else "no")

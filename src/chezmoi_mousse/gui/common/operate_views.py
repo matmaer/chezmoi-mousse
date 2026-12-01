@@ -4,11 +4,12 @@ from typing import TYPE_CHECKING
 
 from rich.markup import escape
 from textual import work
-from textual.containers import Horizontal, ItemGrid, ScrollableContainer, Vertical
+from textual.containers import ItemGrid, ScrollableContainer, Vertical
 from textual.reactive import reactive
-from textual.widgets import DataTable, Label, Static
+from textual.widgets import DataTable, Static
 
 from chezmoi_mousse import parsers
+from chezmoi_mousse.gui.common.widgets import TruthItem
 from chezmoi_mousse.str_enums import ColorVar, LabelStr, ReadCmd, Tcss
 
 if TYPE_CHECKING:
@@ -153,25 +154,6 @@ class GitLogView(Vertical):
         self.data_table.clear()
         for row in pretty_cells:
             self.data_table.add_row(*row, height=None)
-
-
-class TruthItem(Horizontal):
-    value: reactive[bool] = reactive(False, init=False)
-
-    def __init__(self, label: LabelStr) -> None:
-        super().__init__(id=label.name)
-        self._label_text = label
-
-    def compose(self) -> ComposeResult:
-        yield Label(self._label_text, classes=Tcss.truth_label)
-        yield Label("no", classes=Tcss.false_label)
-
-    def watch_value(self, value: bool) -> None:
-        badge = self.query_children(Label).last()
-        change_class = Tcss.true_label if value else Tcss.false_label
-        badge.set_class(value, change_class)
-        badge.set_class(not value, Tcss.false_label)
-        badge.update("yes" if value else "no")
 
 
 class PathView(ItemGrid):
