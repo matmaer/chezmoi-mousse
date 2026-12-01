@@ -326,6 +326,10 @@ Button {
   }
 }
 
+LogsTab>ScrollableContainer {
+  scrollbar-gutter: stable;
+}
+
 Collapsible {
   border: none;
   padding: 0;
