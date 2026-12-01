@@ -363,6 +363,10 @@ Grid {
   grid-gutter: 0 1;
 }
 
+LogsTab>ScrollableContainer {
+  scrollbar-gutter: stable;
+}
+
 TruthItem {
   height: auto;
 

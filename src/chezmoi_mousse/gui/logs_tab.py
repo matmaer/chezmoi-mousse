@@ -32,15 +32,16 @@ class LogsTab(TabPane):
     cmd_result: reactive[CommandResult | None] = reactive(None, init=False)
 
     def __init__(self, dump_config_result: CommandResult) -> None:
-        self.dump_config_result = dump_config_result
+        self.cr = dump_config_result
         super().__init__(id=BtnLabel.logs.pane_id, title=BtnLabel.logs)
 
     def compose(self) -> ComposeResult:
-        with ScrollableContainer():
-            yield self._log_static(LogStr.app_log_initialized, Cv.foreground_darken_1)
+        yield ScrollableContainer()
 
     def on_mount(self) -> None:
         self.scroll = self.query_exactly_one(ScrollableContainer)
+        self.mount_in_log(LogStr.app_log_initialized, Cv.foreground_darken_1)
+        self._mount_collapsible(self.cr)
         self._log_initial()
 
     def _log_static(self, msg: str, cv: Cv, *, start: bool = False) -> Static:
@@ -54,16 +55,17 @@ class LogsTab(TabPane):
     async def _log_initial(self) -> None:
         if "debug" in self.app.features:
             self.mount_in_log(LogStr.debug_tab_enabled, Cv.warning_darken_3)
-        self._mount_collapsible(self.dump_config_result)
 
     def _mount_collapsible(self, cr: CommandResult) -> None:
         self.scroll.mount(widgets.cmd_result_collapsible(cr))
+        self.scroll.scroll_end()
 
     def mount_in_log(
         self, msg: str, cv: Cv = Cv.secondary, start: bool = False
     ) -> None:
         log_static = self._log_static(msg, cv, start=start)
         self.scroll.mount(log_static)
+        self.scroll.scroll_end()
 
     @work(description="Log chezmoi doctor output")
     async def log_chezmoi_doctor(self, cr: CommandResult) -> None:
