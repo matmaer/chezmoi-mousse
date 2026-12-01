@@ -379,6 +379,17 @@ class LogStr(StrEnum):
 
 
 class PathFilters(Enum):
+    IGNORED_DIRS = (
+        ".venv",
+        "trash",
+        "Trash",
+        "tmp",
+        "Temp",
+        "temp",
+        ".Trash",
+        "Crash Reports",
+        "Recent",
+    )
     EXTENDED_DIRS = (
         ".build",
         ".bundle",
@@ -388,25 +399,15 @@ class PathFilters(Enum):
         ".ipynb_checkpoints",
         ".mozilla",
         ".pki",
-        ".Trash",
-        ".venv",
+        ".ssh",
         "bin",
         "CMakeFiles",
-        "Crash Reports",
         "DerivedData",
         "extensions",
         "go-build",
         "node_modules",
-        "Public",
-        "Recent",
         "session-state",
         "state",
-        "temp",
-        "Temp",
-        "Templates",
-        "tmp",
-        "trash",
-        "Trash",
     )
     KEY_FILE_NAMES = (
         # As we don't support adding encrypted files yet, we are excluding them.

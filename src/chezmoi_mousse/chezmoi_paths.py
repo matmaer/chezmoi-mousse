@@ -33,16 +33,25 @@ class ChezmoiTreePaths:
 
     def __post_init__(self) -> None:
         managed_paths = self._man_dirs | self._man_files
-        un_managed_paths = self._un_man_dirs | self._un_man_files
+        un_man_dirs = {p for p in self._un_man_dirs if not path_funcs.is_ignored_dir(p)}
+        un_man_files = {
+            p for p in self._un_man_files if not path_funcs.is_ignored_file(p)
+        }
+        un_managed_paths = un_man_dirs | un_man_files
         status_paths = self._status_dirs.keys() | self._status_files.keys()
-        extended_files = {p for p in self._un_man_files if path_funcs.is_extend_file(p)}
-        filtered_files = self._un_man_files - extended_files
-        extended_dirs = {p for p in self._un_man_dirs if path_funcs.is_extend_dir(p)}
-        filtered_dirs = {p for p in self._un_man_dirs if p not in extended_dirs}
+        extended_files = {p for p in un_man_files if path_funcs.is_extend_file(p)}
+        filtered_files = un_man_files - extended_files
+        extended_dirs = {p for p in un_man_dirs if path_funcs.is_extend_dir(p)}
+        filtered_dirs = un_man_dirs - extended_dirs
         filtered_paths = filtered_dirs | filtered_files
 
-        self._populate_file_node_data(filtered_files=filtered_files)
+        self._populate_file_node_data(
+            man_files=self._man_files,
+            un_man_files=un_man_files,
+            filtered_files=filtered_files,
+        )
         self._populate_dir_node_data(
+            un_man_dirs=un_man_dirs,
             dest_dir=store.init_data.dest_dir,
             managed_paths=managed_paths,
             status_paths=status_paths,
@@ -61,9 +70,15 @@ class ChezmoiTreePaths:
     def all_node_data(self) -> NodeDict:
         return self.dir_node_data | self.file_node_data
 
-    def _populate_file_node_data(self, *, filtered_files: set[Path]) -> None:
-        for path in self._man_files | self._un_man_files:
-            managed = path in self._man_files
+    def _populate_file_node_data(
+        self,
+        *,
+        man_files: set[Path],
+        un_man_files: set[Path],
+        filtered_files: set[Path],
+    ) -> None:
+        for path in man_files | un_man_files:
+            managed = path in man_files
             exists = True if not managed else path.exists()
             status: Sc | None = self._status_files.get(path, None)
             self.file_node_data[path] = NodeData(
@@ -82,9 +97,10 @@ class ChezmoiTreePaths:
         managed_paths: set[Path],
         status_paths: set[Path],
         un_managed_paths: set[Path],
+        un_man_dirs: set[Path],
         filtered_paths: set[Path],
     ) -> None:
-        for path in {dest_dir} | self._man_dirs | self._un_man_dirs:
+        for path in {dest_dir} | managed_paths | un_man_dirs:
             nested_status = False
             nested_managed = False
             nested_filtered = False

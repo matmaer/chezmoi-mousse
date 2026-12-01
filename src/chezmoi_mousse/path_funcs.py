@@ -3,11 +3,13 @@ from __future__ import annotations
 import codecs
 import re
 import tempfile
+from functools import cache
 from itertools import islice
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from platformdirs import (
+    user_bin_path,
     user_cache_path,
     user_desktop_path,
     user_documents_path,
@@ -15,8 +17,11 @@ from platformdirs import (
     user_log_path,
     user_music_path,
     user_pictures_path,
+    user_projects_path,
+    user_publicshare_path,
     user_runtime_path,
     user_state_path,
+    user_templates_path,
     user_videos_path,
 )
 
@@ -26,6 +31,8 @@ from chezmoi_mousse.str_enums import AssertStr, PathFilters, UnmanagedMax
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+TEMP_DIR = Path(tempfile.gettempdir())
 
 
 def sort_paths(paths: Iterable[Path]) -> list[Path]:
@@ -54,6 +61,7 @@ def get_common_top_level(*, dir_paths: Iterable[Path]) -> set[Path]:
     return {p for p in path_set if path_set.isdisjoint(p.parents)}
 
 
+@cache
 def get_rel_path_str(path_str: str) -> str:
     dest_dir: Path | None = None
     try:
@@ -65,9 +73,13 @@ def get_rel_path_str(path_str: str) -> str:
     return str(Path(path_str).relative_to(store.init_data.dest_dir))
 
 
+@cache
 def _path_seems_cache(path: Path) -> bool:
     path_parts_lower = [p.lower() for p in path.parts]
-    return any(p.startswith("cache") or p.endswith("cache") for p in path_parts_lower)
+    seems_cache = any(
+        p.startswith("cache") or p.endswith("cache") for p in path_parts_lower
+    )
+    return bool(seems_cache)
 
 
 # Control bytes that never show up in text files. Allowed: bell, backspace, tab, LF,
@@ -82,6 +94,7 @@ _TEXT_BOMS = (
 )
 
 
+@cache
 def _file_seems_binary(file_path: Path) -> bool:
     try:
         with file_path.open("rb") as f:
@@ -99,21 +112,33 @@ def _file_seems_binary(file_path: Path) -> bool:
     return _BINARY_BYTES_RE.search(data) is not None
 
 
+@cache
 def _file_is_large(file_path: Path, max_size: int) -> bool:
     try:
-        return file_path.stat().st_size > max_size  # two megabytes
+        return file_path.stat().st_size > max_size
     except OSError:
         return True  # if we can't stat it, return True to treat it as extended
 
 
+@cache
 def _file_is_sensitive(file_path: Path) -> bool:
     return (
         file_path.suffix in PathFilters.KEY_FILE_EXTENSIONS.value
-        or file_path.parts[-1] in PathFilters.KEY_FILE_NAMES.value
+        or file_path.name in PathFilters.KEY_FILE_NAMES.value
     )
 
 
+@cache
+def is_ignored_file(file_path: Path) -> bool:
+    return _file_is_sensitive(file_path) or _file_is_large(
+        file_path, UnmanagedMax.hard_file_size.value
+    )
+
+
+@cache
 def is_extend_file(file_path: Path) -> bool:
+    if is_ignored_file(file_path):
+        return False
     return (
         _path_seems_cache(file_path)
         or _file_is_sensitive(file_path)
@@ -122,34 +147,31 @@ def is_extend_file(file_path: Path) -> bool:
     )
 
 
-def _is_ignored_file(file_path: Path) -> bool:
-    return _file_is_sensitive(file_path) or _file_is_large(
-        file_path, UnmanagedMax.hard_file_size.value
-    )
-
-
 IGNORED_DIRS: set[Path] = {
-    dir_path
-    for dir_path in (
-        user_cache_path(),
-        user_state_path(),
-        user_log_path(),
-        user_runtime_path(),
-        user_documents_path(),
-        user_downloads_path(),
-        user_pictures_path(),
-        user_videos_path(),
-        user_music_path(),
-        user_desktop_path(),
-    )
-    if dir_path
+    user_bin_path(),
+    user_cache_path(),
+    user_desktop_path(),
+    user_documents_path(),
+    user_downloads_path(),
+    user_log_path(),
+    user_music_path(),
+    user_pictures_path(),
+    user_projects_path(),
+    user_publicshare_path(),
+    user_runtime_path(),
+    user_runtime_path(),
+    user_state_path(),
+    user_templates_path(),
+    user_videos_path(),
 }
 
 
+@cache
 def _dir_is_git_objects(dir_path: Path) -> bool:
     return dir_path.parts[-1] == "objects" and dir_path.parts[-2] == ".git"
 
 
+@cache
 def _dir_has_many_children(dir_path: Path, max_entries: int) -> bool:
     max_entries = max_entries - 1
     try:
@@ -161,22 +183,26 @@ def _dir_has_many_children(dir_path: Path, max_entries: int) -> bool:
         return False
 
 
-def _is_ignored_dir(dir_path: Path) -> bool:
-    temp_dir_path = Path(tempfile.gettempdir())
+@cache
+def is_ignored_dir(dir_path: Path) -> bool:
     return (
         dir_path in IGNORED_DIRS
+        or dir_path.name in PathFilters.IGNORED_DIRS.value
+        or dir_path == TEMP_DIR
         or _dir_is_git_objects(dir_path)
-        or dir_path == temp_dir_path
         or _dir_has_many_children(dir_path, UnmanagedMax.hard_dir_children.value)
     )
 
 
+@cache
 def _dir_name_matches_extended_dirs(dir_path: Path) -> bool:
-    return dir_path.parts[-1] in PathFilters.EXTENDED_DIRS.value
+    return dir_path.name in PathFilters.EXTENDED_DIRS.value and not is_ignored_dir(
+        dir_path
+    )
 
 
 def is_extend_dir(dir_path: Path) -> bool:
-    if _is_ignored_dir(dir_path):
+    if is_ignored_dir(dir_path):
         return False
     return (
         _path_seems_cache(dir_path)
@@ -191,14 +217,16 @@ def _scan_un_man_dir_children(dir_path: Path) -> DirData:
     nested_filtered = False
     try:
         for child in dir_path.iterdir():
-            if (
-                child.is_symlink()
-                or (child.is_dir() and _is_ignored_dir(child))
-                or (child.is_file() and _is_ignored_file(child))
+            if child.is_symlink():
+                continue
+            is_dir = child.is_dir()
+            is_file = child.is_file() if not is_dir else False
+            if (is_dir and is_ignored_dir(child)) or (
+                is_file and is_ignored_file(child)
             ):
                 continue
-            elif (child.is_dir() and not is_extend_dir(child)) or (
-                child.is_file() and not is_extend_file(child)
+            if (is_dir and not is_extend_dir(child)) or (
+                is_file and not is_extend_file(child)
             ):
                 nested_filtered = True
             else:
