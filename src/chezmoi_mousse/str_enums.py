@@ -282,6 +282,9 @@ class LabelStr(StrEnum):
     select_operation = "Select an Operation To Run a Chezmoi Command"
     ready_to_run = "Ready To Run Command"
     quit_op = "Asked to quit the operation"
+    select_all_dirs = "Select all directories"
+    select_all_files = "Select all files"
+    select_add_paths = "Optionally select additional paths (default is not recursive)"
 
     # Init tab
     init_repo = "Initialize a Chezmoi Repository"
