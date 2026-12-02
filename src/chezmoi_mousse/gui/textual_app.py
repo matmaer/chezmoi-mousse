@@ -112,7 +112,8 @@ class ChezmoiGui(App[str]):
 
     def on_mount(self) -> None:
         self.cached = CachedCommands(self)
-        self.query_exactly_one(TabbedContent).border_title = TITLE
+        self.tc = self.query_exactly_one(TabbedContent)
+        self.tc.border_title = TITLE
         self.maximize_toggle = False
         self.register_theme(chezmoi_mousse_dark)
         self.theme = chezmoi_mousse_dark.name
@@ -202,12 +203,10 @@ class ChezmoiGui(App[str]):
         parsed = await store.init_data.parse_config(dump_cfg_cr.std_out)
         assert parsed, AssertStr.failed_to_parse_config
 
-        tc = self.query_exactly_one(TabbedContent)
-
-        await tc.add_pane(InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init))
+        await self.tc.add_pane(InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init))
         self.init_tab = self.query_exactly_one(InitTab)
 
-        await tc.add_pane(LogsTab(dump_cfg_cr))
+        await self.tc.add_pane(LogsTab(dump_cfg_cr))
         self.logs_tab = self.query_exactly_one(LogsTab)
         store.init_data.logs_tab_mounted = True
 
@@ -220,30 +219,34 @@ class ChezmoiGui(App[str]):
             cr = await self.run_chezmoi_and_log(ReadCmd.cm_commits_exist)
             store.init_data.commits_exist = cr.returncode == 0
 
-        await tc.add_pane(ConfigTab(id=BtnLabel.config.pane_id, title=BtnLabel.config))
-        config_tab = tc.query_exactly_one(ConfigTab)
+        await self.tc.add_pane(
+            ConfigTab(id=BtnLabel.config.pane_id, title=BtnLabel.config)
+        )
+        config_tab = self.tc.query_exactly_one(ConfigTab)
         config_tab.cmd_result = dump_cfg_cr
         await self._run_config_tab_commands()
 
-        await tc.add_pane(DebugTab(id=BtnLabel.debug.pane_id, title=BtnLabel.debug))
+        await self.tc.add_pane(
+            DebugTab(id=BtnLabel.debug.pane_id, title=BtnLabel.debug)
+        )
         self.debug_log = self.query_exactly_one(DebugLog)
 
         await self.run_managed_commands()
         await self.cached.warm_top_level_cache(store.cm_paths.all_node_data)
 
-        await tc.add_pane(
+        await self.tc.add_pane(
             OperateTab(id=BtnLabel.operate.pane_id, title=BtnLabel.operate),
             before=BtnLabel.init.pane_id,
         )
         self.operate_tab = self.query_exactly_one(OperateTab)
         self.operate_tab.show_dest_dir()
 
-        await tc.add_pane(
+        await self.tc.add_pane(
             InteractiveTab(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive),
             after=BtnLabel.operate.pane_id,
         )
         self.interactive_tab = self.query_exactly_one(InteractiveTab)
-        tc.active = BtnLabel.operate.pane_id
+        self.tc.active = BtnLabel.operate.pane_id
         startup_workers = [
             w for w in self.workers if w.group == WorkerGroup.startup_group
         ]
@@ -356,9 +359,8 @@ class ChezmoiGui(App[str]):
     def action_toggle_maximized(self) -> None:
         if isinstance(self.screen, SplashScreen):
             return
-        tc = self.query_exactly_one(TabbedContent)
-        active_pane = tc.active_pane
-        if tc.active_pane is None:
+        active_pane = self.tc.active_pane
+        if self.tc.active_pane is None:
             return
         left_side: NavBtnVertical | Vertical | None = None
         right_side: RightSideVertical | None = None
@@ -409,10 +411,9 @@ class ChezmoiGui(App[str]):
     def action_toggle_context(self) -> None:
         if isinstance(self.screen, SplashScreen):
             return
-        tc = self.query_exactly_one(TabbedContent)
-        if tc.active != BtnLabel.operate.pane_id or tc.active_pane is None:
+        if self.tc.active != BtnLabel.operate.pane_id or self.tc.active_pane is None:
             return
-        right_side = tc.active_pane.query_exactly_one(RightSideVertical)
+        right_side = self.tc.active_pane.query_exactly_one(RightSideVertical)
         right_side.display = not right_side.display
         new_description = (
             BindingDescription.hide_context
@@ -426,10 +427,9 @@ class ChezmoiGui(App[str]):
     def action_toggle_tree(self) -> None:
         if isinstance(self.screen, SplashScreen):
             return
-        tc = self.query_exactly_one(TabbedContent)
-        if tc.active != BtnLabel.operate.pane_id or tc.active_pane is None:
+        if self.tc.active != BtnLabel.operate.pane_id or self.tc.active_pane is None:
             return
-        left_side = tc.active_pane.query_exactly_one(LeftSideVertical)
+        left_side = self.tc.active_pane.query_exactly_one(LeftSideVertical)
         left_side.display = not left_side.display
 
         new_description = (
@@ -445,8 +445,7 @@ class ChezmoiGui(App[str]):
     def handle_tab_activated(self) -> None:
         if isinstance(self.screen, SplashScreen):
             return
-        active_pane = self.query_exactly_one(TabbedContent).active_pane
-        if active_pane is None:
+        if self.tc.active_pane is None:
             return
         self.refresh_bindings()
 
@@ -456,9 +455,7 @@ class ChezmoiGui(App[str]):
             return False
         if action in (BindingAction.toggle_tree, BindingAction.toggle_context):
             return (
-                isinstance(
-                    self.query_exactly_one(TabbedContent).active_pane, OperateTab
-                )
+                isinstance(self.tc.active_pane, OperateTab)
                 and self.maximize_toggle is False
             )
         return True
