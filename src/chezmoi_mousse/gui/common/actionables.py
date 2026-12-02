@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 
 __all__ = [
     "DebugOpBtnGroup",
-    "NavBtnHorizontal",
     "NavBtnVertical",
     "OperateBtnGroup",
     "SelectedPathsMsg",
@@ -58,16 +57,6 @@ class NavBtnVertical(VerticalGroup):
             Tcss.current_nav_btn
         )
         event.button.add_class(Tcss.current_nav_btn)
-
-
-class NavBtnHorizontal(ItemGrid):
-    def __init__(self, *, labels: tuple[BtnLabel, ...]) -> None:
-        self.labels: tuple[BtnLabel, ...] = labels
-        super().__init__(min_column_width=len(BtnLabel.go_to_operate) + 2)
-
-    def compose(self) -> ComposeResult:
-        for label in self.labels:
-            yield Button(label=label, classes=Tcss.horizontal_nav_btn)
 
 
 class OperateBtnGroup(ItemGrid):

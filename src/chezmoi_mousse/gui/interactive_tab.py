@@ -7,15 +7,15 @@ from typing import TYPE_CHECKING
 from textual import on, work
 from textual.containers import (
     Grid,
-    Horizontal,
     HorizontalGroup,
+    ItemGrid,
     ScrollableContainer,
     VerticalGroup,
 )
 from textual.reactive import reactive
 from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
 
-from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal, SelectedPathsMsg
+from chezmoi_mousse.gui.common.actionables import SelectedPathsMsg
 from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, EmptyHatch
 from chezmoi_mousse.str_enums import (
     AssertStr,
@@ -308,8 +308,12 @@ class GoToOtherTab(HorizontalGroup):
     data: reactive[InteractiveData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        yield Static(LabelStr.select_operation, markup=False, classes=Tcss.green_label)
-        yield NavBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
+        yield ItemGrid(
+            Static(LabelStr.select_operation, markup=False, classes=Tcss.green_label),
+            Button(label=BtnLabel.go_to_operate, classes=Tcss.horizontal_nav_btn),
+            Button(label=BtnLabel.go_to_init, classes=Tcss.horizontal_nav_btn),
+            min_column_width=len(BtnLabel.go_to_operate) + 2,
+        )
 
 
 class InteractiveTab(TabPane):
@@ -319,28 +323,18 @@ class InteractiveTab(TabPane):
     data: reactive[InteractiveData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        with Horizontal():
-            yield Button(BtnLabel.run_command, classes=Tcss.border_button)
-            yield Button(BtnLabel.history, classes=Tcss.border_button)
         yield OpHistory()
         yield ReadyToRun()
         yield PromptBtnGroup()
         yield GoToOtherTab()
 
     def on_mount(self) -> None:
-        border_buttons = [
-            b for b in self.query(Button).results() if b.has_class(Tcss.border_button)
-        ]
-        border_buttons[0].border_title = BtnLabel.run_command
-        border_buttons[1].border_title = BtnLabel.history
-        self.notify(f"Found {len(border_buttons)} border buttons")
         self.prompt_future: asyncio.Future[str] | None = None
         for widget in self.children:
             if isinstance(widget, (ReadyToRun, PromptBtnGroup)):
                 widget.display = False
         self.goto_other_tab = self.query_exactly_one(GoToOtherTab)
         self.operate_btn = self.query_one(Tcss.operate_btn.q, Button)
-        self.nav_btn_horizontal = self.query_exactly_one(NavBtnHorizontal)
         self.ready_to_run = self.query_exactly_one(ReadyToRun)
         self.process_busy: bool = False
         self.op_history = self.query_exactly_one(OpHistory)
@@ -469,9 +463,9 @@ class InteractiveTab(TabPane):
         self.prompt_btn_group.display = True
         self.ready_to_run.data = data
         if data.path_scope:
-            self.nav_btn_horizontal.display = False
+            self.goto_other_tab.display = False
         else:
-            self.nav_btn_horizontal.display = True
+            self.goto_other_tab.display = True
 
     def watch_data(self, data: InteractiveData | None) -> None:
         if data is None:
