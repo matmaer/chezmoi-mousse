@@ -63,7 +63,7 @@ class LogsTab(TabPane):
         await self.scroll.mount(log_static)
 
     @work(description="Log chezmoi doctor output")
-    async def log_chezmoi_doctor(self, cr: CommandResult) -> None:
+    async def _log_chezmoi_doctor(self, cr: CommandResult) -> None:
         scroll = self.query_exactly_one(ScrollableContainer)
         self.mount_in_log(LogStr.doctor_section, start=True)
         self._mount_collapsible(cr)
@@ -97,6 +97,6 @@ class LogsTab(TabPane):
         if cmd_result is None:
             return
         if cmd_result.cmd_enum is ReadCmd.doctor:
-            self.app.call_later(self.log_chezmoi_doctor, cmd_result)
+            self.app.call_later(self._log_chezmoi_doctor, cmd_result)
         else:
             self._mount_collapsible(cmd_result)

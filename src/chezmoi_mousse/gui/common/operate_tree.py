@@ -109,7 +109,7 @@ class OperateTree(Tree[NodeData]):
                     color_var = ColorVar.text_accent
         return color_var
 
-    def include_in_tree(self, nd: NodeData) -> bool:
+    def _include_in_tree(self, nd: NodeData) -> bool:
         managed_dir = nd.dir_path and nd.managed
         status_dir = managed_dir and nd.status_path
         include_dir_for_sp_tree = status_dir or nd.dir_data.nested_status
@@ -137,7 +137,7 @@ class OperateTree(Tree[NodeData]):
                     self.root.data = node_data
                     continue
                 in_tree = path in self.node_map
-                include = self.include_in_tree(node_data)
+                include = self._include_in_tree(node_data)
                 if in_tree and include:
                     self.node_map[path].data = node_data
                 elif in_tree:

@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from chezmoi_mousse.data_types import CommandResult, InteractiveData, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
-__all__ = ["GitConfigGrid", "InteractiveTab"]
+__all__ = ["InteractiveTab"]
 
 PROMPT_TIMEOUT = 120  # timeout to revert to quit if a prompt is forgotten
 BUSY_POLL_INTERVAL = 0.05  # interval to check for toggling the loading reactive
@@ -40,7 +40,7 @@ LOADING_STOP_DELAY = 0.3  # delay before loading indicator stops showing
 
 
 @dataclass
-class CheckboxGroup:
+class _CheckboxGroup:
     select_all: Checkbox
     items: dict[str, Checkbox] = field(default_factory=dict[str, Checkbox])
 
@@ -73,7 +73,7 @@ class PromptBtnGroup(Grid):
         self.notify(f"not yet implemented {choices}")
 
 
-class GitConfigGrid(ItemGrid):
+class _GitConfigGrid(ItemGrid):
     def __init__(self) -> None:
         super().__init__(min_column_width=len(LabelStr.auto_commit) + 8, regular=True)
         self.cfg_labels = [
@@ -97,7 +97,7 @@ class GitConfigGrid(ItemGrid):
 class CmGitConfig(VerticalGroup):
     def compose(self) -> ComposeResult:
         yield Collapsible(
-            GitConfigGrid(),
+            _GitConfigGrid(),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
         )
 
@@ -148,13 +148,13 @@ class CmDiff(Collapsible):
     def __init__(self, node_data: NodeData, reverse: bool) -> None:
         self.nd = node_data
         self.reverse = reverse
-        title = self.pretty_title(node_data)
+        title = self._pretty_title(node_data)
         super().__init__(title=title, collapsed=False)
 
     def on_mount(self) -> None:
         self.collapsible = self.query_exactly_one(Collapsible)
 
-    def pretty_title(self, nd: NodeData) -> str:
+    def _pretty_title(self, nd: NodeData) -> str:
         suffix = "" if nd.dir_data.dest_dir else f": {(nd.path)}"
         return f"[${ColorVar.text_success}]{'Chezmoi diff'}{suffix}[/]".rstrip()
 
@@ -164,8 +164,8 @@ class SelectPaths(VerticalGroup):
         app = getters.app(ChezmoiGui)
 
     data: reactive[InteractiveData | None] = reactive(None, init=False)
-    dirs_group: CheckboxGroup | None = None
-    files_group: CheckboxGroup | None = None
+    dirs_group: _CheckboxGroup | None = None
+    files_group: _CheckboxGroup | None = None
 
     def __init__(self) -> None:
         self.dir_path: Path | None = None
@@ -200,7 +200,7 @@ class SelectPaths(VerticalGroup):
         file_strings = sorted(str(path) for path in file_children)
 
         if dir_strings:
-            self.dirs_group = CheckboxGroup(
+            self.dirs_group = _CheckboxGroup(
                 select_all=Checkbox(
                     LabelStr.select_all_dirs, classes=Tcss.select_all_checkbox
                 ),
@@ -209,7 +209,7 @@ class SelectPaths(VerticalGroup):
             widgets.extend(self.dirs_group.all_checkboxes())
 
         if file_strings:
-            self.files_group = CheckboxGroup(
+            self.files_group = _CheckboxGroup(
                 select_all=Checkbox(
                     LabelStr.select_all_files, classes=Tcss.select_all_checkbox
                 ),
@@ -288,10 +288,10 @@ class ReadyToRun(VerticalGroup):
             return
         self.notify(f"paths in scope\n{data.path_scope}")
         self.display = False
-        self.update_ready_to_run(self.data)
+        self._update_ready_to_run(self.data)
 
     @work(exclusive=True, description="update ReadyToRun data")
-    async def update_ready_to_run(self, data: InteractiveData | None) -> None:
+    async def _update_ready_to_run(self, data: InteractiveData | None) -> None:
         if data is None:
             return
         if data.node_data is not None and data.btn_label in BtnLabel.op_chezmoi():

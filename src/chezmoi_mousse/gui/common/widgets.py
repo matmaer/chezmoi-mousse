@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import LabelStr
 
 
-__all__ = ["TruthItem"]
+__all__ = ["CmdResultCollapsible", "TruthItem"]
 
 
 class CmdResultCollapsible(VerticalGroup):
@@ -26,10 +26,10 @@ class CmdResultCollapsible(VerticalGroup):
 
     def compose(self) -> ComposeResult:
         yield Collapsible(
-            *self.cmd_result_content(self.cr), title=self.get_title(self.cr)
+            *self._cmd_result_content(self.cr), title=self._get_title(self.cr)
         )
 
-    def get_title(self, cr: CommandResult) -> str:
+    def _get_title(self, cr: CommandResult) -> str:
         rc = cr.returncode
         appr = cr.interactive_approved
         color = f"${ColorVar.text_success}" if rc == 0 else f"${ColorVar.text_warning}"
@@ -48,7 +48,7 @@ class CmdResultCollapsible(VerticalGroup):
         )
         return title
 
-    def cmd_result_content(self, cr: CommandResult) -> list[Static]:
+    def _cmd_result_content(self, cr: CommandResult) -> list[Static]:
         result = [Static(cr.long_cmd, markup=False, classes=Tcss.slim_blue_label)]
 
         stdout = Static(cr.std_out, markup=False, classes=Tcss.std_output)

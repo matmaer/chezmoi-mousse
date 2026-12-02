@@ -7,6 +7,7 @@ __all__ = [
     "AssertStr",
     "BindingAction",
     "BindingDescription",
+    "BorderStr",
     "BtnLabel",
     "Chars",
     "ColorVar",
@@ -14,7 +15,6 @@ __all__ = [
     "InteractiveStr",
     "LabelStr",
     "LogStr",
-    "NoOpPrompts",
     "PathFilters",
     "ProblemChars",
     "ReadCmd",
@@ -42,7 +42,6 @@ class AssertStr(StrEnum):
 
 
 class Chars(StrEnum):
-    bullet = "\u2022"  # BULLET
     lower_3_8ths_block = "\u2583"  # LOWER THREE EIGHTHS BLOCK
     radio_button = "\u2b24"  # MEDIUM BLACK CIRCLE
     refresh = "\u21bb"  # CLOCKWISE OPEN CIRCLE ARROW
@@ -132,19 +131,9 @@ class BtnLabel(StrEnum):
     def pane_id(self) -> str:
         return f"{self.name}_pane_id"
 
-    @property
-    def run_label(self) -> str:
-        if not self.name.startswith("chezmoi_"):
-            raise AttributeError(f"run_label not available for {self}")
-        return f"Run interactive {self.value}"
-
     @classmethod
     def op_chezmoi(cls) -> tuple[BtnLabel, ...]:
         return tuple(btn for btn in cls if btn.name.startswith("chezmoi_"))
-
-    @classmethod
-    def nav_buttons(cls) -> tuple[BtnLabel, ...]:
-        return tuple(btn for btn in cls if btn.name.startswith("go_to_"))
 
     @classmethod
     def op_dev_cont(cls) -> tuple[BtnLabel, ...]:
@@ -181,41 +170,6 @@ class BtnLabel(StrEnum):
     @property
     def q(self) -> str:
         return f"#{self.name}"
-
-
-class NoOpPrompts(StrEnum):
-    # no op replies
-    diff = "diff"
-    no = "no"
-    no_to_all = "no-to-all"
-    quit = "quit"
-    skip = "skip"
-    Skip_conflicts = "Skip-conflicts"
-
-    @cached_property
-    def prompt_item(self) -> str:
-        return self.name.replace("_", "-")
-
-    @property
-    def reply(self) -> str:
-        return {
-            # no op replies
-            self.diff: "d",
-            self.no: "n",
-            self.no_to_all: "N",
-            self.quit: "q",
-            self.skip: "s",
-            self.Skip_conflicts: "S",
-        }[self]
-
-    @classmethod
-    def no_op_replies(cls) -> tuple[str, ...]:
-        return tuple(
-            reply.value
-            for reply in cls
-            if reply
-            in (cls.skip, cls.Skip_conflicts, cls.diff, cls.no, cls.no_to_all, cls.quit)
-        )
 
 
 class ColorVar(StrEnum):
@@ -539,7 +493,6 @@ class Tcss(StrEnum):
     switch_with_label = auto()
 
     # Static labels
-    blue_label = auto()
     slim_blue_label = auto()
     false_label = auto()
     green_label = auto()

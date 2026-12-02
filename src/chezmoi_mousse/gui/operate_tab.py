@@ -165,7 +165,7 @@ class OperateTab(TabPane):
         self.current_displayed_tree.unselect()
         self.current_displayed_tree.scroll_home()
 
-    def get_main_label(self, nd: NodeData, label_size: int) -> str:
+    def _get_main_label(self, nd: NodeData, label_size: int) -> str:
         if nd.dir_data.dest_dir:
             prefix = LabelStr.dest_dir
         elif nd.managed:
@@ -196,7 +196,7 @@ class OperateTab(TabPane):
     def _update_widgets(self, node_data: NodeData) -> None:
         self.current_node = node_data
         size = self.middle_label.container_size.width
-        self.middle_label.update(self.get_main_label(node_data, size))
+        self.middle_label.update(self._get_main_label(node_data, size))
         self._update_op_buttons(node_data)
         self._update_view_widgets(node_data)
 

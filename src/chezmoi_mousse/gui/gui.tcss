@@ -442,16 +442,11 @@ Static {
     padding: 1;
   }
 
-  &.slim_blue_label,
-  &.blue_label {
+  &.slim_blue_label {
     background-tint: $primary-muted;
     background: $primary-muted;
     border-bottom: inner $primary-muted;
     color: $primary-lighten-3;
-  }
-
-  &.blue_label {
-    border-top: wide $primary-muted;
   }
 
   &.slim_green_label,
