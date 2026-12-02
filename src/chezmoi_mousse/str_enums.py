@@ -81,7 +81,8 @@ class BtnLabel(StrEnum):
     init = "Init"
 
     # Interactive Tab
-    run_command = "Run Command"
+    run_command = "  Run Command  "
+    history = "  History  "
     go_to_operate = "Go to Operate Tab"
     go_to_init = "Go to Init Tab"
 
@@ -203,18 +204,25 @@ class ColorVar(StrEnum):
 
 
 class ContainerName(StrEnum):
-    cat_config = auto()
-    color_vars = auto()
-    debug_log = auto()
-    diagram = auto()
-    dump_config = auto()
+    # Interactive tab
+    run_command = auto()
+    history = auto()
+
+    # Config tab
     doctor = auto()
-    dom_nodes = auto()
-    env_vars = auto()
+    cat_config = auto()
+    dump_config = auto()
     git_ignored = auto()
     template_data = auto()
+    diagram = auto()
+
+    # Debug tab
     dev_container = auto()
     test_paths = auto()
+    debug_log = auto()
+    dom_nodes = auto()
+    env_vars = auto()
+    color_vars = auto()
 
 
 class LabelStr(StrEnum):
@@ -232,8 +240,8 @@ class LabelStr(StrEnum):
     colors = "Colors from ColorVar StrEnum class"
 
     # Interactive tab
-    run_chezmoi_interactive = "Run Interactive Chezmoi Command"
-    select_operation = "Select an Operation To Run a Chezmoi Command"
+    select_operation = "Select an operation ->"
+    no_cmd_history = "History for this session will be available once a command is run"
     ready_to_run = "Ready To Run Command"
     quit_op = "Asked to quit the operation"
     select_all_dirs = "Select all directories"
@@ -260,7 +268,7 @@ class LabelStr(StrEnum):
     path_exists = "Exists on disk"
     path_has_status = "Has a status"
 
-    # Interactive tab GitConfig labels
+    # GitConfig labels
     auto_add = "autoadd"
     auto_commit = "autocommit"
     auto_push = "autopush"
@@ -513,12 +521,16 @@ class Tcss(StrEnum):
     truth_label = auto()
 
     # Navigation buttons
+    border_button = auto()
     current_nav_btn = auto()
     horizontal_nav_btn = auto()
     vertical_nav_btn = auto()
+    last_clicked_tab_btn = auto()
+    tab_button = auto()
 
     # Other
     diff_content = auto()
+    empty_hatch = auto()
     flow_diagram = auto()
     info = auto()
     init_btn = auto()

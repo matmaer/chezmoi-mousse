@@ -5,13 +5,24 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import Grid, ItemGrid, ScrollableContainer, VerticalGroup
+from textual.containers import (
+    Grid,
+    Horizontal,
+    HorizontalGroup,
+    ItemGrid,
+    ScrollableContainer,
+    VerticalGroup,
+)
 from textual.reactive import reactive
 from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
 
 from chezmoi_mousse import store
 from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal, SelectedPathsMsg
-from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, TruthItem
+from chezmoi_mousse.gui.common.widgets import (
+    CmdResultCollapsible,
+    EmptyHatch,
+    TruthItem,
+)
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
@@ -28,6 +39,7 @@ if TYPE_CHECKING:
 
     from textual import getters
     from textual.app import ComposeResult
+    from textual.widget import Widget
 
     from chezmoi_mousse.data_types import CommandResult, InteractiveData, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
@@ -51,7 +63,17 @@ class _CheckboxGroup:
         return [name for name, cb in self.items.items() if cb.value]
 
 
-class OpHistory(ScrollableContainer): ...
+class OpHistory(ScrollableContainer):
+    add_widget: reactive[list[CommandResult]] = reactive([], init=False)
+    collapsible_title: str = f"[${ColorVar.text_success}]{'Operation History'}[/]"
+
+    def compose(self) -> ComposeResult:
+        yield EmptyHatch(LabelStr.no_cmd_history)
+
+    def on_mount(self) -> None: ...
+
+    def watch_add_widget(self, add_widget: Widget) -> None:
+        self.call_after_refresh(self.mount, add_widget)
 
 
 class PromptBtnGroup(Grid):
@@ -265,11 +287,9 @@ class ReadyToRun(VerticalGroup):
         yield PathsInScope()
         yield InitContext()
         yield SelectPaths()
-        yield Static(LabelStr.run_chezmoi_interactive, classes=Tcss.green_label)
         yield Button(LabelStr.not_set, classes=Tcss.operate_btn)
 
     def on_mount(self) -> None:
-        self.green_label = self.query_one(Tcss.green_label.q, Static)
         self.init_context = self.query_exactly_one(InitContext)
         self.paths_in_scope = self.query_exactly_one(PathsInScope)
         self.select_paths = self.query_exactly_one(SelectPaths)
@@ -308,7 +328,6 @@ class ReadyToRun(VerticalGroup):
 
         if not (self.paths_in_scope.display or self.init_context.display):
             return
-        self.green_label.update(LabelStr.ready_to_run)
         op_btn = self.query_one(Tcss.operate_btn.q, Button)
         pretty_cmd = data.btn_label.write_cmd.long_pretty_cmd
         op_btn.label = f"{pretty_cmd} {data.verb_arg}".rstrip()
@@ -316,7 +335,7 @@ class ReadyToRun(VerticalGroup):
         self.display = True
 
 
-class GoToOtherTab(VerticalGroup):
+class GoToOtherTab(HorizontalGroup):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
 
@@ -334,7 +353,9 @@ class InteractiveTab(TabPane):
     data: reactive[InteractiveData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        yield Static(LabelStr.run_chezmoi_interactive, classes=Tcss.main_label)
+        with Horizontal():
+            yield Button(BtnLabel.run_command, classes=Tcss.border_button)
+            yield Button(BtnLabel.history, classes=Tcss.border_button)
         yield CmGitConfig()
         yield OpHistory()
         yield ReadyToRun()
@@ -342,9 +363,15 @@ class InteractiveTab(TabPane):
         yield GoToOtherTab()
 
     def on_mount(self) -> None:
+        border_buttons = [
+            b for b in self.query(Button).results() if b.has_class(Tcss.border_button)
+        ]
+        border_buttons[0].border_title = BtnLabel.run_command
+        border_buttons[1].border_title = BtnLabel.history
+        self.notify(f"Found {len(border_buttons)} border buttons")
         self.prompt_future: asyncio.Future[str] | None = None
         for widget in self.children:
-            if isinstance(widget, (OpHistory, ReadyToRun, PromptBtnGroup)):
+            if isinstance(widget, (ReadyToRun, PromptBtnGroup)):
                 widget.display = False
         self.goto_other_tab = self.query_exactly_one(GoToOtherTab)
         self.operate_btn = self.query_one(Tcss.operate_btn.q, Button)
@@ -484,6 +511,5 @@ class InteractiveTab(TabPane):
     def watch_data(self, data: InteractiveData | None) -> None:
         if data is None:
             return
-        self.notify(f"received {data}")
         self.query_children().focus()
         self.update_widgets(data)

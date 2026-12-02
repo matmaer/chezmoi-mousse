@@ -22,6 +22,7 @@ __all__ = [
     "OperateBtnGroup",
     "SelectedPathsMsg",
     "ShowTreeQidMsg",
+    "TabButtons",
     "TreeBtnGroup",
     "TreeSwitchGroup",
 ]
@@ -93,6 +94,25 @@ class DebugOpBtnGroup(Grid):
                 btn.disabled = store.init_data.home_dir == Path("/home/mm")
             if str(btn.label) == BtnLabel.stop_auto_log:
                 btn.disabled = True
+
+
+class TabButtons(ItemGrid):
+    def __init__(self, *, labels: tuple[BtnLabel, ...]) -> None:
+        self.labels = labels
+        super().__init__(min_column_width=20)
+
+    def compose(self) -> ComposeResult:
+        for btn_label in self.labels:
+            yield Button(label=btn_label, classes=Tcss.tab_button)
+
+    def on_mount(self) -> None:
+        self.query(Button).first().add_class(Tcss.last_clicked_tab_btn)
+
+    @on(Button.Pressed)
+    def update_tcss_classes(self, event: Button.Pressed) -> None:
+        for btn in self.query(Button).results():
+            btn.remove_class(Tcss.last_clicked_tab_btn)
+        event.button.add_class(Tcss.last_clicked_tab_btn)
 
 
 class TreeBtnGroup(Grid):
