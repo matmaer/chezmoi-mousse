@@ -95,6 +95,7 @@ class CmGitConfig(VerticalGroup):
         yield Collapsible(
             _GitConfigGrid(),
             title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
+            collapsed=False,
         )
 
 
@@ -272,10 +273,10 @@ class ReadyToRun(VerticalGroup):
         yield Button(LabelStr.not_set, classes=Tcss.operate_btn)
 
     def on_mount(self) -> None:
+        self.green_label = self.query_one(Tcss.green_label.q, Static)
+        self.init_context = self.query_exactly_one(InitContext)
         self.paths_in_scope = self.query_exactly_one(PathsInScope)
         self.select_paths = self.query_exactly_one(SelectPaths)
-        self.init_context = self.query_exactly_one(InitContext)
-        self.green_label = self.query_one(Tcss.green_label.q, Static)
 
     def watch_data(self, data: InteractiveData | None) -> None:
 
@@ -293,7 +294,9 @@ class ReadyToRun(VerticalGroup):
         if data.node_data is not None and data.btn_label in BtnLabel.op_chezmoi():
             if data.btn_label is BtnLabel.chezmoi_add and data.node_data.dir_path:
                 self.select_paths.data = data
-                self.select_paths.data = data
+                self.select_paths.display = True
+            else:
+                self.select_paths.display = False
             self.paths_in_scope.data = data
             self.paths_in_scope.display = True
         elif data.btn_label is BtnLabel.cm_init:
@@ -317,6 +320,17 @@ class ReadyToRun(VerticalGroup):
         self.display = True
 
 
+class GoToOtherTab(VerticalGroup):
+    if TYPE_CHECKING:
+        app = getters.app(ChezmoiGui)
+
+    data: reactive[InteractiveData | None] = reactive(None, init=False)
+
+    def compose(self) -> ComposeResult:
+        yield Static(LabelStr.select_operation, markup=False, classes=Tcss.green_label)
+        yield NavBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
+
+
 class InteractiveTab(TabPane):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
@@ -327,19 +341,17 @@ class InteractiveTab(TabPane):
         yield Static(LabelStr.run_chezmoi_interactive, classes=Tcss.main_label)
         yield CmGitConfig()
         yield OpHistory()
-        yield Static(LabelStr.select_operation, markup=False, classes=Tcss.green_label)
         yield ReadyToRun()
         yield PromptBtnGroup()
-        yield NavBtnHorizontal(labels=(BtnLabel.go_to_operate, BtnLabel.go_to_init))
+        yield GoToOtherTab()
 
     def on_mount(self) -> None:
         self.prompt_future: asyncio.Future[str] | None = None
         for widget in self.children:
             if isinstance(widget, (OpHistory, ReadyToRun, PromptBtnGroup)):
                 widget.display = False
-
+        self.goto_other_tab = self.query_exactly_one(GoToOtherTab)
         self.operate_btn = self.query_one(Tcss.operate_btn.q, Button)
-        self.operate_btn.display = False
         self.nav_btn_horizontal = self.query_exactly_one(NavBtnHorizontal)
         self.ready_to_run = self.query_exactly_one(ReadyToRun)
         self.process_busy: bool = False
@@ -465,6 +477,8 @@ class InteractiveTab(TabPane):
 
     @work(exclusive=True, description="update ready to run data")
     async def update_widgets(self, data: InteractiveData) -> None:
+        self.goto_other_tab.display = False
+        self.prompt_btn_group.display = True
         self.ready_to_run.data = data
         if data.path_scope:
             self.nav_btn_horizontal.display = False

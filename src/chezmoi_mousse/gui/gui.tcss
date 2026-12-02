@@ -370,8 +370,6 @@ Grid {
   grid-gutter: 0 1;
 }
 
-
-
 TruthItem {
   height: auto;
 
@@ -439,7 +437,6 @@ Static {
   &.std_output {
     background: $surface;
     background-tint: $surface;
-    padding: 1;
   }
 
   &.slim_blue_label {
@@ -481,6 +478,11 @@ Static {
   &.std_output {
     border-title-color: $success-muted;
     border-top: wide $success-muted;
+    padding: 1;
+  }
+
+  &.surface {
+    padding: 0 1 1 1;
   }
 
   &.info {
