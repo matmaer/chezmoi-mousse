@@ -27,9 +27,10 @@ __all__ = [
 @dataclass(slots=True, frozen=True, kw_only=True)
 class CommandResult:
     cmd_enum: WriteCmd | ReadCmd
-    pretty_cmd: str
     long_cmd: str
+    pretty_cmd: str
     returncode: int | None
+    verb_arg: str | list[str] | None
     std_err: str
     std_out: str
     time_stamp: str
@@ -42,6 +43,14 @@ class CommandResult:
     @property
     def dry_run(self) -> bool:
         return self.cmd_enum in WriteCmd.dry_commands()
+
+    @property
+    def path_name(self) -> str | None:
+        if not isinstance(self.verb_arg, str):
+            return
+        path = Path(self.verb_arg)
+        if path.name in self.long_cmd:
+            return path.name
 
 
 @dataclass(slots=True)

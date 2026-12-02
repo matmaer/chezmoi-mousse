@@ -128,6 +128,8 @@ class SplashScreen(Screen[None]):
                 prefix = cmd_result.cmd_enum.pretty_splash_cmd
             else:
                 prefix = cmd_result.cmd_enum.pretty_cmd
+            if cmd_result.path_name:
+                prefix = f"{prefix} {cmd_result.path_name}"
 
         dots_count = LOG_MSG_WIDTH - len(prefix) - len(suffix) - 4
         dots = "." * dots_count

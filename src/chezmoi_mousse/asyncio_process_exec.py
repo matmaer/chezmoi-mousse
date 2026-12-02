@@ -144,12 +144,13 @@ async def get_process_cmd_result(
     assert process.returncode is not None, AssertStr.process_not_returned
     return CommandResult(
         cmd_enum=cmd_enum,
+        long_cmd=exec_data.pretty_long_cmd,
         pretty_cmd=exec_data.pretty_cmd,
         returncode=process.returncode,
-        long_cmd=exec_data.pretty_long_cmd,
         std_err=std_err.strip(),
         std_out=std_out.strip(),
         time_stamp=f"{datetime.now().strftime('%H:%M:%S')}",
+        verb_arg=verb_arg,
     )
 
 
@@ -295,11 +296,12 @@ async def create_interactive_process(
             std_err = f"{std_err}\nChezmoi inactive for {_INACTIVE_TIMEOUT} seconds."
         return CommandResult(
             cmd_enum=cmd_enum,
-            long_cmd=exec_data.pretty_long_cmd,
             interactive_approved=interactive_approved,
+            long_cmd=exec_data.pretty_long_cmd,
             pretty_cmd=exec_data.pretty_cmd,
             returncode=returncode,
             std_err=std_err.strip(),
             std_out=b"".join(stdout_chunks).decode("utf-8", errors="replace").strip(),
             time_stamp=f"{datetime.now().strftime('%H:%M:%S')}",
+            verb_arg=verb_arg,
         )
