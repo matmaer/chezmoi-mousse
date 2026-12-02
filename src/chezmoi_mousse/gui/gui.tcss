@@ -6,17 +6,13 @@
   scrollbar-size-vertical: 1;
 }
 
-
 EmptyHatch {
-  &.empty_hatch {
-    height: 1fr;
-    width: 1fr;
-    background: $surface;
-    background-tint: $surface;
-    hatch: cross green 40%;
-    content-align: center middle;
-    text-align: center;
-  }
+  background: $surface;
+  background-tint: $surface;
+  content_align: center middle;
+  hatch: cross green 40%;
+  width: 1fr;
+  height: 1fr;
 }
 
 .flow_diagram {

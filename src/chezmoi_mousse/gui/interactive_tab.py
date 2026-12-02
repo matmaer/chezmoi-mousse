@@ -63,9 +63,16 @@ class OpHistory(ScrollableContainer):
 
     def compose(self) -> ComposeResult:
         yield EmptyHatch(LabelStr.no_cmd_history)
+        yield ScrollableContainer()
+
+    def on_mount(self) -> None:
+        self.scroll = self.query_one(ScrollableContainer)
+        self.scroll.display = False
 
     def watch_add_widget(self, add_widget: Widget) -> None:
         self.call_after_refresh(self.mount, add_widget)
+
+    def mount_new_collapsible(self, cr: CommandResult) -> None: ...
 
 
 class PromptBtnGroup(Grid):

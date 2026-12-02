@@ -7,13 +7,12 @@ from textual.containers import Horizontal, VerticalGroup
 from textual.reactive import reactive
 from textual.widgets import Collapsible, Label, Static
 
-from chezmoi_mousse.str_enums import BorderStr, ColorVar, ReadCmd, Tcss
+from chezmoi_mousse.str_enums import BorderStr, ColorVar, LabelStr, ReadCmd, Tcss
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
 
     from chezmoi_mousse.data_types import CommandResult
-    from chezmoi_mousse.str_enums import LabelStr
 
 
 __all__ = ["CmdResultCollapsible", "EmptyHatch", "TruthItem"]
@@ -66,12 +65,13 @@ class CmdResultCollapsible(VerticalGroup):
 
 
 class EmptyHatch(Static):
-    def __init__(self, message: str) -> None:
-        self.message = message
-        super().__init__(classes=Tcss.empty_hatch)
+    info_str: reactive[str] = reactive(LabelStr.not_set, init=False)
 
-    def compose(self) -> ComposeResult:
-        yield Static(self.message, classes=Tcss.empty_hatch)
+    def __init__(self, info_str: str = LabelStr.not_set) -> None:
+        super().__init__(info_str, classes=Tcss.empty_hatch)
+
+    def on_info_str(self, info_str: str) -> None:
+        self.update(info_str)
 
 
 class TruthItem(Horizontal):
