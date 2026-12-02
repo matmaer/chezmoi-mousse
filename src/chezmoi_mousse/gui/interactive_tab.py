@@ -107,7 +107,7 @@ class PathsInScope(VerticalGroup):
 
     def compose(self) -> ComposeResult:
         yield Collapsible(
-            Static(LabelStr.not_set, classes=Tcss.cmd_output),
+            Static(LabelStr.not_set, classes=Tcss.surface),
             title=f"[${ColorVar.text_success}]{'Paths in Scope'}[/]",
             collapsed=False,
         )
@@ -116,7 +116,7 @@ class PathsInScope(VerticalGroup):
         if data is None or data.path_scope is None:
             self.display = False
             return
-        static = self.query_one(Tcss.cmd_output.q, Static)
+        static = self.query_one(Tcss.surface.q, Static)
         static.update(data.path_scope)
         self.display = True
 
@@ -126,7 +126,7 @@ class InitContext(VerticalGroup):
 
     def compose(self) -> ComposeResult:
         yield Collapsible(
-            Static(LabelStr.not_set, classes=Tcss.cmd_output),
+            Static(LabelStr.not_set, classes=Tcss.surface),
             title=f"[${ColorVar.text_success}]{'Init Context'}[/]",
             collapsed=False,
         )
@@ -140,7 +140,7 @@ class InitContext(VerticalGroup):
             self.display = False
             return
         init_info = data.init_arg if data.init_arg is not None else "no init argument"
-        self.query_one(Tcss.cmd_output.q, Static).update(init_info)
+        self.query_one(Tcss.surface.q, Static).update(init_info)
         self.display = True
 
 
@@ -409,7 +409,7 @@ class InteractiveTab(TabPane):
             if output_chunk:
                 self.op_history.mount(
                     Collapsible(
-                        Static(output_chunk, markup=False, classes=Tcss.cmd_output),
+                        Static(output_chunk, markup=False, classes=Tcss.surface),
                         title="Chezmoi output",
                         collapsed=False,
                         classes=Tcss.op_modal_collapsible,

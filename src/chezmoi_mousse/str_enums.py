@@ -543,7 +543,6 @@ class Tcss(StrEnum):
     slim_blue_label = auto()
     false_label = auto()
     green_label = auto()
-    green_no_border = auto()
     slim_green_label = auto()
     main_label = auto()
     true_label = auto()
@@ -555,7 +554,6 @@ class Tcss(StrEnum):
     vertical_nav_btn = auto()
 
     # Other
-    cmd_output = auto()
     diff_content = auto()
     flow_diagram = auto()
     info = auto()
@@ -565,6 +563,8 @@ class Tcss(StrEnum):
     prompt_btn = auto()
     select_all_checkbox = auto()
     splash_log = auto()
+    std_output = auto()
+    surface = auto()
     tree_header = auto()
 
     @property

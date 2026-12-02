@@ -60,7 +60,7 @@ class LeftSideVertical(Vertical):
                 classes=Tcss.input_field,
                 id=Tcss.input_field,
             )
-        yield Static(LogStr.not_implemented, markup=False, classes=Tcss.cmd_output)
+        yield Static(LogStr.not_implemented, markup=False, classes=Tcss.surface)
 
 
 class RightSideVertical(Vertical):
@@ -83,7 +83,7 @@ class InitTab(TabPane):
         yield Horizontal(LeftSideVertical(), RightSideVertical())
 
     def on_mount(self) -> None:
-        self.cmd_output = self.query_one(Tcss.cmd_output.q, Static)
+        self.surface = self.query_one(Tcss.surface.q, Static)
         self.repo_input = self.query_one(Tcss.input_field.q, Input)
         self.init_btn = self.query_one(Tcss.init_btn.q, Button)
 
@@ -98,11 +98,11 @@ class InitTab(TabPane):
         event.stop()
         repo = self.repo_input.value
         if not repo:
-            self.cmd_output.update("No repository entered.")
+            self.surface.update("No repository entered.")
             return
 
         if not is_safe_ascii_token(repo):
-            self.cmd_output.update("Blocked unsafe input.")
+            self.surface.update("Blocked unsafe input.")
             return
 
         result = map[ValidatorName.https_url].validate(repo)
@@ -112,7 +112,7 @@ class InitTab(TabPane):
                 if result.failure_descriptions
                 else "Invalid HTTPS URL."
             )
-            self.cmd_output.update(reason)
+            self.surface.update(reason)
             return
 
         self._execute_chezmoi_init(repo)
@@ -125,9 +125,9 @@ class InitTab(TabPane):
         finally:
             self.init_btn.disabled = False
 
-        self.cmd_output.update(f"$ {cr.long_cmd}")
-        self.cmd_output.update(f"Exit code: {cr.returncode}")
+        self.surface.update(f"$ {cr.long_cmd}")
+        self.surface.update(f"Exit code: {cr.returncode}")
         if cr.std_out:
-            self.cmd_output.update(f"STDOUT:\n{cr.std_out}")
+            self.surface.update(f"STDOUT:\n{cr.std_out}")
         if cr.std_err:
-            self.cmd_output.update(f"STDERR:\n{cr.std_err}")
+            self.surface.update(f"STDERR:\n{cr.std_err}")
