@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import LabelStr
 
 
-__all__ = ["CmdResultCollapsible", "TruthItem"]
+__all__ = ["CmdResultCollapsible", "EmptyHatch", "TruthItem"]
 
 
 class CmdResultCollapsible(VerticalGroup):
@@ -63,6 +63,15 @@ class CmdResultCollapsible(VerticalGroup):
 
         result.extend([stdout, stderr])
         return result
+
+
+class EmptyHatch(Static):
+    def __init__(self, message: str) -> None:
+        self.message = message
+        super().__init__(classes=Tcss.empty_hatch)
+
+    def compose(self) -> ComposeResult:
+        yield Static(self.message, classes=Tcss.empty_hatch)
 
 
 class TruthItem(Horizontal):
