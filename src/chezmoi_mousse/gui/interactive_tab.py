@@ -69,34 +69,30 @@ class PromptBtnGroup(Grid):
         self.notify(f"not yet implemented {choices}")
 
 
-class _GitConfigGrid(ItemGrid):
+class CmGitConfig(VerticalGroup):
     def __init__(self) -> None:
-        super().__init__(min_column_width=len(LabelStr.auto_commit) + 8, regular=True)
+        super().__init__()
         self.cfg_labels = [
             LabelStr.auto_add,
             LabelStr.auto_commit,
             LabelStr.auto_push,
             LabelStr.git_lfs,
         ]
+        self.collapsible_title = f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]"
 
     def compose(self) -> ComposeResult:
-        for label_enum in self.cfg_labels:
-            yield TruthItem(label_enum)
+        with (
+            Collapsible(title=self.collapsible_title, collapsed=False),
+            ItemGrid(min_column_width=len(LabelStr.auto_commit) + 8, regular=True),
+        ):
+            for label_enum in self.cfg_labels:
+                yield TruthItem(label_enum)
 
     def on_mount(self) -> None:
         for label_str, value in store.init_data.get_git_cfg_dict(
             self.cfg_labels
         ).items():
             self.query_one(label_str.q, TruthItem).value = value
-
-
-class CmGitConfig(VerticalGroup):
-    def compose(self) -> ComposeResult:
-        yield Collapsible(
-            _GitConfigGrid(),
-            title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
-            collapsed=False,
-        )
 
 
 class PathsInScope(VerticalGroup):
