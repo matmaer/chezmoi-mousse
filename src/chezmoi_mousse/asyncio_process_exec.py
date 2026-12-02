@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import CommandResult, ExecData
-from chezmoi_mousse.str_enums import AssertStr, ReadCmd, WriteCmd
+from chezmoi_mousse.str_enums import AssertStr, ReadCmd, Settings, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
@@ -23,8 +23,6 @@ if TYPE_CHECKING:
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
 _CHOICE_PROMPT_RE = re.compile(r"\(([^()]*)\)\? \Z")
-_INACTIVE_TIMEOUT = 15
-_SIGTERM_TIMEOUT = 2.0
 
 __all__ = ["create_interactive_process", "get_process_cmd_result"]
 
@@ -132,11 +130,11 @@ async def get_process_cmd_result(
         exec_data.chezmoi_args, use_isolated_index=False
     ) as process:
         try:
-            async with asyncio.timeout(_INACTIVE_TIMEOUT):
+            async with asyncio.timeout(Settings.inactive_timeout.value):
                 stdout_bytes, stderr_bytes = await process.communicate()
         except TimeoutError as time_out_error:
             raise subprocess.TimeoutExpired(
-                cmd=exec_args, timeout=_INACTIVE_TIMEOUT
+                cmd=exec_args, timeout=Settings.inactive_timeout.value
             ) from time_out_error
 
     std_out = (stdout_bytes or b"").decode("utf-8", errors="replace")
@@ -196,7 +194,7 @@ async def _stop_process(process: asyncio.subprocess.Process) -> None:
     with suppress(ProcessLookupError):
         process.send_signal(signal.SIGTERM)
     try:
-        await asyncio.wait_for(process.wait(), timeout=_SIGTERM_TIMEOUT)
+        await asyncio.wait_for(process.wait(), timeout=Settings.sigterm_timeout.value)
     except TimeoutError:
         with suppress(ProcessLookupError):
             process.kill()
@@ -245,7 +243,10 @@ async def create_interactive_process(
                         pipe_stdout.read(1024), timeout=read_timeout
                     )
                 except TimeoutError:
-                    if time.monotonic() - last_activity > _INACTIVE_TIMEOUT:
+                    if (
+                        time.monotonic() - last_activity
+                        > Settings.inactive_timeout.value
+                    ):
                         timed_out = True
                         break
 
@@ -293,7 +294,8 @@ async def create_interactive_process(
             await output_handler(remaining_output)
         std_err = b"".join(stderr_chunks).decode("utf-8", errors="replace")
         if timed_out:
-            std_err = f"{std_err}\nChezmoi inactive for {_INACTIVE_TIMEOUT} seconds."
+            msg = f"Chezmoi inactive for {Settings.inactive_timeout.value} seconds."
+            std_err = f"{std_err}\n{msg}"
         return CommandResult(
             cmd_enum=cmd_enum,
             interactive_approved=interactive_approved,

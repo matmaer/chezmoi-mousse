@@ -19,10 +19,10 @@ __all__ = [
     "ProblemChars",
     "ReadCmd",
     "RichLogName",
+    "Settings",
     "StatusCode",
     "Tcss",
     "TreeName",
-    "UnmanagedMax",
     "UrlLibScheme",
     "ValidatorName",
     "WorkerGroup",
@@ -427,11 +427,22 @@ class RichLogName(StrEnum):
     memory_usage_logger = auto()
 
 
-class UnmanagedMax(Enum):
+class Settings(Enum):
+    # Thresholds for filtering paths
     soft_file_size = 512 * 1024
     hard_file_size = 1024 * 1024 * 2
     soft_dir_children = 100
     hard_dir_children = 500
+
+    # InteractiveTab timing settings
+    prompt_timeout = 120  # timeout to revert to quit if a prompt is forgotten
+    busy_poll_interval = 0.05  # interval to check for toggling the loading reactive
+    loading_start_delay = 0.15  # delay before loading indicator starts showing
+    loading_stop_delay = 0.3  # delay before loading indicator stops showing
+
+    # asyncio vars
+    inactive_timeout = 15
+    sigterm_timeout = 2.0
 
 
 class UrlLibScheme(StrEnum):

@@ -18,6 +18,7 @@ from chezmoi_mousse.str_enums import (
     ColorVar,
     LabelStr,
     LogStr,
+    Settings,
     Tcss,
     TreeName,
 )
@@ -32,11 +33,6 @@ if TYPE_CHECKING:
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 __all__ = ["InteractiveTab"]
-
-PROMPT_TIMEOUT = 120  # timeout to revert to quit if a prompt is forgotten
-BUSY_POLL_INTERVAL = 0.05  # interval to check for toggling the loading reactive
-LOADING_START_DELAY = 0.15  # delay before loading indicator starts showing
-LOADING_STOP_DELAY = 0.3  # delay before loading indicator stops showing
 
 
 @dataclass
@@ -352,14 +348,16 @@ class InteractiveTab(TabPane):
         self.prompt_buttons = self.prompt_btn_group.query(Button)
         self.green_label = self.query_one(Tcss.green_label.q, Static)
         self.loading_timer = self.set_interval(
-            interval=BUSY_POLL_INTERVAL, callback=self._check_busy, pause=True
+            interval=Settings.busy_poll_interval.value,
+            callback=self._check_busy,
+            pause=True,
         )
 
     async def _check_busy(self) -> None:
         if not self.process_busy and self.prompt_btn_group.loading:
-            await asyncio.sleep(LOADING_STOP_DELAY)
+            await asyncio.sleep(Settings.loading_stop_delay.value)
         elif self.process_busy and not self.prompt_btn_group.loading:
-            await asyncio.sleep(LOADING_START_DELAY)
+            await asyncio.sleep(Settings.loading_start_delay.value)
         self.prompt_btn_group.loading = self.process_busy
 
     def _handle_cmd_result(self, result: CommandResult) -> None:
@@ -382,15 +380,11 @@ class InteractiveTab(TabPane):
 
         self.prompt_future = asyncio.get_running_loop().create_future()
         try:
-            async with asyncio.timeout(PROMPT_TIMEOUT):
+            async with asyncio.timeout(Settings.prompt_timeout.value):
                 return await self.prompt_future
         except TimeoutError:
-            self.op_history.mount(
-                Static(
-                    f"No reply within {PROMPT_TIMEOUT} seconds, quitting.",
-                    classes=Tcss.slim_green_label,
-                )
-            )
+            msg = f"No reply within {Settings.prompt_timeout.value} seconds, quitting."
+            self.op_history.mount(Static(msg, classes=Tcss.slim_green_label))
             return "quit"
         finally:
             self.prompt_future = None

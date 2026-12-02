@@ -27,7 +27,7 @@ from platformdirs import (
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import DirData, IterDirResult, NodeData
-from chezmoi_mousse.str_enums import AssertStr, PathFilters, UnmanagedMax
+from chezmoi_mousse.str_enums import AssertStr, PathFilters, Settings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -148,7 +148,7 @@ def _file_is_sensitive(file_path: Path) -> bool:
 @cache
 def is_ignored_file(file_path: Path) -> bool:
     return _file_is_sensitive(file_path) or _file_is_large(
-        file_path, UnmanagedMax.hard_file_size.value
+        file_path, Settings.hard_file_size.value
     )
 
 
@@ -159,7 +159,7 @@ def is_extend_file(file_path: Path) -> bool:
     return (
         _path_seems_cache(file_path)
         or _file_is_sensitive(file_path)
-        or _file_is_large(file_path, UnmanagedMax.soft_file_size.value)
+        or _file_is_large(file_path, Settings.soft_file_size.value)
         or _file_seems_binary(file_path)
     )
 
@@ -207,7 +207,7 @@ def is_ignored_dir(dir_path: Path) -> bool:
         or dir_path.name in PathFilters.IGNORED_DIRS.value
         or dir_path == TEMP_DIR
         or _dir_is_git_objects(dir_path)
-        or _dir_has_many_children(dir_path, UnmanagedMax.hard_dir_children.value)
+        or _dir_has_many_children(dir_path, Settings.hard_dir_children.value)
     )
 
 
@@ -224,7 +224,7 @@ def is_extend_dir(dir_path: Path) -> bool:
     return (
         _path_seems_cache(dir_path)
         or _dir_name_matches_extended_dirs(dir_path)
-        or _dir_has_many_children(dir_path, UnmanagedMax.soft_dir_children.value)
+        or _dir_has_many_children(dir_path, Settings.soft_dir_children.value)
     )
 
 
