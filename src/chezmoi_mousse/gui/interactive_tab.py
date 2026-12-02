@@ -9,20 +9,14 @@ from textual.containers import (
     Grid,
     Horizontal,
     HorizontalGroup,
-    ItemGrid,
     ScrollableContainer,
     VerticalGroup,
 )
 from textual.reactive import reactive
 from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
 
-from chezmoi_mousse import store
 from chezmoi_mousse.gui.common.actionables import NavBtnHorizontal, SelectedPathsMsg
-from chezmoi_mousse.gui.common.widgets import (
-    CmdResultCollapsible,
-    EmptyHatch,
-    TruthItem,
-)
+from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, EmptyHatch
 from chezmoi_mousse.str_enums import (
     AssertStr,
     BtnLabel,
@@ -70,8 +64,6 @@ class OpHistory(ScrollableContainer):
     def compose(self) -> ComposeResult:
         yield EmptyHatch(LabelStr.no_cmd_history)
 
-    def on_mount(self) -> None: ...
-
     def watch_add_widget(self, add_widget: Widget) -> None:
         self.call_after_refresh(self.mount, add_widget)
 
@@ -89,32 +81,6 @@ class PromptBtnGroup(Grid):
             buttons.append(Button(choice, classes=Tcss.prompt_btn))
         self.mount_all(buttons)
         self.notify(f"not yet implemented {choices}")
-
-
-class CmGitConfig(VerticalGroup):
-    def __init__(self) -> None:
-        super().__init__()
-        self.cfg_labels = [
-            LabelStr.auto_add,
-            LabelStr.auto_commit,
-            LabelStr.auto_push,
-            LabelStr.git_lfs,
-        ]
-        self.collapsible_title = f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]"
-
-    def compose(self) -> ComposeResult:
-        with (
-            Collapsible(title=self.collapsible_title, collapsed=False),
-            ItemGrid(min_column_width=len(LabelStr.auto_commit) + 8, regular=True),
-        ):
-            for label_enum in self.cfg_labels:
-                yield TruthItem(label_enum)
-
-    def on_mount(self) -> None:
-        for label_str, value in store.init_data.get_git_cfg_dict(
-            self.cfg_labels
-        ).items():
-            self.query_one(label_str.q, TruthItem).value = value
 
 
 class PathsInScope(VerticalGroup):
@@ -356,7 +322,6 @@ class InteractiveTab(TabPane):
         with Horizontal():
             yield Button(BtnLabel.run_command, classes=Tcss.border_button)
             yield Button(BtnLabel.history, classes=Tcss.border_button)
-        yield CmGitConfig()
         yield OpHistory()
         yield ReadyToRun()
         yield PromptBtnGroup()
