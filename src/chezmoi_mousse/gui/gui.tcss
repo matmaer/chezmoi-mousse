@@ -9,10 +9,16 @@
 EmptyHatch {
   background: $surface;
   background-tint: $surface;
-  content_align: center middle;
   hatch: cross green 40%;
-  width: 1fr;
-  height: 1fr;
+  height: 10;
+  border: $surface;
+  align: center middle;
+
+  &>Label {
+    color: $error-muted;
+    layer: above;
+    padding: 0 1;
+  }
 }
 
 .flow_diagram {
@@ -382,18 +388,18 @@ Collapsible {
     border-top: inner $surface;
     background: $surface;
     background-tint: $surface;
+    height: auto;
     padding: 0 1;
-    margin-left: 1;
     text-wrap: nowrap;
   }
 }
 
 CollapsibleTitle {
   border: none;
-  margin: 0;
   padding: 0;
   text-style: none;
   text-wrap: nowrap;
+  width: 100%;
 
   &:hover {
     text-style: bold;

@@ -9,7 +9,7 @@ from textual.message import Message
 from textual.widgets import Button, Label, Switch
 
 from chezmoi_mousse import store
-from chezmoi_mousse.str_enums import BtnLabel, LabelStr, Tcss
+from chezmoi_mousse.str_enums import BtnLabel, Chars, LabelStr, Tcss
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
@@ -106,16 +106,16 @@ class TabButtons(ItemGrid):
 
 class TreeBtnGroup(Grid):
     def compose(self) -> ComposeResult:
-        yield Button(label=BtnLabel.expand, tooltip="expand leaves")
-        yield Button(label=BtnLabel.collapse, tooltip="collapse leaves")
+        yield Button(label=Chars.expand, tooltip="expand leaves")
+        yield Button(label=Chars.collapse, tooltip="collapse leaves")
         yield Button(label=BtnLabel.dest_dir)
-        yield Button(label=BtnLabel.refresh, tooltip="refresh tree")
+        yield Button(label=Chars.refresh, tooltip="refresh tree")
 
     def on_mount(self) -> None:
         for btn in self.query_children(Button):
-            if btn.label == BtnLabel.expand:
+            if btn.label == Chars.expand:
                 self.expand_btn = btn
-            elif btn.label == BtnLabel.collapse:
+            elif btn.label == Chars.collapse:
                 self.collapse_btn = btn
 
 

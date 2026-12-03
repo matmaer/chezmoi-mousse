@@ -13,8 +13,6 @@ from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr, ReadCmd
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
     from textual import getters
     from textual.app import ComposeResult
 
@@ -64,34 +62,35 @@ class LogsTab(TabPane):
 
     @work(description="Log chezmoi doctor output")
     async def _log_chezmoi_doctor(self, cr: CommandResult) -> None:
-        scroll = self.query_exactly_one(ScrollableContainer)
         self.mount_in_log(LogStr.doctor_section, start=True)
         self._mount_collapsible(cr)
-        log_statics: Iterable[Static] = []
+        widgets: list[Static] = []
         first_col: list[str] = [line.split()[0] for line in cr.out_list if line.strip()]
         nothing_serious = True
+
         if "error" in first_col:
-            static = self._log_static(LogStr.doctor_errors_found, Cv.text_error)
-            log_statics.append(static)
+            widgets.append(self._log_static(LogStr.doctor_errors_found, Cv.text_error))
             nothing_serious = False
-        if "failed" in first_col:
-            static = self._log_static(LogStr.doctor_failed_found, Cv.text_error)
-            log_statics.append(static)
+        elif "failed" in first_col:
+            widgets.append(self._log_static(LogStr.doctor_failed_found, Cv.text_error))
             nothing_serious = False
-        if "warning" in first_col:
-            static = self._log_static(LogStr.doctor_warnings_found, Cv.text_warning)
-            log_statics.append(static)
+        elif "warning" in first_col:
+            widgets.append(
+                self._log_static(LogStr.doctor_warnings_found, Cv.text_warning)
+            )
             nothing_serious = False
-        if "not set" in cr.out_list:
-            static = self._log_static(LogStr.doctor_not_set_found, Cv.text_warning)
-            log_statics.append(static)
+        elif "not set" in cr.out_list:
+            widgets.append(
+                self._log_static(LogStr.doctor_not_set_found, Cv.text_warning)
+            )
+
         if nothing_serious:
-            static = self._log_static(LogStr.doctor_no_issue_found, Cv.text_success)
-            log_statics.append(static)
+            widgets.append(self._log_static(LogStr.doctor_no_issues, Cv.text_success))
         else:
-            static = self._log_static(LogStr.doctor_minor_issues_found, Cv.text_warning)
-            log_statics.append(static)
-        scroll.mount_all(log_statics)
+            widgets.append(
+                self._log_static(LogStr.doctor_minor_issues, Cv.text_warning)
+            )
+        await self.query_exactly_one(ScrollableContainer).mount_all(widgets)
 
     def watch_cmd_result(self, cmd_result: CommandResult | None) -> None:
         if cmd_result is None:
@@ -99,4 +98,4 @@ class LogsTab(TabPane):
         if cmd_result.cmd_enum is ReadCmd.doctor:
             self.app.call_later(self._log_chezmoi_doctor, cmd_result)
         else:
-            self._mount_collapsible(cmd_result)
+            self.app.call_later(self._mount_collapsible, cmd_result)
