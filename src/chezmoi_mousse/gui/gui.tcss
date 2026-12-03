@@ -7,15 +7,13 @@
 }
 
 EmptyHatch {
-  background: $surface;
-  background-tint: $surface;
-  hatch: cross green 40%;
-  height: 10;
-  border: $surface;
   align: center middle;
+  background: $surface;
+  hatch: cross green 40%;
+  padding: 1 4;
 
   &>Label {
-    color: $error-muted;
+    color: $text-muted;
     layer: above;
     padding: 0 1;
   }
@@ -395,7 +393,6 @@ Collapsible {
 }
 
 CollapsibleTitle {
-  border: none;
   padding: 0;
   text-style: none;
   text-wrap: nowrap;
