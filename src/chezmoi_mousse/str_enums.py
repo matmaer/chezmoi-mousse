@@ -251,7 +251,7 @@ class LabelStr(StrEnum):
 
     # Interactive tab
     select_operation = "Select an operation ->"
-    no_cmd_history = "History for this session will be available once a command is run"
+    no_cmd_history = "No interactive command history in this session"
     ready_to_run = "Ready To Run Command"
     quit_op = "Asked to quit the operation"
     select_all_dirs = "Select all directories"
