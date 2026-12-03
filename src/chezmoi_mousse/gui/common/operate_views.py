@@ -10,7 +10,7 @@ from textual.widgets import DataTable, Static
 
 from chezmoi_mousse import parsers
 from chezmoi_mousse.gui.common.widgets import TruthItem
-from chezmoi_mousse.str_enums import ColorVar, LabelStr, ReadCmd, Tcss
+from chezmoi_mousse.str_enums import Chars, ColorVar, LabelStr, ReadCmd, Tcss
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -114,30 +114,29 @@ class GitLogView(Vertical):
 
     def _get_styled_cells(self, std_out: str) -> list[list[str]]:
         pretty_cells: list[list[str]] = []
+        no_commit_message = "no commit message"
 
         def stylize(columns: list[str], log_color: ColorVar) -> list[str]:
             color = self.app.theme_variables[log_color]
-            row: list[str] = [
-                f"[{color}]{escape(cell_text)}[/]" for cell_text in columns
-            ]
-            return row
+            return [f"[{color}]{escape(cell_text)}[/]" for cell_text in columns]
 
-        # Split on the NUL record terminator only: str.splitlines() also splits
-        # on characters like \x1c-\x1e, \x85 and \u2028 if found in commit text!
-        for line in std_out.split("\x00"):
-            line = line.lstrip("\r\n")
-            if not line:
+        for record in std_out.split(Chars.record_separator):
+            if not record.strip():
                 continue
-            no_commit_message = "no commit message"
-            rel_date, committer, message = line.split("\x1f", 2)
-            column_one = f"{rel_date} by {committer}"
-            column_two = message if message.strip() else no_commit_message
-            columns: list[str] = [column_one, column_two]
-            if column_two.split(maxsplit=1)[0] == "Add":
+            parts = record.split(Chars.unit_separator, 2)
+            rel_date = parts[0].strip() if len(parts) > 0 else ""
+            committer = parts[1].strip() if len(parts) > 1 else ""
+            message = parts[2].strip() if len(parts) > 2 else ""
+
+            column_one = f"{rel_date} by {committer}" if committer else rel_date
+            column_two = message if message else no_commit_message
+            columns = [column_one, column_two]
+            first_word = message.split(maxsplit=1)[0] if message else ""
+            if first_word == "Add":
                 row = stylize(columns, ColorVar.text_success)
-            elif column_two.split(maxsplit=1)[0] == "Update":
+            elif first_word == "Update":
                 row = stylize(columns, ColorVar.text_warning)
-            elif column_two.split(maxsplit=1)[0] == "Remove":
+            elif first_word == "Remove":
                 row = stylize(columns, ColorVar.text_error)
             elif column_two == no_commit_message:
                 row = stylize(columns, ColorVar.secondary)

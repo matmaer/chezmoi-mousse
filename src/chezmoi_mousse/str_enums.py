@@ -47,6 +47,16 @@ class Chars(StrEnum):
     refresh = "\u21bb"  # CLOCKWISE OPEN CIRCLE ARROW
     expand = "\u21d5"
     collapse = "\u2194"
+    record_separator = "\u001e"  # INFORMATION SEPARATOR TWO / RECORD SEPARATOR
+    unit_separator = "\u001f"  # INFORMATION SEPARATOR ONE / UNIT SEPARATOR
+
+    @property
+    def to_int(self) -> int:
+        return ord(self.value)
+
+    @property
+    def to_hex(self) -> str:
+        return f"{self.to_int:02x}"
 
 
 class BindingAction(StrEnum):
@@ -697,9 +707,14 @@ class _ChezmoiGitArgs(Enum):
     _rev_parse = "rev-parse"
     _resolve_git_dir = "--resolve-git-dir"
     _HEAD = "HEAD"
+    _GIT_LOG_FORMAT = (
+        f"%ar%x{Chars.unit_separator.to_hex}"  # commit relative date
+        f"%cn%x{Chars.unit_separator.to_hex}"  # committer name
+        f"%B%x{Chars.record_separator.to_hex}"  # commit message
+    )
     git_log_args = (
         "--date-order",
-        "--format=%ar%x1f%cn%x1f%B%x00",
+        f"--format={_GIT_LOG_FORMAT}",
         "--max-count=100",
         "--no-color",
         "--no-decorate",
