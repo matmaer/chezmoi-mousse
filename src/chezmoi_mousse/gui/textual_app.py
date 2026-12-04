@@ -120,19 +120,36 @@ class ChezmoiGui(App[str]):
         self.splash_screen = SplashScreen(name="splash_screen")
         self._run_startup_worker()
 
-    async def run_chezmoi_and_log(
+    async def run_chezmoi(
         self,
         cmd: ReadCmd | WriteCmd,
         verb_arg: str | None = None,
         on_result: Callable[[CommandResult], None] | None = None,
+        log_cmd: bool = True,
     ) -> CommandResult:
         result = await get_process_cmd_result(cmd_enum=cmd, verb_arg=verb_arg)
         if on_result is not None:
             on_result(result)
-        self.logs_tab.cmd_result = result
+        if log_cmd:
+            self.logs_tab.cmd_result = result
         if isinstance(self.screen, SplashScreen):
             await self.splash_screen.write_log_msg(cmd_result=result)
         return result
+
+    def start_chezmoi_workers(
+        self,
+        commands: list[ReadCmd],
+        callback: Callable[[CommandResult], None] | None = None,
+    ) -> dict[ReadCmd, Worker[CommandResult]]:
+        worker_dict: dict[ReadCmd, Worker[CommandResult]] = {}
+        for cmd in commands:
+            worker_dict[cmd] = self.run_worker(
+                self.run_chezmoi(cmd, on_result=callback),
+                description=f"{cmd.pretty_cmd}",
+                group=WorkerGroup.startup_group.value,
+                exit_on_error=False,
+            )
+        return worker_dict
 
     async def _run_config_tab_commands(self) -> None:
         self.logs_tab.mount_in_log(LogStr.start_config_tab_commands, start=True)
@@ -141,18 +158,15 @@ class ChezmoiGui(App[str]):
         def update_config_tab(result: CommandResult) -> None:
             config_tab.cmd_result = result
 
-        for cmd in (
-            ReadCmd.doctor,
-            ReadCmd.template_data,
-            ReadCmd.cat_config,
-            ReadCmd.ignored,
-        ):
-            self.run_worker(
-                self.run_chezmoi_and_log(cmd, on_result=update_config_tab),
-                description=f"{cmd.pretty_cmd}",
-                group=WorkerGroup.startup_group.value,
-                exit_on_error=False,
-            )
+        self.start_chezmoi_workers(
+            [
+                ReadCmd.doctor,
+                ReadCmd.template_data,
+                ReadCmd.cat_config,
+                ReadCmd.ignored,
+            ],
+            callback=update_config_tab,
+        )
 
     async def run_managed_commands(self) -> None:
         self.logs_tab.mount_in_log(LogStr.start_managed_commands, start=True)
@@ -166,7 +180,7 @@ class ChezmoiGui(App[str]):
 
         managed_cmd_workers: list[Worker[CommandResult]] = [
             self.run_worker(
-                self.run_chezmoi_and_log(cmd, on_result=cache_managed_outputs),
+                self.run_chezmoi(cmd, on_result=cache_managed_outputs),
                 description=cmd.pretty_cmd,
                 group=WorkerGroup.startup_group.value,
                 exit_on_error=False,
@@ -199,9 +213,14 @@ class ChezmoiGui(App[str]):
         start_time = time.perf_counter()
         await self.push_screen(self.splash_screen)
 
-        dump_cfg_cr = await get_process_cmd_result(cmd_enum=ReadCmd.dump_config)
+        dump_cfg_cr = await self.run_chezmoi(ReadCmd.dump_config, log_cmd=False)
         parsed = await store.init_data.parse_config(dump_cfg_cr.std_out)
         assert parsed, AssertStr.failed_to_parse_config
+
+        await self.tc.add_pane(
+            InteractiveTab(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive)
+        )
+        self.interactive_tab = self.query_exactly_one(InteractiveTab)
 
         await self.tc.add_pane(InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init))
         self.init_tab = self.query_exactly_one(InitTab)
@@ -211,12 +230,12 @@ class ChezmoiGui(App[str]):
         store.init_data.logs_tab_mounted = True
 
         if store.init_data.source_dir_exists:
-            cr = await self.run_chezmoi_and_log(
+            cr = await self.run_chezmoi(
                 ReadCmd.cm_repo_exists, verb_arg=str(store.init_data.git_dir)
             )
             store.init_data.repo_exists = cr.returncode == 0
         if store.init_data.repo_exists:
-            cr = await self.run_chezmoi_and_log(ReadCmd.cm_commits_exist)
+            cr = await self.run_chezmoi(ReadCmd.cm_commits_exist)
             store.init_data.commits_exist = cr.returncode == 0
 
         await self.tc.add_pane(
@@ -236,16 +255,10 @@ class ChezmoiGui(App[str]):
 
         await self.tc.add_pane(
             OperateTab(id=BtnLabel.operate.pane_id, title=BtnLabel.operate),
-            before=BtnLabel.init.pane_id,
+            before=BtnLabel.interactive.pane_id,
         )
         self.operate_tab = self.query_exactly_one(OperateTab)
         self.operate_tab.show_dest_dir()
-
-        await self.tc.add_pane(
-            InteractiveTab(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive),
-            after=BtnLabel.operate.pane_id,
-        )
-        self.interactive_tab = self.query_exactly_one(InteractiveTab)
         self.tc.active = BtnLabel.operate.pane_id
         startup_workers = [
             w for w in self.workers if w.group == WorkerGroup.startup_group

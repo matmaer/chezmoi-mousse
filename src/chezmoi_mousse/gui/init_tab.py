@@ -121,7 +121,7 @@ class InitTab(TabPane):
     async def _execute_chezmoi_init(self, repo: str) -> None:
         self.init_btn.disabled = True
         try:
-            cr = await self.app.run_chezmoi_and_log(WriteCmd.init_repo, verb_arg=repo)
+            cr = await self.app.run_chezmoi(WriteCmd.init_repo, verb_arg=repo)
         finally:
             self.init_btn.disabled = False
 

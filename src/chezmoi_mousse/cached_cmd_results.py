@@ -100,7 +100,7 @@ class CachedCommands:
         if target in self._source_paths:
             return self._source_paths[target]
 
-        cr = await self._app.run_chezmoi_and_log(ReadCmd.source_path, str(target))
+        cr = await self._app.run_chezmoi(ReadCmd.source_path, str(target))
         source_path = Path(cr.std_out) if cr.returncode == 0 and cr.std_out else None
         self._source_paths[target] = source_path
         return source_path
@@ -111,7 +111,7 @@ class CachedCommands:
         if store_path in self._git_log_results:
             return self._git_log_results[store_path]
 
-        new_result = await self._app.run_chezmoi_and_log(ReadCmd.git_log, path)
+        new_result = await self._app.run_chezmoi(ReadCmd.git_log, path)
         self._git_log_results[store_path] = new_result
         return new_result
 
@@ -122,14 +122,14 @@ class CachedCommands:
             if nd.path in self._diff_reverse:
                 diff_content = self._diff_reverse[nd.path]
             else:
-                cr = await self._app.run_chezmoi_and_log(ReadCmd.diff_reverse, verb_arg)
+                cr = await self._app.run_chezmoi(ReadCmd.diff_reverse, verb_arg)
                 diff_content = parsers.highlight_diff(diff_str=cr.std_out)
                 self._diff_reverse[nd.path] = parsers.pad_diff(diff_content, 80)
         else:
             if nd.path in self._diff:
                 return self._diff[nd.path]
             else:
-                cr = await self._app.run_chezmoi_and_log(ReadCmd.diff, verb_arg)
+                cr = await self._app.run_chezmoi(ReadCmd.diff, verb_arg)
                 diff_content = parsers.highlight_diff(diff_str=cr.std_out)
                 self._diff[nd.path] = parsers.pad_diff(diff_content, 80)
         return diff_content
@@ -140,7 +140,7 @@ class CachedCommands:
 
         raw = "File is empty or contains only whitespace"
         if not exists:
-            cmd_result = await self._app.run_chezmoi_and_log(ReadCmd.cat, str(path))
+            cmd_result = await self._app.run_chezmoi(ReadCmd.cat, str(path))
             if cmd_result.returncode != 0:
                 raw = cmd_result.std_err
             elif cmd_result.std_out.strip():

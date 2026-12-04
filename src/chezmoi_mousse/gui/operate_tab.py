@@ -285,7 +285,7 @@ class OperateTab(TabPane):
 
     @work(description="refresh trees")
     async def refresh_trees(self) -> bool:
-        await self.app.run_chezmoi_and_log(ReadCmd.git_log)
+        await self.app.run_chezmoi(ReadCmd.git_log)
         await self.app.run_managed_commands()
         if not store.cm_changes.changes_available:
             return False
