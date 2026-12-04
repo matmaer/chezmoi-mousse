@@ -515,7 +515,6 @@ class StatusCode(StrEnum):
 
 class Tcss(StrEnum):
     # Init tab
-    init_btn = auto()
     input_field = auto()
     invalid_input = auto()
     valid_input = auto()
