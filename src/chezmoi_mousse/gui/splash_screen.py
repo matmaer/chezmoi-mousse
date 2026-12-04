@@ -66,7 +66,7 @@ class AnimatedFade(Static):
         self.step_count = 0
         self.styles.height = len(SPLASH_ASCII)
         self.styles.width = SPLASH_WIDTH
-        self.fade_timer = self.set_interval(
+        self.set_interval(
             name="refresh_self", interval=0.1, callback=self._rotate_and_refresh
         )
 

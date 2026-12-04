@@ -15,7 +15,7 @@ from chezmoi_mousse.str_enums import Chars, ColorVar, LabelStr, ReadCmd, Tcss
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from textual import events, getters
+    from textual import getters
     from textual.app import ComposeResult
     from textual.content import Content
 
@@ -59,10 +59,6 @@ class _DiffViewBase(Vertical):
 
     diff: reactive[Content | None] = reactive(None, init=False)
 
-    def __init__(self, diff_cmd: ReadCmd) -> None:
-        self.diff_cmd = diff_cmd
-        super().__init__()
-
     def compose(self) -> ComposeResult:
         with ScrollableContainer(classes=Tcss.diff_content):
             yield Static(markup=False, expand=True)
@@ -84,19 +80,11 @@ class _DiffViewBase(Vertical):
             return
         self._render_padded()
 
-    def on_resize(self, event: events.Resize) -> None:
-        _ = event
-        self._render_padded()
+
+class DiffView(_DiffViewBase): ...
 
 
-class DiffView(_DiffViewBase):
-    def __init__(self) -> None:
-        super().__init__(ReadCmd.diff)
-
-
-class DiffReverseView(_DiffViewBase):
-    def __init__(self) -> None:
-        super().__init__(ReadCmd.diff_reverse)
+class DiffReverseView(_DiffViewBase): ...
 
 
 class GitLogView(Vertical):

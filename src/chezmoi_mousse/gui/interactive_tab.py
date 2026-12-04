@@ -138,7 +138,6 @@ class InitContext(VerticalGroup):
 
 class CmDiff(Collapsible):
     def __init__(self, node_data: NodeData, reverse: bool) -> None:
-        self.nd = node_data
         self.reverse = reverse
         title = self._pretty_title(node_data)
         super().__init__(title=title, collapsed=False)
@@ -353,7 +352,7 @@ class InteractiveTab(TabPane):
         self.prompt_buttons = self.prompt_btn_group.query(Button)
         self.green_label = self.query_one(Tcss.green_label.q, Static)
 
-        self.loading_timer = self.set_interval(
+        self.set_interval(
             interval=Settings.busy_poll_interval.value,
             callback=self._check_busy,
             pause=True,

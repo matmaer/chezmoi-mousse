@@ -45,12 +45,6 @@ class _ContainerIds:
         self.env_vars: str = ids.container_id(name=ContainerName.env_vars)
         self.template_data: str = ids.container_id(name=ContainerName.template_data)
         self.test_paths: str = ids.container_id(name=ContainerName.test_paths)
-        self.test_paths_q: str = f"#{self.test_paths}"
-        # interactive tab containers
-        self.run_command: str = ids.container_id(name=ContainerName.run_command)
-        self.run_command_q: str = f"#{self.run_command}"
-        self.history: str = ids.container_id(name=ContainerName.history)
-        self.history_q: str = f"#{self.history}"
 
 
 class _RichLogIds:
@@ -60,7 +54,6 @@ class _RichLogIds:
         self.dom_nodes_q: str = f"#{self.dom_nodes}"
         self.env_vars: str = ids.richlog_id(richlog=RichLogName.env_var_logger)
         self.env_vars_q: str = f"#{self.env_vars}"
-        self.memory: str = ids.richlog_id(richlog=RichLogName.memory_usage_logger)
 
 
 class _SwitchIds:

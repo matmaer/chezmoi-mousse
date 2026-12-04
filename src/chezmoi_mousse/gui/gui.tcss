@@ -424,7 +424,6 @@ RadioSet {
 
 Static {
 
-  &.blue_label,
   &.green_label,
   &.main_label,
   &.slim_blue_label,

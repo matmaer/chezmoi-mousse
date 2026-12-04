@@ -223,7 +223,6 @@ class ChezmoiGui(App[str]):
         self.interactive_tab = self.query_exactly_one(InteractiveTab)
 
         await self.tc.add_pane(InitTab(id=BtnLabel.init.pane_id, title=BtnLabel.init))
-        self.init_tab = self.query_exactly_one(InitTab)
 
         await self.tc.add_pane(LogsTab(dump_cfg_cr))
         self.logs_tab = self.query_exactly_one(LogsTab)

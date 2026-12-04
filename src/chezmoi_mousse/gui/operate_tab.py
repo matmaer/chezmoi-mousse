@@ -143,7 +143,6 @@ class OperateTab(TabPane):
         self.no_show_label = self.middle_vert.query_one(Tcss.slim_blue_label.q, Static)
         self.radio_set = self.query_exactly_one(RadioSet)
 
-        self.paths_without_git_log: set[Path] = set()
         self.git_log_view = self.query_exactly_one(GitLogView)
         self.content_view = self.query_exactly_one(ContentView)
         self.diff_view = self.query_exactly_one(DiffView)
