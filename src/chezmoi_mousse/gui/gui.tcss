@@ -70,7 +70,7 @@ EmptyHatch {
     color: $text-disabled;
   }
 
-  &.-invalid {
+  &.invalid_input {
     border: inner $error 30%;
 
     &:focus {
@@ -78,7 +78,7 @@ EmptyHatch {
     }
   }
 
-  &.-valid {
+  &.valid_input {
     border: inner $success 30%;
 
     &:focus {

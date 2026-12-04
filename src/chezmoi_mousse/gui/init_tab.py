@@ -91,7 +91,7 @@ class InitTab(TabPane):
     def handle_repo_input_changed(self, event: Input.Changed) -> None:
         event.stop()
         if not event.value:
-            self.repo_input.remove_class("-valid", "-invalid")
+            self.repo_input.remove_class(Tcss.valid_input, Tcss.invalid_input)
 
     @on(Button.Pressed)
     def handle_run_pressed(self, event: Button.Pressed) -> None:

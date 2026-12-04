@@ -515,7 +515,10 @@ class StatusCode(StrEnum):
 
 class Tcss(StrEnum):
     # Init tab
+    init_btn = auto()
     input_field = auto()
+    invalid_input = auto()
+    valid_input = auto()
 
     # Operation tab
     operate_pane = auto()
@@ -535,13 +538,12 @@ class Tcss(StrEnum):
     horizontal_nav_btn = auto()
     vertical_nav_btn = auto()
 
-    # Other
+    # Common
     cmd_output = auto()
     diff_content = auto()
     empty_hatch = auto()
     flow_diagram = auto()
     info = auto()
-    init_btn = auto()
     op_modal_collapsible = auto()
     operate_btn = auto()
     prompt_btn = auto()
