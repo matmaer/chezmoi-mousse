@@ -64,11 +64,6 @@ class InitGrid(Grid):
             Label(LabelStr.chezmoi_guess),
             classes=Tcss.switch_with_label,
         )
-        yield HorizontalGroup(
-            Switch(id=LabelStr.init_purge.name),
-            Label(LabelStr.init_purge),
-            classes=Tcss.switch_with_label,
-        )
         yield Button(BtnLabel.cm_init, classes=Tcss.operate_btn)
         yield Static(LogStr.not_implemented, markup=False, classes=Tcss.surface)
 
