@@ -7,7 +7,6 @@ type DcFieldDict = dict[NodeData, set[NodeData]]
 
 
 def _extract_dataclass_fields(node_db: NodeDb) -> DcFieldDict:
-    """Finds all dataclass nodes and maps each class to its defined fields."""
     dataclass_fields: DcFieldDict = {}
 
     class_nodes = node_db.by_type.get(ast.ClassDef.__name__, set())
@@ -39,7 +38,7 @@ def get_unused(node_db: NodeDb) -> list[tuple[str, str, str]]:
             attr_nodes = [
                 n
                 for n in node_db.by_name.get(field_name, set())
-                if isinstance(n.ast_node, ast.Attribute)
+                if isinstance(n.ast_node, ast.Attribute) and n.is_load_context
             ]
             used_internally = any(n.is_inside(class_node) for n in attr_nodes)
             used_externally = any(not n.is_inside(class_node) for n in attr_nodes)
@@ -49,7 +48,7 @@ def get_unused(node_db: NodeDb) -> list[tuple[str, str, str]]:
                 continue
 
             name = f"{class_name}.{field_name}"
-            loc_str = f"{class_node.rel_path}:{field_node.lineno}"
+            loc_str = f"{field_node.rel_path}:{field_node.lineno}"
             if used_internally:
                 issue_list.append((name, loc_str, "Member(s) can be private"))
             else:
