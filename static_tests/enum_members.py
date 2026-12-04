@@ -11,7 +11,6 @@ type EnumMembersDict = dict[NodeData, set[NodeData]]
 
 
 def _extract_enum_members(node_db: NodeDb) -> EnumMembersDict:
-
     enum_members: EnumMembersDict = {}
 
     class_nodes = node_db.by_type.get(ast.ClassDef.__name__, set())
@@ -34,7 +33,6 @@ def _extract_enum_members(node_db: NodeDb) -> EnumMembersDict:
 
 
 def _get_class_aliases(node_db: NodeDb, class_name: str) -> set[str]:
-    """Collects `asname`s from `import X as Y` statements importing `class_name`."""
     aliases: set[str] = set()
     for imp_node in node_db.by_type.get(ast.ImportFrom.__name__, set()):
         assert isinstance(imp_node.ast_node, ast.ImportFrom)
@@ -47,7 +45,6 @@ def _get_class_aliases(node_db: NodeDb, class_name: str) -> set[str]:
 def _check_alternative_usage(
     node_db: NodeDb, class_names: set[str], member_names: set[str]
 ) -> set[str]:
-    # Accounts for usage in loops or comprehensions
     for loop_type in (ast.For.__name__, ast.comprehension.__name__):
         for loop_node in node_db.by_type.get(loop_type, set()):
             ast_node = loop_node.ast_node
@@ -55,15 +52,12 @@ def _check_alternative_usage(
             if isinstance(ast_node.iter, ast.Name) and ast_node.iter.id in class_names:
                 return set(member_names)
 
-    # Dynamic construction by value, e.g. `StatusCode(line[:2])`, which can
-    # potentially resolve to any member
     for call_node in node_db.by_type.get(ast.Call.__name__, set()):
         assert isinstance(call_node.ast_node, ast.Call)
         func = call_node.ast_node.func
         if isinstance(func, ast.Name) and func.id in class_names:
             return set(member_names)
 
-    # Subscript lookups: MyEnum["MEMBER_NAME"]
     used_members: set[str] = set()
     for sub_node in node_db.by_type.get(ast.Subscript.__name__, set()):
         assert isinstance(sub_node.ast_node, ast.Subscript)
@@ -94,20 +88,32 @@ def get_unused(node_db: NodeDb) -> list[tuple[str, str, str]]:
         class_names = {class_name} | _get_class_aliases(node_db, class_name)
         member_names = {m.enum_member_name for m in members}
 
+        classmethod_nodes = [
+            child
+            for child in class_node.children
+            if child.node_type == ast.FunctionDef.__name__
+            and isinstance(child.ast_node, ast.FunctionDef)
+            and "classmethod" in child.decorator_names
+        ]
+
         used_externally = _check_alternative_usage(node_db, class_names, member_names)
         used_internally: set[str] = set()
 
-        # External member accesses: MyEnum.MEMBER
         for attr in attr_nodes:
             if (
                 isinstance(attr.ast_node, ast.Attribute)
                 and attr.str_rep in member_names
                 and isinstance(attr.ast_node.value, ast.Name)
-                and attr.ast_node.value.id in class_names
+                and (
+                    attr.ast_node.value.id in class_names
+                    or (
+                        attr.ast_node.value.id == "cls"
+                        and any(attr.is_inside(m) for m in classmethod_nodes)
+                    )
+                )
             ):
                 used_externally.add(attr.str_rep)
 
-        # Internal member references
         for name in name_nodes:
             if (
                 isinstance(name.ast_node, ast.Name)
@@ -117,10 +123,8 @@ def get_unused(node_db: NodeDb) -> list[tuple[str, str, str]]:
             ):
                 used_internally.add(name.str_rep)
 
-        # Evaluate usage
         for member_node in members:
             member_name = member_node.enum_member_name
-
             loc_str = f"{member_node.rel_path}:{member_node.lineno}"
 
             if member_name.startswith("_"):
