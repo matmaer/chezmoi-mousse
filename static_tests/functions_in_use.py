@@ -3,10 +3,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from static_tests._ast_nodes import NodeData, NodeDb, format_issues
+from static_tests._ast_nodes import NodeDb, format_issues
 
 if TYPE_CHECKING:
-    from static_tests._ast_nodes import NDSet
+    from static_tests._ast_nodes import NDSet, NodeData
 
 EXCLUDE_CLASSES = {"DebugLog", "CustomScrollBarRender"}
 EXCLUDE_MODULES = {Path("debug", "utils.py")}
@@ -24,16 +24,6 @@ TEXTUAL_EXCLUSIONS = {
     "validate_",
     "compute_",
 }
-
-
-def _find_enclosing_class(node: NodeData) -> str:
-    curr = node.parent
-    while curr:
-        if curr.node_type == "ClassDef":
-            assert isinstance(curr.ast_node, ast.ClassDef)
-            return curr.ast_node.name
-        curr = curr.parent
-    return "module"
 
 
 def get_function_issues(node_db: NodeDb) -> list[tuple[str, str, str]]:
@@ -82,7 +72,7 @@ def get_function_issues(node_db: NodeDb) -> list[tuple[str, str, str]]:
             continue
         assert isinstance(attr_node.ast_node, ast.Attribute)
         attr_name = attr_node.ast_node.attr
-        enclosing_class = _find_enclosing_class(attr_node)
+        enclosing_class = attr_node.enclosing_class_name or "module"
 
         method_class_usages.setdefault(attr_name, set()).add(enclosing_class)
         module_func_file_usages.setdefault(attr_name, set()).add(attr_node.rel_path)
@@ -92,7 +82,7 @@ def get_function_issues(node_db: NodeDb) -> list[tuple[str, str, str]]:
             continue
         assert isinstance(name_node.ast_node, ast.Name)
         identifier = name_node.ast_node.id
-        enclosing_class = _find_enclosing_class(name_node)
+        enclosing_class = name_node.enclosing_class_name or "module"
 
         module_func_file_usages.setdefault(identifier, set()).add(name_node.rel_path)
         method_class_usages.setdefault(identifier, set()).add(enclosing_class)

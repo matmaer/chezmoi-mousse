@@ -12,16 +12,6 @@ DESCRIPTOR_FACTORIES = {"reactive", "var"}
 TEXTUAL_REACTIVE_ATTRS = {"guide_depth", "show_root"}
 
 
-def _find_enclosing_class(node: NodeData) -> str:
-    current = node.parent
-    while current:
-        if current.node_type == "ClassDef":
-            assert isinstance(current.ast_node, ast.ClassDef)
-            return current.ast_node.name
-        current = current.parent
-    return ""
-
-
 def _is_reactive_or_descriptor(assign_node: NodeData) -> bool:
     val = getattr(assign_node.ast_node, "value", None)
     if isinstance(val, ast.Call):
@@ -79,7 +69,7 @@ def get_variable_issues(node_db: NodeDb) -> list[tuple[str, str, str]]:
                 module_vars[var_name] = assign_node
             continue
 
-        enclosing = _find_enclosing_class(assign_node)
+        enclosing = assign_node.enclosing_class_name or ""
         if not enclosing:
             continue
 
