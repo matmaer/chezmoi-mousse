@@ -243,6 +243,8 @@ class NodeDb:
 
     @cached_property
     def textual_subclass_names(self) -> set[str]:
+        """Returns the names of all local classes that inherit from an imported
+        Textual class."""
         textual_classes = self.textual_imports
         if not textual_classes:
             return set()
@@ -255,18 +257,15 @@ class NodeDb:
             class_name = class_node.ast_node.name
 
             for base in class_node.ast_node.bases:
-                # Match standard bases: class MyWidget(Widget):
                 if isinstance(base, ast.Name) and base.id in textual_classes:
                     subclass_names.add(class_name)
                     break
-                # Match generic bases: class ManagedTree(Tree[Path]):
                 elif isinstance(base, ast.Subscript) and isinstance(
                     base.value, ast.Name
                 ):
                     if base.value.id in textual_classes:
                         subclass_names.add(class_name)
                         break
-                # Match attribute bases: class MyWidget(widgets.Widget):
                 elif isinstance(base, ast.Attribute) and base.attr in textual_classes:
                     subclass_names.add(class_name)
                     break
