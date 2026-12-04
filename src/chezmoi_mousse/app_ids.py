@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse.str_enums import ContainerName, LabelStr, RichLogName, TreeName
+from chezmoi_mousse.str_enums import ContainerName, RichLogName, TreeName
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import BtnLabel
+    from chezmoi_mousse.str_enums import BtnLabel, LabelStr
 
 __all__ = ["AppIds"]
 
@@ -15,7 +15,6 @@ class AppIds:
         self.tab_label = tab_label
         self.container = _ContainerIds(self)
         self.richlog = _RichLogIds(self)
-        self.switch = _SwitchIds(self)
         self.tree = _TreeIds(self)
 
     def container_id(self, qid: str = "", *, name: ContainerName) -> str:
@@ -54,22 +53,6 @@ class _RichLogIds:
         self.dom_nodes_q: str = f"#{self.dom_nodes}"
         self.env_vars: str = ids.richlog_id(richlog=RichLogName.env_var_logger)
         self.env_vars_q: str = f"#{self.env_vars}"
-
-
-class _SwitchIds:
-    def __init__(self, ids: AppIds) -> None:
-
-        self.show_unchanged: str = ids.switch_id(switch_label=LabelStr.show_unchanged)
-        self.show_unchanged_q: str = f"#{self.show_unchanged}"
-
-        self.show_unmanaged: str = ids.switch_id(switch_label=LabelStr.show_unmanaged)
-        self.show_unmanaged_q: str = f"#{self.show_unmanaged}"
-
-        self.extended_view: str = ids.switch_id(switch_label=LabelStr.extended_view)
-        self.extended_view_q: str = f"#{self.extended_view}"
-
-        self.enable_guess: str = ids.switch_id(switch_label=LabelStr.enable_guess)
-        self.enable_guess_q: str = f"#{self.enable_guess}"
 
 
 class _TreeIds:

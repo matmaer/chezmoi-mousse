@@ -258,8 +258,16 @@ class LabelStr(StrEnum):
     init_repo = "Initialize a Chezmoi Repository"
     radio_https_mode = "https mode"
     radio_ssh_mode = "chezmoi --ssh"
-
+    chezmoi_guess = "Chezmoi Guess"
+    init_purge = "Init Purge"
+    update_dest_dir = "Update the Destination Directory"
+    include_data = "Include Existing Template Data"
+    exclude_encrypted = "Exclude Encrypted"
+    exclude_scripts = "Exclude Scripts"
+    exclude_always = "Exclude Scripts that Always Run"
+    exclude_symlinks = "Exclude Symbolic links"
     # Operate tab main Static label text
+
     dest_dir = "Destination Directory"
     managed_dir = "Managed Directory"
     managed_file = "Managed File"
@@ -297,16 +305,6 @@ class LabelStr(StrEnum):
     show_unchanged = "Show Unchanged"
     show_unmanaged = "Show Unmanaged"
     extended_view = "Extended View"
-
-    # Init Switch labels
-    enable_guess = "Enable Chezmoi Guess"
-    # guess_repo = "Guess Repo URL" # noqa: ERA001
-    # update_dest_dir = "Update the Destination Directory" # noqa: ERA001
-    # include_data = "Include Existing Template Data" # noqa: ERA001
-    # exclude_encrypted = "Exclude Encrypted" # noqa: ERA001
-    # exclude_scripts = "Exclude Scripts" # noqa: ERA001
-    # exclude_always = "Exclude Scripts that Always Run" # noqa: ERA001
-    # exclude_symlinks = "Exclude Symbolic links" # noqa: ERA001
 
     # other
     context = "Context"
@@ -985,6 +983,9 @@ class WriteCmd(Enum):
     dry_destroy = (*_GlobalArgs.dry_interactive.value, _WriteVerb.destroy.value)
     dry_forget = (*_GlobalArgs.dry_interactive.value, _WriteVerb.forget.value)
     dry_re_add = (*_GlobalArgs.dry_interactive.value, _WriteVerb.re_add.value)
+
+    @classmethod
+    def init_command(cls, switch_state: tuple[bool, ...], ssh: bool) -> str: ...
 
     @cached_property
     def pretty_cmd(self) -> str:

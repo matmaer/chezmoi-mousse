@@ -84,6 +84,17 @@ class DebugOpBtnGroup(Grid):
                 btn.disabled = True
 
 
+class SwitchWithLabel(HorizontalGroup):
+    def __init__(self, switch_label: LabelStr) -> None:
+        self.switch_label = switch_label
+        super().__init__(classes=Tcss.switch_with_label)
+
+    def compose(self) -> ComposeResult:
+        yield Switch(id=self.switch_label.name)
+        yield Label(self.switch_label)
+        self.classes = Tcss.switch_with_label
+
+
 class TreeBtnGrid(Grid):
     def compose(self) -> ComposeResult:
         yield Button(label=Chars.expand, tooltip="expand leaves", classes=Tcss.tree_btn)
@@ -119,30 +130,17 @@ class TreeSwitchGroup(VerticalGroup):
     }
 
     def compose(self) -> ComposeResult:
-        yield HorizontalGroup(
-            Switch(id=store.op_ids.switch.show_unchanged, name=LabelStr.show_unchanged),
-            Label(LabelStr.show_unchanged),
-            classes=Tcss.switch_with_label,
-        )
-        yield HorizontalGroup(
-            Switch(id=store.op_ids.switch.show_unmanaged, name=LabelStr.show_unmanaged),
-            Label(LabelStr.show_unmanaged),
-            classes=Tcss.switch_with_label,
-        )
-        yield HorizontalGroup(
-            Switch(id=store.op_ids.switch.extended_view, name=LabelStr.extended_view),
-            Label(LabelStr.extended_view),
-            classes=Tcss.switch_with_label,
-        )
+        for switch_label in [
+            LabelStr.show_unchanged,
+            LabelStr.show_unmanaged,
+            LabelStr.extended_view,
+        ]:
+            yield SwitchWithLabel(switch_label)
 
     def on_mount(self) -> None:
-        self.show_unchanged = self.query_one(
-            store.op_ids.switch.show_unchanged_q, Switch
-        )
-        self.show_unmanaged = self.query_one(
-            store.op_ids.switch.show_unmanaged_q, Switch
-        )
-        self.extended_view = self.query_one(store.op_ids.switch.extended_view_q, Switch)
+        self.show_unchanged = self.query_one(LabelStr.show_unchanged.q, Switch)
+        self.show_unmanaged = self.query_one(LabelStr.show_unmanaged.q, Switch)
+        self.extended_view = self.query_one(LabelStr.extended_view.q, Switch)
 
     @on(Switch.Changed)
     def handle_tree_switches(self, event: Switch.Changed) -> None:

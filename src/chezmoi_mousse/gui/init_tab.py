@@ -15,7 +15,6 @@ from textual.widgets import (
     TabPane,
 )
 
-from chezmoi_mousse import store
 from chezmoi_mousse.gui.common.input_validation import (
     GuessHttps,
     GuessSsh,
@@ -61,16 +60,20 @@ class InitGrid(Grid):
             id=Tcss.input_field,
         )
         yield HorizontalGroup(
-            Switch(id=store.op_ids.switch.enable_guess),
-            Label(LabelStr.enable_guess),
+            Switch(id=LabelStr.chezmoi_guess.name),
+            Label(LabelStr.chezmoi_guess),
+            classes=Tcss.switch_with_label,
+        )
+        yield HorizontalGroup(
+            Switch(id=LabelStr.init_purge.name),
+            Label(LabelStr.init_purge),
             classes=Tcss.switch_with_label,
         )
         yield Button(BtnLabel.cm_init, classes=Tcss.operate_btn)
         yield Static(LogStr.not_implemented, markup=False, classes=Tcss.surface)
 
     def on_mount(self) -> None:
-        switch_id_q = store.op_ids.switch.enable_guess_q
-        self.guess_switch = self.query_one(switch_id_q, Switch)
+        self.guess_switch = self.query_one(LabelStr.chezmoi_guess.q, Switch)
         self.init_op_btn = self.query_one(Tcss.operate_btn.q, Button)
 
     def _update_operate_btn_label(self) -> None:
