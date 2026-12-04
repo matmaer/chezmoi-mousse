@@ -171,6 +171,7 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
         await WithChill.hover_and_click(pilot, right_side.diff_btn)
         await WithChill.hover_and_click(pilot, right_side.diff_reverse_btn)
         await WithChill.hover_and_click(pilot, right_side.diff_btn)
+        await WithChill.hover_and_click(pilot, right_side.git_view_btn)
 
     interactive_tab = pilot.app.query_exactly_one(InteractiveTab)
 
