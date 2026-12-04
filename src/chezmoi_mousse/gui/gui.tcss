@@ -6,18 +6,6 @@
   scrollbar-size-vertical: 1;
 }
 
-EmptyHatch {
-  align: center middle;
-  hatch: cross green 40%;
-  padding: 1 4;
-
-  &>Label {
-    color: $text-muted;
-    layer: above;
-    padding: 0 1;
-  }
-}
-
 .flow_diagram {
   min-width: 78;
 }
@@ -36,54 +24,6 @@ EmptyHatch {
   &>Static {
     text-wrap: nowrap;
     width: auto;
-  }
-}
-
-.input_field {
-  background: $surface-lighten-1;
-  background-tint: $surface-lighten-1;
-  color: $foreground;
-  border: none;
-  border-top: inner $surface-lighten-1;
-  border-bottom: inner $surface-lighten-1;
-  height: 3;
-  padding: 0 1;
-  margin: 0;
-  width: 1fr;
-
-  &:focus {
-    border: none;
-    border-bottom: inner $surface-lighten-1;
-    border-top: inner $surface-lighten-1;
-  }
-
-  &>.input--cursor {
-    color: $success-lighten-3;
-  }
-
-  &>.input--selection {
-    color: $text-success;
-  }
-
-  &>.input--placeholder,
-  &>.input--suggestion {
-    color: $text-disabled;
-  }
-
-  &.invalid_input {
-    border: inner $error 30%;
-
-    &:focus {
-      border: inner $error 50%;
-    }
-  }
-
-  &.valid_input {
-    border: inner $success 30%;
-
-    &:focus {
-      border: inner $success 50%;
-    }
   }
 }
 
@@ -133,6 +73,10 @@ EmptyHatch {
   &>RightSideVertical {
     width: 25;
     height: 1fr;
+
+    &>RadioSet {
+      border-bottom: inner $surface;
+    }
   }
 }
 
@@ -170,16 +114,73 @@ DataTable {
   }
 }
 
+EmptyHatch {
+  align: center middle;
+  hatch: cross green 40%;
+  padding: 1 4;
+
+  &>Label {
+    color: $text-muted;
+    layer: above;
+    padding: 0 1;
+  }
+}
+
 NavBtnVertical {
   padding-right: 1;
   width: 17;
 }
 
-InitTab {
-  &>Horizontal>RightSideVertical {
-    margin-left: 1;
-    dock: right;
-    width: 30;
+InitGrid {
+  grid-size: 2 3;
+  grid-columns: auto 1fr;
+  grid-rows: auto auto;
+
+  &>.input_field {
+    background: $surface-lighten-1;
+    background-tint: $surface-lighten-1;
+    color: $foreground;
+    border: none;
+    /* border-top: inner $surface-lighten-1;
+    border-bottom: inner $surface-lighten-1; */
+    /* height: ; */
+    padding: 0 1;
+    width: 1fr;
+
+    &:focus {
+      border: none;
+      border-bottom: inner $surface-lighten-1;
+      border-top: inner $surface-lighten-1;
+    }
+
+    &>.input--cursor {
+      color: $success-lighten-3;
+    }
+
+    &>.input--selection {
+      color: $text-success;
+    }
+
+    &>.input--placeholder,
+    &>.input--suggestion {
+      color: $text-disabled;
+    }
+
+    &.invalid_input {
+      border: inner $error 30%;
+
+      &:focus {
+        border: inner $error 50%;
+      }
+    }
+
+    &.valid_input {
+      border: inner $success 30%;
+
+      &:focus {
+        border: inner $success 50%;
+      }
+    }
   }
 }
 
@@ -268,24 +269,6 @@ Button {
     }
   }
 
-  &.init_btn {
-    background: $primary-muted;
-    background-tint: $primary-muted;
-    border: none;
-    border-bottom: inner $primary-muted;
-    border-top: inner $primary-muted;
-    margin-right: 1;
-    color: $text-accent;
-
-    &:hover {
-      text-style: bold;
-    }
-
-    &:focus {
-      text-style: none;
-    }
-  }
-
   &.operate_btn {
     background-tint: $surface-lighten-1;
     background: $surface-lighten-1;
@@ -364,46 +347,42 @@ Grid {
   grid-gutter: 0 1;
 }
 
-TruthItem {
-  height: auto;
+Label {
+  padding: 0 1;
 
-  &>Label {
-    padding: 0 1;
+  &.truth_label {
+    background-tint: $panel;
+    background: $panel;
+    border-bottom: inner $panel;
+    text-overflow: ellipsis;
+    text-wrap: nowrap;
+    width: 1fr;
+  }
 
-    &.truth_label {
-      background-tint: $panel;
-      background: $panel;
-      border-bottom: inner $panel;
-      text-overflow: ellipsis;
-      text-wrap: nowrap;
-      width: 1fr;
-    }
+  &.true_label,
+  &.false_label {
+    width: 5;
+    text-align: center;
+  }
 
-    &.true_label,
-    &.false_label {
-      width: 5;
-      text-align: center;
-    }
+  &.true_label {
+    background: $success-muted;
+    background-tint: $success-muted;
+    border-bottom: inner $success-muted;
+    color: $text-success;
+  }
 
-    &.true_label {
-      background: $success-muted;
-      background-tint: $success-muted;
-      border-bottom: inner $success-muted;
-      color: $text-success;
-    }
-
-    &.false_label {
-      background: $error-muted;
-      background-tint: $error-muted;
-      border-bottom: inner $error-muted;
-      color: $text-error;
-    }
+  &.false_label {
+    background: $error-muted;
+    background-tint: $error-muted;
+    border-bottom: inner $error-muted;
+    color: $text-error;
   }
 }
 
 RadioSet {
+  align: center middle;
   border: none;
-  border-bottom: inner $surface;
   background: $surface;
   background-tint: $surface;
 
@@ -518,16 +497,15 @@ Switch {
   }
 }
 
+Tab {
+  margin: 0 2;
+}
+
 TabbedContent {
   border-top: dashed $panel;
 
-  /* center the tab buttons on top */
   & #tabs-list {
     align: center top;
-  }
-
-  & Tab {
-    margin: 0 2;
   }
 }
 

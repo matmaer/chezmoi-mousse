@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import Horizontal, HorizontalGroup, Vertical
+from textual.containers import Grid, HorizontalGroup
 from textual.widgets import (
     Button,
     Input,
@@ -50,29 +50,51 @@ map = {
 }
 
 
-class LeftSideVertical(Vertical):
+class GuessSwitch(HorizontalGroup):
+    def __init__(self) -> None:
+        super().__init__(classes=Tcss.switch_with_label)
+
     def compose(self) -> ComposeResult:
-        yield Static(LabelStr.init_repo, classes=Tcss.main_label)
-        with HorizontalGroup():
-            yield Button(BtnLabel.init, classes=Tcss.init_btn)
-            yield Input(
-                placeholder="https://github.com/user/dotfiles.git",
-                classes=Tcss.input_field,
-                id=Tcss.input_field,
-            )
+        yield Switch(id=store.op_ids.switch.enable_guess, name=LabelStr.enable_guess)
+        yield Label(LabelStr.enable_guess)
+
+
+class InitGrid(Grid):
+    def compose(self) -> ComposeResult:
+        with RadioSet():
+            yield RadioButton(LabelStr.radio_https_mode)
+            yield RadioButton(LabelStr.radio_ssh_mode)
+        yield Input(
+            placeholder="enter repository URL",
+            classes=Tcss.input_field,
+            id=Tcss.input_field,
+        )
+        yield GuessSwitch()
+        yield Button(BtnLabel.cm_init, classes=Tcss.operate_btn)
         yield Static(LogStr.not_implemented, markup=False, classes=Tcss.surface)
 
+    def on_mount(self) -> None:
+        switch_id_q = store.op_ids.switch.enable_guess_q
+        self.guess_switch = self.query_one(switch_id_q, Switch)
+        self.init_op_btn = self.query_one(Tcss.operate_btn.q, Button)
 
-class RightSideVertical(Vertical):
-    def compose(self) -> ComposeResult:
-        yield HorizontalGroup(
-            Switch(id=store.op_ids.switch.enable_guess, name=LabelStr.enable_guess),
-            Label(LabelStr.enable_guess),
-            classes=Tcss.switch_with_label,
-        )
-        with RadioSet():
-            yield RadioButton(LabelStr.radio_https_mode, compact=True)
-            yield RadioButton(LabelStr.radio_ssh_mode, compact=True)
+    def _update_operate_btn_label(self) -> None:
+        btn_label = WriteCmd.init.pretty_cmd
+        guess_enabled = self.guess_switch.query_one(Switch).value
+        if guess_enabled:
+            btn_label += " --guess"
+        self.init_op_btn.label = btn_label
+
+    @on(Switch.Changed)
+    def handle_chezmoi_guess(self, event: Switch.Changed) -> None:
+        event.stop()
+        self.notify(f"{event.switch.id} changed: {event.value}")
+        self._update_operate_btn_label()
+
+    @on(RadioSet.Changed)
+    def switch_radio_view(self, event: RadioSet.Changed) -> None:
+        event.stop()
+        self._update_operate_btn_label()
 
 
 class InitTab(TabPane):
@@ -80,12 +102,13 @@ class InitTab(TabPane):
         app = getters.app(ChezmoiGui)
 
     def compose(self) -> ComposeResult:
-        yield Horizontal(LeftSideVertical(), RightSideVertical())
+        yield Static(LabelStr.init_repo, classes=Tcss.main_label)
+        yield InitGrid()
 
     def on_mount(self) -> None:
         self.surface = self.query_one(Tcss.surface.q, Static)
         self.repo_input = self.query_one(Tcss.input_field.q, Input)
-        self.init_btn = self.query_one(Tcss.init_btn.q, Button)
+        self.init_btn = self.query_one(Tcss.operate_btn.q, Button)
 
     @on(Input.Changed)
     def handle_repo_input_changed(self, event: Input.Changed) -> None:
