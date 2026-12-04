@@ -556,7 +556,6 @@ class Tcss(StrEnum):
     flow_diagram = auto()
     info = auto()
     init_btn = auto()
-    no_cmd_output = auto()
     op_modal_collapsible = auto()
     operate_btn = auto()
     prompt_btn = auto()
