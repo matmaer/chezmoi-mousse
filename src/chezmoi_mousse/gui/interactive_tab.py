@@ -58,17 +58,25 @@ class _CheckboxGroup:
 
 
 class OpHistory(Collapsible):
-    add_widget: reactive[Widget | None] = reactive(None, init=False)
-
     def __init__(self) -> None:
-        title = f"[${ColorVar.text_success}]{'Operation History'}[/]"
-        super().__init__(ScrollableContainer(), title=title)
+        super().__init__(
+            *(EmptyHatch(LabelStr.no_cmd_history), ScrollableContainer()),
+            title=f"[${ColorVar.text_success}]{'Operation History'}[/]",
+        )
 
     def on_mount(self) -> None:
+        self.nothing_to_show = True
         self.scroll = self.query_exactly_one(ScrollableContainer)
+        self.scroll.display = False
 
-    def watch_add_widget(self, add_widget: Widget) -> None:
-        self.call_after_refresh(self.scroll.mount, add_widget)
+    def add(self, widget: Widget) -> None:
+        if self.nothing_to_show:
+            self.nothing_to_show = False
+            self.query_exactly_one(EmptyHatch).display = self.nothing_to_show
+            self.scroll.display = not self.nothing_to_show
+
+        self.scroll = self.query_exactly_one(ScrollableContainer)
+        self.scroll.mount(widget)
 
 
 class PromptBtnGroup(Grid):
@@ -334,8 +342,7 @@ class InteractiveTab(TabPane):
             if isinstance(widget, (ReadyToRun, PromptBtnGroup)):
                 widget.display = False
 
-        self.history: ScrollableContainer = self.query_exactly_one(OpHistory).scroll
-        self.history.mount(ScrollableContainer(EmptyHatch(LabelStr.no_cmd_history)))
+        self.history = self.query_exactly_one(OpHistory)
 
         self.goto_other_tab = self.query_exactly_one(GoToOtherTab)
         self.operate_btn = self.query_one(Tcss.operate_btn.q, Button)
@@ -386,7 +393,7 @@ class InteractiveTab(TabPane):
                 return await self.prompt_future
         except TimeoutError:
             msg = f"No reply within {Settings.prompt_timeout.value} seconds, quitting."
-            self.history.mount(Static(msg, classes=Tcss.slim_green_label))
+            self.history.add(Static(msg, classes=Tcss.slim_green_label))
             return "quit"
         finally:
             self.prompt_future = None
@@ -403,7 +410,7 @@ class InteractiveTab(TabPane):
 
         async def handle_output(output_chunk: str) -> None:
             if output_chunk:
-                self.history.mount(
+                self.history.add(
                     Collapsible(
                         Static(output_chunk, markup=False, classes=Tcss.surface),
                         title="Chezmoi output",
@@ -435,8 +442,7 @@ class InteractiveTab(TabPane):
                 if not collapsible.collapsed:
                     last_diff_collapsible.scroll_visible()
                 response = await self._await_user_choice(options)
-
-            self.history.mount(Static(f"{prompt_question}: answer {response}"))
+            self.history.add(Static(f"{prompt_question}: answer {response}"))
             last_diff_question = prompt_question if response == "diff" else None
             return response
 
