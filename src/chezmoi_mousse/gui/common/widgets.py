@@ -51,13 +51,13 @@ class CmdResultCollapsible(VerticalGroup):
     def _cmd_result_content(self, cr: CommandResult) -> list[Static]:
         result = [Static(cr.long_cmd, markup=False, classes=Tcss.slim_blue_label)]
 
-        stdout = Static(cr.std_out, markup=False, classes=Tcss.std_output)
-        stdout = stdout.set_styles("padding: 0 1;") if not cr.std_out else stdout
+        stdout_style = Tcss.cmd_output if cr.std_out else Tcss.no_cmd_output
+        stdout = Static(cr.std_out, markup=False, classes=stdout_style)
         stdout_border = BorderStr.stdout if cr.std_out else BorderStr.stdout_no_output
         stdout.border_title = stdout_border
 
-        stderr = Static(cr.std_err, markup=False, classes=Tcss.std_output)
-        stderr = stderr.set_styles("padding: 0 1;") if not cr.std_err else stderr
+        stderr_style = Tcss.cmd_output if cr.std_err else Tcss.no_cmd_output
+        stderr = Static(cr.std_err, markup=False, classes=stderr_style)
         stderr_border = BorderStr.stderr if cr.std_err else BorderStr.stderr_no_output
         stderr.border_title = stderr_border
 

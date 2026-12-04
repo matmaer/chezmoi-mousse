@@ -8,7 +8,6 @@
 
 EmptyHatch {
   align: center middle;
-  background: $surface;
   hatch: cross green 40%;
   padding: 1 4;
 
@@ -375,28 +374,23 @@ LogsTab>ScrollableContainer {
 }
 
 Collapsible {
-  border: none;
-  margin: 0;
+  border-top: none;
   padding: 0;
   scrollbar-gutter: stable;
-  text-wrap: nowrap;
 
   &>Contents {
-    border-bottom: wide $surface;
+    border-bottom: inner $surface;
     border-top: inner $surface;
     background: $surface;
     background-tint: $surface;
-    height: auto;
     padding: 0 1;
-    text-wrap: nowrap;
   }
 }
 
 CollapsibleTitle {
-  padding: 0;
+  padding-left: 0;
   text-style: none;
-  text-wrap: nowrap;
-  width: 100%;
+  width: auto;
 
   &:hover {
     text-style: bold;
@@ -467,20 +461,15 @@ RadioSet {
 
 Static {
 
-  &.slim_blue_label,
   &.blue_label,
-  &.slim_green_label,
   &.green_label,
-  &.main_label {
+  &.main_label,
+  &.slim_blue_label,
+  &.slim_green_label {
     padding: 0 1;
     text-align: center;
   }
 
-  &.surface,
-  &.std_output {
-    background: $surface;
-    background-tint: $surface;
-  }
 
   &.slim_blue_label {
     background-tint: $primary-muted;
@@ -520,14 +509,28 @@ Static {
     color: $text-accent;
   }
 
+  &.surface,
   &.std_output {
+    background: $surface;
+    background-tint: $surface;
+  }
+
+  &.cmd_output {
+    border-title-color: $success-muted;
+    border-title-style: bold;
+    border-top: wide $success-muted;
+    padding: 1 0;
+  }
+
+  &.empty_cmd_output {
     border-title-color: $success-muted;
     border-top: wide $success-muted;
-    padding: 1;
+    padding: 1 0;
+    height: 1;
   }
 
   &.surface {
-    padding: 0 1 1 1;
+    padding: 1;
   }
 
   &.info {

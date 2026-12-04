@@ -539,17 +539,18 @@ class Tcss(StrEnum):
     tab_button = auto()
 
     # Other
+    cmd_output = auto()
     diff_content = auto()
     empty_hatch = auto()
     flow_diagram = auto()
     info = auto()
     init_btn = auto()
+    no_cmd_output = auto()
     op_modal_collapsible = auto()
     operate_btn = auto()
     prompt_btn = auto()
     select_all_checkbox = auto()
     splash_log = auto()
-    std_output = auto()
     surface = auto()
     tree_header = auto()
 
