@@ -26,9 +26,7 @@ class NodeData:
     node_type: str
     parent: "NodeData | None" = None
     children: list["NodeData"] = field(default_factory=lambda: [])
-    depth: int = 0
     lineno: int | None = None
-    col_offset: int | None = None
 
     _dc_field_name: str | None = None
     _decorator_names: list[str] | None = None
@@ -38,6 +36,16 @@ class NodeData:
     _target_name: str | None = None
     _is_enum_class: bool | None = None
     _module_qualname: str | None = None
+
+    @property
+    def enclosing_class_name(self) -> str | None:
+        curr = self.parent
+        while curr is not None:
+            if curr.node_type == ast.ClassDef.__name__:
+                assert isinstance(curr.ast_node, ast.ClassDef)
+                return curr.ast_node.name
+            curr = curr.parent
+        return None
 
     @property
     def dc_field_name(self) -> str:
@@ -58,13 +66,11 @@ class NodeData:
 
         dec_names: list[str] = []
         for dec in self.ast_node.decorator_list:
-            # Plain decorators
             if isinstance(dec, ast.Name):
                 dec_names.append(dec.id)
             elif isinstance(dec, ast.Attribute):
                 dec_names.append(dec.attr)
             elif isinstance(dec, ast.Call):
-                # Parameterized decorators
                 if isinstance(dec.func, ast.Name):
                     dec_names.append(dec.func.id)
                 elif isinstance(dec.func, ast.Attribute):
@@ -130,14 +136,11 @@ class NodeData:
 
     @property
     def is_load_context(self) -> bool:
-        """Returns True if the AST node is accessed in an ast.Load context."""
         ctx = getattr(self.ast_node, "ctx", None)
         return isinstance(ctx, ast.Load)
 
     @property
     def is_self_attribute(self) -> bool:
-        """Returns True if this node represents an attribute access on `self`
-        (e.g. self.foo)."""
         if isinstance(self.ast_node, ast.Attribute):
             value = self.ast_node.value
             return isinstance(value, ast.Name) and value.id == "self"
@@ -145,8 +148,6 @@ class NodeData:
 
     @property
     def target_name(self) -> str | None:
-        """Extracts the target identifier string for Assign, AnnAssign, Name,
-        or Attribute nodes."""
         if isinstance(self._target_name, str):
             return self._target_name
 
@@ -180,7 +181,6 @@ class NodeData:
 
     @property
     def is_top_level(self) -> bool:
-        """Returns True if the node is defined at the module root level."""
         return self.parent is not None and self.parent.node_type == ast.Module.__name__
 
     def is_inside(self, ancestor: "NodeData") -> bool:
@@ -212,30 +212,23 @@ class NodeData:
 
 @dataclass
 class NodeDb:
-    """AST database populated upfront, using lazy cached properties for queries."""
-
     all_nodes: AllNodesDict = field(default_factory=dict[ast.AST, NodeData])
     by_name: NodeDataDict = field(default_factory=lambda: defaultdict(set))
     by_path: NodeDataDict = field(default_factory=lambda: defaultdict(set))
     by_type: NodeDataDict = field(default_factory=lambda: defaultdict(set))
-    nodes_without_name: NDSet = field(default_factory=set[NodeData])
 
     def __post_init__(self) -> None:
         for file_path, tree in MODULE_TREES.items():
             indexer = IndexerVisitor(file_path=file_path, all_nodes=self.all_nodes)
             indexer.visit(tree)
-        # shortcuts
         for data in self.all_nodes.values():
             if data.str_rep:
                 self.by_name[data.str_rep].add(data)
-            else:
-                self.nodes_without_name.add(data)
             self.by_path[data.rel_path].add(data)
             self.by_type[data.node_type].add(data)
 
     @cached_property
     def textual_imports(self) -> set[str]:
-        """Dynamically extracts all imported symbols from textual or its subpackages."""
         imported_names: set[str] = set()
         import_from_nodes = self.by_type.get(ast.ImportFrom.__name__, set())
 
@@ -250,8 +243,6 @@ class NodeDb:
 
     @cached_property
     def textual_subclass_names(self) -> set[str]:
-        """Returns the names of all local classes that inherit from an imported
-        Textual class."""
         textual_classes = self.textual_imports
         if not textual_classes:
             return set()
@@ -284,9 +275,6 @@ class NodeDb:
 
 
 class IndexerVisitor(ast.NodeVisitor):
-    """Visitor that indexes every node into all_nodes and maintains parent-child
-    edges."""
-
     def __init__(self, file_path: Path, all_nodes: dict[ast.AST, NodeData]) -> None:
         self.all_nodes = all_nodes
         self.file_path = file_path
@@ -310,9 +298,7 @@ class IndexerVisitor(ast.NodeVisitor):
             rel_path=str(self.file_path.relative_to(MODULE_DIR)),
             node_type=type(node).__name__,
             parent=parent,
-            depth=len(self._parent_stack),
             lineno=getattr(node, "lineno", None),
-            col_offset=getattr(node, "col_offset", None),
         )
 
         if parent is not None:
