@@ -139,6 +139,7 @@ EmptyHatch {
 .splash_log {
   height: 8;
   scrollbar-visibility: hidden;
+  background-tint: $background;
 }
 
 .switch_with_label {
@@ -160,6 +161,7 @@ AnimatedFade {
 DoctorTable,
 DataTable {
   height: 1fr;
+  background-tint: $background;
 
   &>.datatable--header {
     text-style: none;
@@ -571,10 +573,12 @@ ToggleButton {
   &:hover>.toggle--button,
   &:blur:hover>.toggle--label {
     text-style: bold;
+    background-tint: $surface;
   }
 }
 
 Tree {
+  background-tint: $background;
   scrollbar-gutter: stable;
   text-style: none;
 
