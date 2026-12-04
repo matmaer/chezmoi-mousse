@@ -8,16 +8,7 @@ QUERY_ONE = "query_one"
 QUERY_EXACTLY_ONE = "query_exactly_one"
 
 
-def looks_like_class_name(s: str) -> bool:
-    return bool(re.fullmatch(r"[A-Z][A-Za-z]*[a-z]", s))
-
-
 def check_valid_select_type(arg: ast.expr) -> str | None:
-    """
-    Allowed:
-    - SomeClass (ast.Name.id, starting uppercase
-    - SomeClass.SomeSubclass (ast.Attribute.attr, SomeSubClass starting uppercase)
-    """
     valid = False
     if isinstance(arg, ast.Name):
         valid = bool(re.fullmatch(r"[_A-Z][A-Za-z]*[a-z]", arg.id))
@@ -29,27 +20,22 @@ def check_valid_select_type(arg: ast.expr) -> str | None:
 
 
 def check_query_call(call_node: ast.Call, func_name: str) -> str | None:
-    """These are self imposed rules for housekeeping, not always requirements for valid
-    textual query arguments."""
-    reason: str | None = None
-
     if func_name == QUERY_EXACTLY_ONE:
         if len(call_node.args) != 1:
-            reason = f"expected 1 arg, got {len(call_node.args)}"
-        else:
-            reason = check_valid_select_type(call_node.args[0])
-    elif func_name == QUERY_ONE:
+            return f"expected 1 arg, got {len(call_node.args)}"
+        return check_valid_select_type(call_node.args[0])
+
+    if func_name == QUERY_ONE:
         if len(call_node.args) != 2:
-            reason = "expected id and select type"
-        else:
-            selector_arg, select_type = call_node.args[0], call_node.args[1]
-            if not isinstance(
-                selector_arg, ast.Attribute
-            ) or not selector_arg.attr.endswith("q"):
-                reason = "id is not a dotted lookup ending in 'q'"
-            else:
-                reason = check_valid_select_type(select_type)
-    return reason
+            return "expected id and select type"
+        selector_arg, select_type = call_node.args[0], call_node.args[1]
+        if not isinstance(
+            selector_arg, ast.Attribute
+        ) or not selector_arg.attr.endswith("q"):
+            return "id is not a dotted lookup ending in 'q'"
+        return check_valid_select_type(select_type)
+
+    return None
 
 
 def get_issues(node_db: NodeDb) -> list[tuple[str, str, str]]:
@@ -61,13 +47,11 @@ def get_issues(node_db: NodeDb) -> list[tuple[str, str, str]]:
         if not isinstance(data.ast_node, ast.Call) or not isinstance(data.str_rep, str):
             continue
 
-        node_str = ast.unparse(data.ast_node)
         reason = check_query_call(data.ast_node, data.str_rep)
-        if reason is None:
-            continue
-        issue_list.append(
-            (f"{node_str}", f"{data.rel_path}:{data.lineno}", f"{reason}")
-        )
+        if reason is not None:
+            issue_list.append(
+                (ast.unparse(data.ast_node), f"{data.rel_path}:{data.lineno}", reason)
+            )
     return issue_list
 
 
