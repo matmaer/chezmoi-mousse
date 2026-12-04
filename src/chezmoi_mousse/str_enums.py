@@ -875,6 +875,7 @@ class ReadCmd(Enum):
         "git",
         *_ChezmoiGitArgs.git_remote.value,
     )
+    help = (*_GlobalArgs.non_interactive.value, "help")
     ignored = (*_GlobalArgs.non_interactive.value, "ignored")
     managed_dirs = (
         *_GlobalArgs.non_interactive.value,
