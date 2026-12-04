@@ -532,10 +532,16 @@ class Tcss(StrEnum):
     true_label = auto()
     truth_label = auto()
 
-    # Navigation buttons
+    # Buttons
     current_nav_btn = auto()
     horizontal_nav_btn = auto()
+    operate_btn = auto()
+    prompt_btn = auto()
+    tree_btn = auto()
     vertical_nav_btn = auto()
+
+    # Grids
+    tree_btn_grid = auto()
 
     # Common
     cmd_output = auto()
@@ -544,8 +550,6 @@ class Tcss(StrEnum):
     flow_diagram = auto()
     info = auto()
     op_modal_collapsible = auto()
-    operate_btn = auto()
-    prompt_btn = auto()
     select_all_checkbox = auto()
     splash_log = auto()
     surface = auto()

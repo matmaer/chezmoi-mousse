@@ -14,7 +14,7 @@ from chezmoi_mousse.debug.debug_tab import DebugTab
 from chezmoi_mousse.debug.pilot_funcs import NoChill, WithChill
 from chezmoi_mousse.gui.common.actionables import (
     NavBtnVertical,
-    TreeBtnGroup,
+    TreeBtnGrid,
     TreeSwitchGroup,
 )
 from chezmoi_mousse.gui.config_tab import ConfigTab
@@ -110,7 +110,7 @@ async def _explore_operate_tab(pilot: Pilot[object], op_tab: OperateTab) -> None
     for btn in reversed(switch_buttons):
         await WithChill.hover_and_click(pilot, btn)
 
-    tree_btn_group = op_tab.query_exactly_one(TreeBtnGroup)
+    tree_btn_grid = op_tab.query_exactly_one(TreeBtnGrid)
 
     def any_expanded(node_map: dict[Path, TreeNode[NodeData]]) -> bool:
         return any(
@@ -127,10 +127,10 @@ async def _explore_operate_tab(pilot: Pilot[object], op_tab: OperateTab) -> None
         )
 
     while any_collapsed(op_tab.current_displayed_tree.node_map):
-        await NoChill.click_tree_btn(pilot, tree_btn_group.expand_btn)
+        await NoChill.click_tree_btn(pilot, tree_btn_grid.expand_btn)
 
     while any_expanded(op_tab.current_displayed_tree.node_map):
-        await NoChill.click_tree_btn(pilot, tree_btn_group.collapse_btn)
+        await NoChill.click_tree_btn(pilot, tree_btn_grid.collapse_btn)
 
 
 async def _test_path_operations(pilot: Pilot[object], debug_tab: DebugTab) -> None:
@@ -145,8 +145,8 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
     op_tab_btn = tabbed_content.get_tab(op_tab)
     debug_tab = tabbed_content.query_exactly_one(DebugTab)
     debug_tab_btn = tabbed_content.get_tab(debug_tab)
-    tree_btn_group = op_tab.query_exactly_one(TreeBtnGroup)
-    tree_buttons = tree_btn_group.query_children(Button).results()
+    tree_btn_grid = op_tab.query_exactly_one(TreeBtnGrid)
+    tree_buttons = tree_btn_grid.query_children(Button).results()
     refresh_btn = next(btn for btn in tree_buttons if btn.label == BtnLabel.refresh)
 
     await WithChill.hover_and_click(pilot, debug_tab_btn)

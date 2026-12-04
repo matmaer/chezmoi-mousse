@@ -21,7 +21,7 @@ __all__ = [
     "OperateBtnGroup",
     "SelectedPathsMsg",
     "ShowTreeQidMsg",
-    "TreeBtnGroup",
+    "TreeBtnGrid",
     "TreeSwitchGroup",
 ]
 
@@ -84,12 +84,14 @@ class DebugOpBtnGroup(Grid):
                 btn.disabled = True
 
 
-class TreeBtnGroup(Grid):
+class TreeBtnGrid(Grid):
     def compose(self) -> ComposeResult:
-        yield Button(label=Chars.expand, tooltip="expand leaves")
-        yield Button(label=Chars.collapse, tooltip="collapse leaves")
-        yield Button(label=BtnLabel.dest_dir)
-        yield Button(label=Chars.refresh, tooltip="refresh tree")
+        yield Button(label=Chars.expand, tooltip="expand leaves", classes=Tcss.tree_btn)
+        yield Button(
+            label=Chars.collapse, tooltip="collapse leaves", classes=Tcss.tree_btn
+        )
+        yield Button(label=BtnLabel.dest_dir, classes=Tcss.tree_btn)
+        yield Button(label=Chars.refresh, tooltip="refresh tree", classes=Tcss.tree_btn)
 
     def on_mount(self) -> None:
         for btn in self.query_children(Button):

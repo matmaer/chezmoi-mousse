@@ -32,31 +32,6 @@
     max-width: 25%;
     width: auto;
 
-    &>TreeBtnGroup {
-      grid-size: 4 1;
-      grid-columns: 3 3 1fr 3;
-      height: 3;
-      width: 100%;
-      min-width: 21;
-
-      &>Button {
-        width: 100%;
-        background-tint: $surface-lighten-1;
-        background: $surface-lighten-1;
-        border-bottom: inner $surface-lighten-1;
-        border-top: inner $surface-lighten-1;
-        color: $text-accent;
-
-        &:hover {
-          background-tint: $surface-lighten-2;
-          background: $surface-lighten-2;
-          border-bottom: inner $surface-lighten-2;
-          border-top: inner $surface-lighten-2;
-          text-style: bold;
-        }
-      }
-    }
-
     &>OperateTree {
       height: 1fr;
       width: auto;
@@ -307,6 +282,23 @@ Button {
       text-style: none;
     }
   }
+
+  &.tree_btn {
+    width: 100%;
+    background-tint: $surface-lighten-1;
+    background: $surface-lighten-1;
+    border-bottom: inner $surface-lighten-1;
+    border-top: inner $surface-lighten-1;
+    color: $text-accent;
+
+    &:hover {
+      background-tint: $surface-lighten-2;
+      background: $surface-lighten-2;
+      border-bottom: inner $surface-lighten-2;
+      border-top: inner $surface-lighten-2;
+      text-style: bold;
+    }
+  }
 }
 
 LogsTab>ScrollableContainer {
@@ -345,6 +337,14 @@ Footer {
 ItemGrid,
 Grid {
   grid-gutter: 0 1;
+
+  &.tree_btn_grid {
+    grid-size: 4 1;
+    grid-columns: 3 3 1fr 3;
+    height: 3;
+    width: 100%;
+    min-width: 21;
+  }
 }
 
 Label {
