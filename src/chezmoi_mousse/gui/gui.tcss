@@ -170,12 +170,6 @@ DataTable {
   }
 }
 
-NavBtnHorizontal {
-  grid-size: 4 1;
-  grid-columns: 1fr;
-  width: 100%;
-}
-
 NavBtnVertical {
   padding-right: 1;
   width: 17;
