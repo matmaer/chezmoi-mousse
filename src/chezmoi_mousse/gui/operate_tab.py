@@ -50,7 +50,7 @@ class LeftSideVertical(Vertical):
         app = getters.app(ChezmoiGui)
 
     def compose(self) -> ComposeResult:
-        yield TreeBtnGrid(classes=Tcss.tree_btn_grid)
+        yield TreeBtnGrid()
         yield OperateTree(TreeName.managed_sp, store.op_ids.tree.managed_sp)
         yield OperateTree(TreeName.managed_amp, store.op_ids.tree.managed_amp)
         yield OperateTree(

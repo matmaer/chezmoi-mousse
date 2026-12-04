@@ -106,59 +106,6 @@ NavBtnVertical {
   width: 17;
 }
 
-InitGrid {
-  grid-size: 2 3;
-  grid-columns: auto 1fr;
-  grid-rows: auto auto;
-
-  &>.input_field {
-    background: $surface-lighten-1;
-    background-tint: $surface-lighten-1;
-    color: $foreground;
-    border: none;
-    /* border-top: inner $surface-lighten-1;
-    border-bottom: inner $surface-lighten-1; */
-    /* height: ; */
-    padding: 0 1;
-    width: 1fr;
-
-    &:focus {
-      border: none;
-      border-bottom: inner $surface-lighten-1;
-      border-top: inner $surface-lighten-1;
-    }
-
-    &>.input--cursor {
-      color: $success-lighten-3;
-    }
-
-    &>.input--selection {
-      color: $text-success;
-    }
-
-    &>.input--placeholder,
-    &>.input--suggestion {
-      color: $text-disabled;
-    }
-
-    &.invalid_input {
-      border: inner $error 30%;
-
-      &:focus {
-        border: inner $error 50%;
-      }
-    }
-
-    &.valid_input {
-      border: inner $success 30%;
-
-      &:focus {
-        border: inner $success 50%;
-      }
-    }
-  }
-}
-
 DebugOpBtnGroup {
   align: center bottom;
   grid-size: 3 1;
@@ -334,16 +281,66 @@ Footer {
   background: $panel;
 }
 
+Input {
+  background: $surface-lighten-1;
+  background-tint: $surface-lighten-1;
+  color: $foreground;
+  border: none;
+  padding: 0 1;
+  width: 1fr;
+
+  &:focus {
+    border: none;
+    border-bottom: inner $surface-lighten-1;
+    border-top: inner $surface-lighten-1;
+  }
+
+  &>.input--cursor {
+    color: $success-lighten-3;
+  }
+
+  &>.input--selection {
+    color: $text-success;
+  }
+
+  &>.input--placeholder,
+  &>.input--suggestion {
+    color: $text-disabled;
+  }
+
+  &.invalid_input {
+    border: inner $error 30%;
+
+    &:focus {
+      border: inner $error 50%;
+    }
+  }
+
+  &.valid_input {
+    border: inner $success 30%;
+
+    &:focus {
+      border: inner $success 50%;
+    }
+  }
+}
+
 ItemGrid,
 Grid {
   grid-gutter: 0 1;
 
-  &.tree_btn_grid {
+  &TreeBtnGrid {
     grid-size: 4 1;
     grid-columns: 3 3 1fr 3;
     height: 3;
     width: 100%;
     min-width: 21;
+  }
+
+  &InitGrid {
+    grid-size: 2 3;
+    grid-columns: auto 1fr;
+    grid-rows: auto auto;
   }
 }
 

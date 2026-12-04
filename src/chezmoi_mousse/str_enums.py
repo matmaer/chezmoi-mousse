@@ -214,10 +214,6 @@ class ColorVar(StrEnum):
 
 
 class ContainerName(StrEnum):
-    # Interactive tab
-    run_command = auto()
-    history = auto()
-
     # Config tab
     doctor = auto()
     cat_config = auto()
@@ -539,9 +535,6 @@ class Tcss(StrEnum):
     prompt_btn = auto()
     tree_btn = auto()
     vertical_nav_btn = auto()
-
-    # Grids
-    tree_btn_grid = auto()
 
     # Common
     cmd_output = auto()
