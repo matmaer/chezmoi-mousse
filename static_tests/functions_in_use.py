@@ -8,11 +8,9 @@ from static_tests._ast_nodes import NodeData, NodeDb, format_issues
 if TYPE_CHECKING:
     from static_tests._ast_nodes import NDSet
 
-# Classes whose methods are exempt from unused checks
 EXCLUDE_CLASSES = {"DebugLog", "CustomScrollBarRender"}
 EXCLUDE_MODULES = {Path("debug", "utils.py")}
 
-# General Textual lifecycle & handler prefixes/names
 TEXTUAL_EXCLUSIONS = {
     "compose",
     "render",
@@ -49,15 +47,12 @@ def get_function_issues(node_db: NodeDb) -> list[tuple[str, str, str]]:
     attr_nodes: NDSet = node_db.by_type.get(ast.Attribute.__name__, set())
     name_nodes: NDSet = node_db.by_type.get(ast.Name.__name__, set())
 
-    # 1. Gather Top-Level Module Functions
     module_functions: dict[str, NodeData] = {}
     for node in func_nodes:
         if node.is_top_level and not node.is_dunder:
             module_functions[node.function_name] = node
 
-    # 2. Gather Class Methods
-    class_methods: dict[tuple[str, str], tuple[NodeData, NodeData]] = {}
-
+    class_methods: dict[tuple[str, str], NodeData] = {}
     for node in func_nodes:
         if node.is_dunder or node.file_path in EXCLUDE_MODULES:
             continue
@@ -77,64 +72,53 @@ def get_function_issues(node_db: NodeDb) -> list[tuple[str, str, str]]:
             ):
                 continue
 
-            class_methods[(class_name, method_name)] = (node, parent)
+            class_methods[(class_name, method_name)] = node
 
-    # 3. Track Usages
     module_func_file_usages: dict[str, set[str]] = {}
     method_class_usages: dict[str, set[str]] = {}
 
-    # Attribute accesses
     for attr_node in attr_nodes:
+        if not attr_node.is_load_context:
+            continue
         assert isinstance(attr_node.ast_node, ast.Attribute)
-        method_name = attr_node.ast_node.attr
+        attr_name = attr_node.ast_node.attr
         enclosing_class = _find_enclosing_class(attr_node)
 
-        method_class_usages.setdefault(method_name, set()).add(enclosing_class)
-        module_func_file_usages.setdefault(method_name, set()).add(attr_node.rel_path)
+        method_class_usages.setdefault(attr_name, set()).add(enclosing_class)
+        module_func_file_usages.setdefault(attr_name, set()).add(attr_node.rel_path)
 
-    # Name references
     for name_node in name_nodes:
-        assert isinstance(name_node.ast_node, ast.Name)
-
-        if isinstance(name_node.ast_node.ctx, ast.Store):
+        if not name_node.is_load_context:
             continue
-
+        assert isinstance(name_node.ast_node, ast.Name)
         identifier = name_node.ast_node.id
         enclosing_class = _find_enclosing_class(name_node)
 
         module_func_file_usages.setdefault(identifier, set()).add(name_node.rel_path)
         method_class_usages.setdefault(identifier, set()).add(enclosing_class)
 
-    # 4. Evaluate Module Functions
     for func_name, node in module_functions.items():
         file_usages = module_func_file_usages.get(func_name, set())
         is_private = func_name.startswith("_")
         loc_str = f"{node.rel_path}:{node.lineno}"
 
         if not file_usages:
-            issue_list.append((f"{func_name}", f"{loc_str}", "Function(s) not in use"))
+            issue_list.append((func_name, loc_str, "Function(s) not in use"))
         elif file_usages == {node.rel_path} and not is_private:
-            issue_list.append(
-                (f"{func_name}", f"{loc_str}", "Function(s) can be private")
-            )
+            issue_list.append((func_name, loc_str, "Function(s) can be private"))
 
-    # 5. Evaluate Class Methods
-    for (class_name, method_name), (node, _class_node) in class_methods.items():
+    for (class_name, method_name), node in class_methods.items():
         class_usages = method_class_usages.get(method_name, set())
         is_private = method_name.startswith("_")
         loc_str = f"{node.rel_path}:{node.lineno}"
 
         if not class_usages:
             issue_list.append(
-                (f"{class_name}.{method_name}", f"{loc_str}", "Function(s) not in use")
+                (f"{class_name}.{method_name}", loc_str, "Function(s) not in use")
             )
         elif class_usages == {class_name} and not is_private:
             issue_list.append(
-                (
-                    f"{class_name}.{method_name}",
-                    f"{loc_str}",
-                    "Function(s) can be private",
-                )
+                (f"{class_name}.{method_name}", loc_str, "Function(s) can be private")
             )
 
     return issue_list
