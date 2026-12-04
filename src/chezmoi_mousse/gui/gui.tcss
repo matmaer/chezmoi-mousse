@@ -328,45 +328,6 @@ Button {
       text-style: none;
     }
   }
-
-  &.border_button {
-    background-tint: $surface-lighten-1;
-    background: $surface-lighten-1;
-    border-title-align: center;
-    border-title-background: $surface-lighten-1;
-    border-title-color: $foreground 100%;
-    border-title-style: none;
-    border-top: tab $accent-darken-3;
-    color: $foreground 60%;
-    height: 1;
-    margin: 0;
-    min-width: 20;
-    padding: 0;
-    width: 1fr;
-
-    &:hover {
-      color: $foreground;
-    }
-
-    &:focus {
-      text-style: bold;
-      color: $text-accent 80%;
-    }
-
-    &.last_clicked_tab_btn {
-      color: $text-accent 80%;
-      text-style: bold;
-
-      &:hover {
-        color: $text-accent 80%;
-      }
-
-      &:focus {
-        text-style: bold;
-        color: $text-accent 80%;
-      }
-    }
-  }
 }
 
 LogsTab>ScrollableContainer {

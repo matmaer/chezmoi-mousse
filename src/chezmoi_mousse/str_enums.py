@@ -531,7 +531,6 @@ class Tcss(StrEnum):
     truth_label = auto()
 
     # Navigation buttons
-    border_button = auto()
     current_nav_btn = auto()
     horizontal_nav_btn = auto()
     vertical_nav_btn = auto()
