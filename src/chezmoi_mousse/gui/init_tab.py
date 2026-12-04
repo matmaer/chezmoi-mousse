@@ -50,15 +50,6 @@ map = {
 }
 
 
-class GuessSwitch(HorizontalGroup):
-    def __init__(self) -> None:
-        super().__init__(classes=Tcss.switch_with_label)
-
-    def compose(self) -> ComposeResult:
-        yield Switch(id=store.op_ids.switch.enable_guess, name=LabelStr.enable_guess)
-        yield Label(LabelStr.enable_guess)
-
-
 class InitGrid(Grid):
     def compose(self) -> ComposeResult:
         with RadioSet():
@@ -69,7 +60,11 @@ class InitGrid(Grid):
             classes=Tcss.input_field,
             id=Tcss.input_field,
         )
-        yield GuessSwitch()
+        yield HorizontalGroup(
+            Switch(id=store.op_ids.switch.enable_guess),
+            Label(LabelStr.enable_guess),
+            classes=Tcss.switch_with_label,
+        )
         yield Button(BtnLabel.cm_init, classes=Tcss.operate_btn)
         yield Static(LogStr.not_implemented, markup=False, classes=Tcss.surface)
 
@@ -80,15 +75,13 @@ class InitGrid(Grid):
 
     def _update_operate_btn_label(self) -> None:
         btn_label = WriteCmd.init.pretty_cmd
-        guess_enabled = self.guess_switch.query_one(Switch).value
-        if guess_enabled:
+        if self.guess_switch.value:
             btn_label += " --guess"
         self.init_op_btn.label = btn_label
 
     @on(Switch.Changed)
     def handle_chezmoi_guess(self, event: Switch.Changed) -> None:
         event.stop()
-        self.notify(f"{event.switch.id} changed: {event.value}")
         self._update_operate_btn_label()
 
     @on(RadioSet.Changed)

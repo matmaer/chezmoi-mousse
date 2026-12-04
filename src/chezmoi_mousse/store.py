@@ -25,6 +25,7 @@ except OSError:
 init_data: InitData
 
 op_ids = AppIds(BtnLabel.operate)
+init_ids = AppIds(BtnLabel.init)
 config_ids = AppIds(BtnLabel.config)
 debug_ids = AppIds(BtnLabel.debug)
 
