@@ -42,13 +42,25 @@ class AssertStr(StrEnum):
 
 
 class Chars(StrEnum):
-    lower_3_8ths_block = "\u2583"  # LOWER THREE EIGHTHS BLOCK
-    radio_button = "\u2b24"  # MEDIUM BLACK CIRCLE
-    refresh = "\u21bb"  # CLOCKWISE OPEN CIRCLE ARROW
-    expand = "\u21d5"
     collapse = "\u2194"
+    expand = "\u21d5"
+    lower_1_8th_block = "\u2581"  # LOWER ONE EIGHTH BLOCK
+    lower_2_8ths_block = "\u2582"  # LOWER ONE QUARTER BLOCK
+    lower_3_8ths_block = "\u2583"  # LOWER THREE EIGHTHS BLOCK
+    lower_5_8ths_block = "\u2585"  # LOWER FIVE EIGHTHS BLOCK
+    lower_6_8ths_block = "\u2586"  # LOWER THREE QUARTERS BLOCK
+    lower_7_8ths_block = "\u2587"  # LOWER SEVEN EIGHTHS BLOCK
+    lower_half_block = "\u2584"  # LOWER HALF BLOCK
+    quadrant_lower_left = "\u2596"  # QUADRANT LOWER LEFT
+    quadrant_lower_right = "\u2597"  # QUADRANT LOWER RIGHT
+    quadrant_upper_left = "\u2598"  # QUADRANT UPPER LEFT
+    quadrant_upper_right = "\u259d"  # QUADRANT UPPER RIGHT
+    radio_button = "\u2b24"  # MEDIUM BLACK CIRCLE
     record_separator = "\u001e"  # INFORMATION SEPARATOR TWO / RECORD SEPARATOR
+    refresh = "\u21bb"  # CLOCKWISE OPEN CIRCLE ARROW
+    space = "\u0020"  # SPACE
     unit_separator = "\u001f"  # INFORMATION SEPARATOR ONE / UNIT SEPARATOR
+    upper_half_block = "\u2580"  # UPPER HALF BLOCK
 
     @property
     def to_int(self) -> int:
