@@ -154,14 +154,19 @@ class ExecData:
 @dataclass(kw_only=True)
 class InitData:
     chezmoi: str
+    dev_mode: bool
+    git: str
     home_dir: Path
     pilot_mode: bool
-    logs_tab_mounted: bool = False
-    repo_exists: bool = False
     commits_exist: bool = False
+    logs_tab_mounted: bool = False
     managed_paths: bool = False
+    repo_exists: bool = False
     status_paths: bool = False
+    temp_dir: Path | None = None
     unmanaged_paths: bool = False
+    chezmoi_help: CommandResult | None = None
+    dump_config_std_out: CommandResult | None = None
     _parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
 
     async def parse_config(self, dump_config_std_out: str) -> bool:

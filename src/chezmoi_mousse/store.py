@@ -51,20 +51,14 @@ async def store_new_tree_paths(new_tree_paths: ChezmoiTreePaths) -> None:
     cm_paths = new_tree_paths
 
 
-def _write_log_file(log_name: str, to_write: str) -> None:
-    if st_dir is None:
-        return
-    new_log_path = st_dir / log_name
-    with new_log_path.open("a") as f:
-        f.write(to_write)
-
-
 def save_stacktrace() -> None:
     if st_dir is None:
         return
     log_name = f"{datetime.now().strftime('%Y%m%d_%Hh_%Mm_%Ss')}.log"
     to_write = traceback.format_exc().strip()
-    _write_log_file(log_name, to_write)
+    new_log_path = st_dir / log_name
+    with new_log_path.open("a") as f:
+        f.write(to_write)
     _cleanup_logs(st_dir)
 
 
