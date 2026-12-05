@@ -436,7 +436,6 @@ class RichLogName(StrEnum):
     debug_logger = auto()
     dom_node_logger = auto()
     env_var_logger = auto()
-    memory_usage_logger = auto()
 
 
 class Settings(Enum):
