@@ -12,7 +12,7 @@ from chezmoi_mousse.str_enums import BorderStr, ColorVar, ReadCmd, Tcss
 if TYPE_CHECKING:
     from textual.app import ComposeResult
 
-    from chezmoi_mousse.data_types import CommandResult
+    from chezmoi_mousse.core.models import CommandResult
     from chezmoi_mousse.str_enums import LabelStr
 
 

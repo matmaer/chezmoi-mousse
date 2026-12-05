@@ -6,77 +6,20 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import AssertStr, BtnLabel, LabelStr, WriteCmd
+from chezmoi_mousse.str_enums import AssertStr, BtnLabel, LabelStr
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import ReadCmd, StatusCode, TreeName
+    from chezmoi_mousse.str_enums import StatusCode, TreeName
 
 
 __all__ = [
-    "CommandResult",
     "DirData",
     "DryDefaults",
-    "DynamicCmd",
-    "ExecData",
     "InitData",
     "InteractiveData",
     "IterDirResult",
     "NodeData",
 ]
-
-
-@dataclass(slots=True, frozen=True, kw_only=True)
-class CommandResult:
-    cmd_enum: WriteCmd | ReadCmd | DynamicCmd
-    long_cmd: str
-    pretty_cmd: str
-    returncode: int | None
-    verb_arg: str | list[str] | None
-    std_err: str
-    std_out: str
-    time_stamp: str
-    interactive_approved: bool | None = None
-
-    @property
-    def out_list(self) -> list[str]:
-        return self.std_out.splitlines()
-
-    @property
-    def dry_run(self) -> bool:
-        return self.cmd_enum in WriteCmd.dry_commands()
-
-    @property
-    def path_name(self) -> str | None:
-        if not isinstance(self.verb_arg, str):
-            return
-        path = Path(self.verb_arg)
-        if path.name in self.long_cmd:
-            return path.name
-
-
-@dataclass(slots=True, frozen=True)
-class DynamicCmd:
-    global_flags: tuple[str, ...]
-    verb: str
-    verb_flags: tuple[str, ...]
-
-    @property
-    def name(self) -> str:
-        return self.verb
-
-    @property
-    def value(self) -> tuple[str, ...]:
-        return tuple(p for p in (*self.global_flags, self.verb, *self.verb_flags) if p)
-
-    @property
-    def pretty_cmd(self) -> str:
-        cmd_name = "chezmoi"
-        return " ".join((cmd_name, *self.value))
-
-    @property
-    def long_pretty_cmd(self) -> str:
-        cmd_name = "chezmoi"
-        return " ".join((cmd_name, *self.value))
 
 
 @dataclass(slots=True)
@@ -144,13 +87,6 @@ class DryDefaults:
             self.chezmoi_re_add = ""
 
 
-@dataclass(slots=True, frozen=True)
-class ExecData:
-    chezmoi_args: tuple[str, ...]
-    pretty_cmd: str
-    pretty_long_cmd: str
-
-
 @dataclass(kw_only=True)
 class InitData:
     chezmoi: str
@@ -165,8 +101,6 @@ class InitData:
     status_paths: bool = False
     temp_dir: Path | None = None
     unmanaged_paths: bool = False
-    chezmoi_help: CommandResult | None = None
-    dump_config_std_out: CommandResult | None = None
     _parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
 
     async def parse_config(self, dump_config_std_out: str) -> bool:

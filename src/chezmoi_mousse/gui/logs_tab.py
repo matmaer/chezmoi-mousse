@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from textual import getters
     from textual.app import ComposeResult
 
-    from chezmoi_mousse.data_types import CommandResult
+    from chezmoi_mousse.core.models import CommandResult
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 

@@ -22,7 +22,7 @@ from chezmoi_mousse.adapters.process import (
 )
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
-from chezmoi_mousse.data_types import DynamicCmd
+from chezmoi_mousse.core.models import DynamicCmd
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import (
     DebugOpBtnGroup,
@@ -61,7 +61,7 @@ if TYPE_CHECKING:
     from textual.containers import Vertical
     from textual.worker import Worker
 
-    from chezmoi_mousse.data_types import CommandResult
+    from chezmoi_mousse.core.models import CommandResult
 
 
 __all__ = ["ChezmoiGui"]

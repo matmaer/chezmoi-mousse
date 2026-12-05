@@ -32,7 +32,7 @@ from .common.actionables import NavBtnVertical
 if TYPE_CHECKING:
     from textual.app import ComposeResult
 
-    from chezmoi_mousse.data_types import CommandResult
+    from chezmoi_mousse.core.models import CommandResult
 
 
 __all__ = ["ConfigTab"]

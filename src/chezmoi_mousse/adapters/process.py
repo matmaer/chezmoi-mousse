@@ -14,13 +14,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
-from chezmoi_mousse.data_types import CommandResult, ExecData
+from chezmoi_mousse.core.models import CommandResult, ExecData
 from chezmoi_mousse.str_enums import AssertStr, ReadCmd, Settings, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
 
-    from chezmoi_mousse.data_types import DynamicCmd
+    from chezmoi_mousse.core.models import DynamicCmd
 
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
@@ -204,7 +204,7 @@ async def _stop_process(process: asyncio.subprocess.Process) -> None:
 
 
 async def create_interactive_process(
-    cmd_enum: WriteCmd,
+    cmd_enum: WriteCmd | DynamicCmd,
     verb_arg: str | list[str] | None,
     prompt_handler: Callable[[str, list[str], str], Awaitable[str]],
     output_handler: Callable[[str], Awaitable[None]],

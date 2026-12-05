@@ -35,7 +35,8 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.widget import Widget
 
-    from chezmoi_mousse.data_types import CommandResult, InteractiveData, NodeData
+    from chezmoi_mousse.core.models import CommandResult
+    from chezmoi_mousse.data_types import InteractiveData, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 __all__ = ["InteractiveTab"]
