@@ -10,6 +10,7 @@ import tempfile
 import time
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -27,6 +28,14 @@ if TYPE_CHECKING:
 _CHOICE_PROMPT_RE = re.compile(r"\(([^()]*)\)\? \Z")
 
 __all__ = ["create_interactive_process", "get_process_cmd_result"]
+
+
+@cache
+def chezmoi_program() -> str:
+    if store.WHICH_CHEZMOI is None:
+        raise RuntimeError("Trying to run a chezmoi command but chezmoi not found.")
+    else:
+        return store.WHICH_CHEZMOI
 
 
 def _assert_verb_arg(
@@ -77,6 +86,7 @@ def _assert_verb_arg(
         assert isinstance(verb_arg, (str, list))
 
 
+@cache
 def _get_relative_path_str(path: Path) -> str:
     assert path.is_absolute(), AssertStr.path_not_absolute
     if path.is_relative_to(store.init_data.source_dir):
@@ -126,7 +136,6 @@ async def get_process_cmd_result(
     if cmd_enum in WriteCmd.dry_commands():
         raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")
     exec_data = _create_exec_data(cmd_enum, verb_arg)
-    exec_args = (store.init_data.chezmoi, *exec_data.chezmoi_args)
 
     async with _managed_process(
         exec_data.chezmoi_args, use_isolated_index=False
@@ -136,7 +145,7 @@ async def get_process_cmd_result(
                 stdout_bytes, stderr_bytes = await process.communicate()
         except TimeoutError as time_out_error:
             raise subprocess.TimeoutExpired(
-                cmd=exec_args, timeout=Settings.inactive_timeout.value
+                cmd=chezmoi_program(), timeout=Settings.inactive_timeout.value
             ) from time_out_error
 
     std_out = (stdout_bytes or b"").decode("utf-8", errors="replace")
@@ -170,9 +179,8 @@ async def _managed_process(
             shutil.copyfile(store.init_data.git_index, temp_index_path)
             env_vars = os.environ.copy()
             env_vars["GIT_INDEX_FILE"] = str(temp_index_path)
-
         process = await asyncio.create_subprocess_exec(
-            store.init_data.chezmoi,
+            chezmoi_program(),
             *chezmoi_args,
             env=env_vars,
             stdin=asyncio.subprocess.PIPE,

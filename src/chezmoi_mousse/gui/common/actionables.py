@@ -80,7 +80,7 @@ class DebugOpBtnGroup(Grid):
     def on_mount(self) -> None:
         for btn in self.query_children(Button).results():
             if str(btn.label) in BtnLabel.op_dev_cont():
-                btn.disabled = store.init_data.home_dir == Path("/home/mm")
+                btn.disabled = Path("/home/mm") == store.HOME_DIR
             if str(btn.label) == BtnLabel.stop_auto_log:
                 btn.disabled = True
 

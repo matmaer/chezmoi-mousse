@@ -31,6 +31,7 @@ __all__ = [
 
 
 class AssertStr(StrEnum):
+    no_chezmoi_cmd = "Trying to run chezmoi when 'which chezmoi' returned None"
     failed_to_parse_config = "Failed to parse config"
     home_dir_remove = "Trying to remove home directory, rejected"
     node_data_missing = "Node data is missing (None) for the given path"

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import codecs
 import re
-import tempfile
 from functools import cache
 from itertools import islice
 from pathlib import Path
@@ -31,8 +30,6 @@ from chezmoi_mousse.str_enums import AssertStr, PathFilters, Settings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-
-TEMP_DIR = Path(tempfile.gettempdir())
 
 
 def sort_paths(paths: Iterable[Path]) -> list[Path]:
@@ -205,7 +202,7 @@ def is_ignored_dir(dir_path: Path) -> bool:
     return (
         dir_path in IGNORED_DIRS
         or dir_path.name in PathFilters.IGNORED_DIRS.value
-        or dir_path == TEMP_DIR
+        or dir_path == store.temp_dir_path()
         or _dir_is_git_objects(dir_path)
         or _dir_has_many_children(dir_path, Settings.hard_dir_children.value)
     )

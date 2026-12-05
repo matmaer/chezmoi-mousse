@@ -89,17 +89,12 @@ class DryDefaults:
 
 @dataclass(kw_only=True)
 class InitData:
-    chezmoi: str
     dev_mode: bool
-    git: str
-    home_dir: Path
-    pilot_mode: bool
     commits_exist: bool = False
     logs_tab_mounted: bool = False
     managed_paths: bool = False
     repo_exists: bool = False
     status_paths: bool = False
-    temp_dir: Path | None = None
     unmanaged_paths: bool = False
     _parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
 

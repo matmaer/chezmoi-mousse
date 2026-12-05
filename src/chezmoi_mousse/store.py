@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import os
+import shutil
+import sys
 import tempfile
 import traceback
 from datetime import datetime
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -14,13 +18,19 @@ if TYPE_CHECKING:
     from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
     from chezmoi_mousse.data_types import InitData
 
-st_dir: Path | None = None
+HOME_DIR: Path = Path.home()
+IN_CHEZMOI_SUBSHELL: bool = os.environ.get("CHEZMOI_SUBSHELL") == "1"
+PILOT_MODE: bool = "--pilot-mode" in sys.argv
+TEMP_DIR: str = tempfile.gettempdir()
 
-try:
-    st_dir = Path(tempfile.gettempdir()) / "chezmoi_mousse_stacktraces"
-    st_dir.mkdir(exist_ok=True)
-except OSError:
-    pass
+WHICH_CHEZMOI = shutil.which("chezmoi")
+WHICH_GIT = shutil.which("git")
+
+
+@cache
+def temp_dir_path() -> Path:
+    return Path(TEMP_DIR)
+
 
 init_data: InitData
 
@@ -51,6 +61,12 @@ async def store_new_tree_paths(new_tree_paths: ChezmoiTreePaths) -> None:
 
 
 def save_stacktrace() -> None:
+    st_dir: Path | None = None
+    try:
+        st_dir = temp_dir_path() / "chezmoi_mousse_stacktraces"
+        st_dir.mkdir(exist_ok=True)
+    except OSError:
+        pass
     if st_dir is None:
         return
     log_name = f"{datetime.now().strftime('%Y%m%d_%Hh_%Mm_%Ss')}.log"

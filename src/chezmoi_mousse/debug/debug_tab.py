@@ -217,9 +217,7 @@ class DebugTab(TabPane):
                 yield Vertical(
                     Static(LabelStr.dev_container, classes=Tcss.main_label),
                     ScrollableContainer(
-                        DevContainerStatic(
-                            str(store.init_data.home_dir), classes=Tcss.info
-                        )
+                        DevContainerStatic(str(store.HOME_DIR), classes=Tcss.info)
                     ),
                     DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.dev_container]),
                     id=store.debug_ids.container.dev_container,

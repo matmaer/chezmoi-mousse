@@ -1,8 +1,6 @@
 import ctypes
 import os
-import shutil
 import sys
-from pathlib import Path
 
 from chezmoi_mousse import store
 from chezmoi_mousse.data_types import InitData
@@ -12,28 +10,18 @@ from chezmoi_mousse.gui.textual_app import ChezmoiGui
 __all__ = ["run_app"]
 
 
-def check_dev_mode(home_dir: Path) -> bool:
+def check_dev_mode() -> bool:
     test_args = "--dev" in sys.argv or "--pilot-mode" in sys.argv
-    test_user = "test" in str(home_dir).lower()
+    test_user = "test" in str(store.HOME_DIR).lower()
     return test_args or test_user
 
 
 def run_app() -> None:
-    which_chezmoi, which_git = _sys_exit_if_cannot_run()
-    home_dir = Path.home()
-    assert which_chezmoi is not None
-    assert which_git is not None
-    store.init_data = InitData(
-        chezmoi=which_chezmoi,
-        dev_mode=check_dev_mode(home_dir),
-        git=which_git,
-        home_dir=home_dir,
-        pilot_mode=("--pilot-mode" in sys.argv),
-        temp_dir=store.st_dir,
-    )
+    _sys_exit_if_cannot_run()
+    store.init_data = InitData(dev_mode=check_dev_mode())
     try:
         app = ChezmoiGui()
-        if store.init_data.pilot_mode:
+        if store.PILOT_MODE:
             try:
                 run_with_pilot(app)
             except:
@@ -59,7 +47,7 @@ def _is_elevated() -> bool:
     return bool(is_root or was_sudo)
 
 
-def _sys_exit_if_cannot_run() -> tuple[str | None, str | None]:
+def _sys_exit_if_cannot_run() -> None:
 
     cm_not_found = "'chezmoi' command not found, see https://chezmoi.io/install/"
     cm_found = "'chezmoi' command found."
@@ -79,17 +67,15 @@ def _sys_exit_if_cannot_run() -> tuple[str | None, str | None]:
     success_info: list[str] = []
     error_info: list[str] = []
 
-    which_chezmoi = shutil.which("chezmoi")
-    which_git = shutil.which("git")
-    if which_chezmoi is None:
+    if store.WHICH_CHEZMOI is None:
         error_info.append(cm_not_found)
     else:
         success_info.append(cm_found)
-    if which_git is None:
+    if store.WHICH_GIT is None:
         error_info.append(git_not_found)
     else:
         success_info.append(git_found)
-    if os.environ.get("CHEZMOI_SUBSHELL") == "1":
+    if store.IN_CHEZMOI_SUBSHELL:
         error_info.append(in_subshell)
     if "--pretend-fail" in sys.argv:
         error_info.append(pretend_fail)
@@ -102,4 +88,3 @@ def _sys_exit_if_cannot_run() -> tuple[str | None, str | None]:
         all_info = success_info + error_info
         all_info.append(feedback)
         sys.exit("\n".join(all_info))
-    return which_chezmoi, which_git
