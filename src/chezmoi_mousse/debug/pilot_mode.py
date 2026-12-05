@@ -161,7 +161,7 @@ async def _run_op_round(pilot: Pilot[object], tabbed_content: TabbedContent) -> 
     random_tree_node = await WithChill.select_random_tree_node(
         pilot, op_tab.current_displayed_tree
     )
-    assert random_tree_node.data is not None, Crash.node_data_missing
+    assert random_tree_node.data is not None, Crash.unexpected_none
 
     right_side = op_tab.query_exactly_one(RightSideVertical)
     await WithChill.hover_and_click(pilot, right_side.path_info_btn)

@@ -149,7 +149,7 @@ class OperateTab(TabPane):
         for tree in trees:
             if tree and tree.display is True:
                 return tree
-        raise RuntimeError("Expected a tree to be displayed.")
+        raise RuntimeError(Crash.no_tree_displayed)
 
     def show_dest_dir(self) -> None:
         if self.current_displayed_tree.root.data is None:

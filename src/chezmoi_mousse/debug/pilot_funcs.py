@@ -192,7 +192,7 @@ class WithChill:
             tree.move_cursor(first_node)
             cursor_node = first_node
 
-        assert cursor_node.data is not None, Crash.node_data_missing
+        assert cursor_node.data is not None, Crash.unexpected_none
 
         choices = {
             p: n

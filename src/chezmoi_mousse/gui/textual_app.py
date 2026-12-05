@@ -308,16 +308,16 @@ class ChezmoiGui(App[str]):
                 question: str, options: list[str], _output_before_prompt: str
             ) -> str:
                 if question.endswith(conflict_suffix):
-                    path_text = question.removesuffix(conflict_suffix)
+                    path = question.removesuffix(conflict_suffix)
                 else:
-                    _, separator, path_text = question.partition(" ")
-                    if not separator or not path_text:
-                        raise ValueError(f"Unexpected chezmoi question: {question!r}")
+                    _, separator, path = question.partition(" ")
+                    if not separator or not path:
+                        msg = f"{question!r}: {Crash.unknown_chezmoi_prompt}"
+                        raise ValueError(msg)
                     if btn.dry_cmd is WriteCmd.dry_destroy:
-                        path_text = path_text.partition(
-                            f" and {store.init_data.source_dir_str}"
-                        )[0]
-                paths.append(path_text.strip())
+                        partition_str = f" and {store.init_data.source_dir_str}"
+                        path = path.partition(partition_str)[0]
+                paths.append(path.strip())
 
                 if "no" in options:
                     return "no"

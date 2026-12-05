@@ -16,7 +16,7 @@ from textual.widgets import Button, ContentSwitcher, RichLog, Static, TabPane
 from chezmoi_mousse import store
 from chezmoi_mousse.debug.test_paths import TestPaths
 from chezmoi_mousse.gui.common.actionables import DebugOpBtnGroup, NavBtnVertical
-from chezmoi_mousse.str_enums import BtnLabel, ColorVar, LabelStr, LogStr, Tcss
+from chezmoi_mousse.str_enums import BtnLabel, ColorVar, Crash, LabelStr, LogStr, Tcss
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -311,7 +311,7 @@ class DebugTab(TabPane):
 
         cm_cs = self.app.current_theme.to_color_system().generate()
         textual_dark = self.app.get_theme("textual-dark")
-        assert textual_dark is not None
+        assert textual_dark is not None, Crash.unexpected_none
         td_cs = textual_dark.to_color_system().generate()
 
         colored_differences = [

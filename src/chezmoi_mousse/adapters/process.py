@@ -33,7 +33,7 @@ __all__ = ["create_interactive_process", "get_process_cmd_result"]
 @cache
 def _chezmoi_program() -> str:
     if store.WHICH_CHEZMOI is None:
-        raise RuntimeError("Trying to run a chezmoi command but chezmoi not found.")
+        raise RuntimeError(Crash.no_chezmoi_cmd)
     else:
         return store.WHICH_CHEZMOI
 
@@ -41,8 +41,9 @@ def _chezmoi_program() -> str:
 def _assert_verb_arg(
     cmd_enum: ReadCmd | WriteCmd | DynamicCmd, verb_arg: str | list[str] | None
 ) -> None:
+    error_prefix = f"Command {cmd_enum.name}, argument {verb_arg}:"
     if verb_arg is not None:
-        msg = f"dest_dir must never be passed: {verb_arg}"
+        msg = f"{error_prefix} {Crash.dest_dir_arg}"
         if isinstance(verb_arg, str):
             assert Path(verb_arg) != store.init_data.dest_dir, msg
         else:
@@ -58,7 +59,7 @@ def _assert_verb_arg(
         *ReadCmd.managed_commands(),
         WriteCmd.purge,
     ):
-        assert verb_arg is None
+        assert verb_arg is None, f"{error_prefix} {Crash.none_arg}"
     elif cmd_enum in (
         ReadCmd.cat,
         ReadCmd.diff_reverse,
@@ -69,7 +70,7 @@ def _assert_verb_arg(
         WriteCmd.forget,
         WriteCmd.init_repo,
     ):
-        assert isinstance(verb_arg, str)
+        assert isinstance(verb_arg, str), f"{error_prefix} {Crash.str_arg}"
     elif cmd_enum in (
         ReadCmd.cm_repo_exists,
         ReadCmd.git_log,
@@ -81,9 +82,11 @@ def _assert_verb_arg(
         WriteCmd.init,
         WriteCmd.re_add,
     ):
-        assert verb_arg is None or isinstance(verb_arg, str)
+        valid = verb_arg is None or isinstance(verb_arg, str)
+        assert valid, f"{error_prefix} {Crash.str_or_none_arg}"
     elif cmd_enum in (WriteCmd.add, WriteCmd.dry_add):
-        assert isinstance(verb_arg, (str, list))
+        msg = f"{error_prefix} {Crash.str_or_none_arg}"
+        assert isinstance(verb_arg, (str, list)), msg
 
 
 @cache
@@ -134,7 +137,7 @@ async def get_process_cmd_result(
     cmd_enum: ReadCmd | WriteCmd | DynamicCmd, verb_arg: str | list[str] | None = None
 ) -> CommandResult:
     if cmd_enum in WriteCmd.dry_commands():
-        raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")
+        raise ValueError(f"{cmd_enum}: {Crash.process_exec_invalid_enum}")
     exec_data = _create_exec_data(cmd_enum, verb_arg)
 
     async with _managed_process(
@@ -227,9 +230,9 @@ async def create_interactive_process(
         pipe_stdout = process.stdout
         pipe_stdin = process.stdin
         pipe_stderr = process.stderr
-        assert pipe_stdout is not None, Crash.unexpected_none
-        assert pipe_stdin is not None, Crash.unexpected_none
-        assert pipe_stderr is not None, Crash.unexpected_none
+        assert pipe_stdout is not None, Crash.process_stdout_is_none
+        assert pipe_stdin is not None, Crash.process_stdin_is_none
+        assert pipe_stderr is not None, Crash.process_stderr_is_none
 
         buffer = b""
         stdout_chunks: list[bytes] = []

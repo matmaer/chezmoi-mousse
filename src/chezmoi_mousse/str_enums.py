@@ -49,15 +49,25 @@ class Chars(StrEnum):
 
 
 class Crash(StrEnum):
-    no_chezmoi_cmd = "Trying to run chezmoi when 'which chezmoi' returned None"
-    failed_to_parse_config = "Failed to parse config"
-    home_dir_remove = "Trying to remove home directory, rejected"
-    node_data_missing = "Node data is missing (None) for the given path"
-    path_count_mismatch = "Mismatch between all paths and node data paths"
-    path_not_absolute = "Path needs to be absolute, got relative path"
-    process_not_returned = "Process did not return a code"
+    bad_value_combo = "the value has a bad combination of values"
+    dest_dir_arg = "destDir passed as an argument"
+    enum_property_member = "Enum property not available for the given member"
+    failed_to_parse_config = "failed to parse config"
+    home_dir_remove = "trying to remove home directory, rejected"
+    no_chezmoi_cmd = "trying to run chezmoi when 'which chezmoi' returned None"
+    no_tree_displayed = "expected a tree to be displayed"
+    none_arg = "None was passed as an argument"
+    path_count_mismatch = "mismatch between all paths and node data paths"
+    path_not_absolute = "path needs to be absolute, got relative path"
+    process_exec_invalid_enum = "wrong enum received for process execution"
+    process_not_returned = "process did not return a code"
+    process_stderr_is_none = "process stderr is None"
+    process_stdin_is_none = "process stdin is None"
+    process_stdout_is_none = "process stdout is None"
+    str_arg = "string was passed as an argument"
+    str_or_none_arg = "string or None was passed as an argument"
     unexpected_none = "The value is None, which is unexpected"
-    bad_value_combo = "The value has a bad combination of values."
+    unknown_chezmoi_prompt = "unknown chezmoi prompt"
 
 
 class BindingAction(StrEnum):
@@ -156,7 +166,7 @@ class BtnLabel(StrEnum):
     @property
     def dry_cmd(self) -> WriteCmd:
         if not self.name.startswith("chezmoi_"):
-            raise AttributeError(f"run_label not available for {self}")
+            raise AttributeError(f"{self}: {Crash.enum_property_member}")
         map = {
             BtnLabel.chezmoi_add: WriteCmd.dry_add,
             BtnLabel.chezmoi_apply: WriteCmd.dry_apply,
@@ -169,7 +179,7 @@ class BtnLabel(StrEnum):
     @property
     def write_cmd(self) -> WriteCmd:
         if not self.name.startswith("chezmoi_"):
-            raise AttributeError(f"run_label not available for {self}")
+            raise AttributeError(f"{self}: {Crash.enum_property_member}")
         map = {
             BtnLabel.chezmoi_add: WriteCmd.add,
             BtnLabel.chezmoi_apply: WriteCmd.apply,
