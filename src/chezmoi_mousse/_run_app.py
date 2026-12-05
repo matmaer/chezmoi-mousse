@@ -10,7 +10,7 @@ from chezmoi_mousse.gui.textual_app import ChezmoiGui
 __all__ = ["run_app"]
 
 
-def check_dev_mode() -> bool:
+def _check_dev_mode() -> bool:
     test_args = "--dev" in sys.argv or "--pilot-mode" in sys.argv
     test_user = "test" in str(store.HOME_DIR).lower()
     return test_args or test_user
@@ -18,7 +18,7 @@ def check_dev_mode() -> bool:
 
 def run_app() -> None:
     _sys_exit_if_cannot_run()
-    store.init_data = InitData(dev_mode=check_dev_mode())
+    store.init_data = InitData(dev_mode=_check_dev_mode())
     try:
         app = ChezmoiGui()
         if store.PILOT_MODE:

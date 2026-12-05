@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from chezmoi_mousse.str_enums import ContainerName, RichLogName, TreeName
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import BtnLabel, LabelStr
+    from chezmoi_mousse.str_enums import BtnLabel
 
 __all__ = ["AppIds"]
 
@@ -19,9 +19,6 @@ class AppIds:
 
     def container_id(self, qid: str = "", *, name: ContainerName) -> str:
         return f"{qid}{self.tab_label.name}_{name.name}_id"
-
-    def switch_id(self, qid: str = "", *, switch_label: LabelStr) -> str:
-        return f"{qid}{self.tab_label.name}_{switch_label.name}_switch_id"
 
     def richlog_id(self, qid: str = "", *, richlog: RichLogName) -> str:
         return f"{qid}{self.tab_label.name}_{richlog.name}_id"

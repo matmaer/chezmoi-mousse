@@ -543,7 +543,6 @@ class Tcss(StrEnum):
     select_all_checkbox = auto()
     splash_log = auto()
     surface = auto()
-    tree_header = auto()
 
     @property
     def q(self) -> str:

@@ -13,6 +13,9 @@ from textual.highlight import HighlightTheme, highlight
 if TYPE_CHECKING:
     from pathlib import Path
 
+__all__ = ["ChezmoiFlags"]
+
+
 _DIFF_STYLE_MAP: dict[str, str] = {
     "added": "$text-success on $success-muted",
     "removed": "$text-error on $error-muted",
@@ -85,7 +88,7 @@ FLAG_START_RE = re.compile(r"^\s*(?:-\S+,\s+)?(?P<flag>--[^\s\[=]+)(?P<type>.*)$
 DEFAULT_SUFFIX_RE = re.compile(r"^(?P<desc>.*?)\s+\(default\s+(?P<default>.+?)\)$")
 DEFAULT_TRUE_RE = re.compile(r"\bdefault\s+true\b", re.IGNORECASE)
 
-type FlagDict = dict[str, ChezmoiFlag]
+type FlagDict = dict[str, _ChezmoiFlag]
 
 
 def get_chezmoi_verbs(global_help_stdout: str) -> frozenset[str]:
@@ -118,27 +121,15 @@ def build_chezmoi_flags(
     return flags_obj
 
 
-class FlagValue(StrEnum):
+class _FlagValue(StrEnum):
     true = auto()
     false = auto()
     file = auto()
     off = auto()
 
-    @property
-    def is_bool(self) -> bool:
-        return self in (FlagValue.true, FlagValue.false)
-
-    @property
-    def to_bool(self) -> bool:
-        if self is FlagValue.true:
-            return True
-        if self is FlagValue.false:
-            return False
-        raise ValueError(f"FlagValue {self!r} is not boolean")
-
 
 @dataclass(slots=True, kw_only=True)
-class ChezmoiFlag:
+class _ChezmoiFlag:
     description: str
     flag_name: str
     flag_type: str
@@ -149,9 +140,9 @@ class ChezmoiFlag:
 
         if self.flag_type == "[=true|false]":
             self.default = (
-                FlagValue.true.value
+                _FlagValue.true.value
                 if DEFAULT_TRUE_RE.search(self.description)
-                else FlagValue.false.value
+                else _FlagValue.false.value
             )
 
     @property
@@ -161,28 +152,28 @@ class ChezmoiFlag:
 
 @dataclass(slots=True)
 class ChezmoiFlags:
-    add: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    apply: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    cat: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    cat_config: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    data: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    destroy: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    diff: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    doctor: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    dump_config: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    forget: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    git: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    help: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    ignored: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    init: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    managed: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    purge: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    re_add: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    source_path: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    status: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
-    unmanaged: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    add: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    apply: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    cat: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    cat_config: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    data: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    destroy: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    diff: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    doctor: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    dump_config: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    forget: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    git: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    help: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    ignored: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    init: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    managed: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    purge: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    re_add: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    source_path: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    status: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
+    unmanaged: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
     commands: frozenset[str] = field(default_factory=frozenset[str])
-    global_flags: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    global_flags: FlagDict = field(default_factory=dict[str, _ChezmoiFlag])
     other_commands: dict[str, FlagDict] = field(default_factory=dict[str, FlagDict])
 
 
@@ -219,7 +210,7 @@ def _parse_flags_from_lines(help_stdout: str) -> FlagDict:
             else (right.strip(), "")
         )
         name = m.group("flag")
-        flags[name] = ChezmoiFlag(
+        flags[name] = _ChezmoiFlag(
             description=desc,
             flag_name=name,
             flag_type=m.group("type").strip(),

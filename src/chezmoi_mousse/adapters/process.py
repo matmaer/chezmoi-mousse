@@ -31,7 +31,7 @@ __all__ = ["create_interactive_process", "get_process_cmd_result"]
 
 
 @cache
-def chezmoi_program() -> str:
+def _chezmoi_program() -> str:
     if store.WHICH_CHEZMOI is None:
         raise RuntimeError("Trying to run a chezmoi command but chezmoi not found.")
     else:
@@ -145,7 +145,7 @@ async def get_process_cmd_result(
                 stdout_bytes, stderr_bytes = await process.communicate()
         except TimeoutError as time_out_error:
             raise subprocess.TimeoutExpired(
-                cmd=chezmoi_program(), timeout=Settings.inactive_timeout.value
+                cmd=_chezmoi_program(), timeout=Settings.inactive_timeout.value
             ) from time_out_error
 
     std_out = (stdout_bytes or b"").decode("utf-8", errors="replace")
@@ -180,7 +180,7 @@ async def _managed_process(
             env_vars = os.environ.copy()
             env_vars["GIT_INDEX_FILE"] = str(temp_index_path)
         process = await asyncio.create_subprocess_exec(
-            chezmoi_program(),
+            _chezmoi_program(),
             *chezmoi_args,
             env=env_vars,
             stdin=asyncio.subprocess.PIPE,
