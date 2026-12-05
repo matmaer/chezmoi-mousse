@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
+from enum import StrEnum, auto
 from typing import TYPE_CHECKING
 
 from pygments.token import Generic, Token
@@ -84,43 +85,111 @@ FLAG_START_RE = re.compile(r"^\s*(?:-\S+,\s+)?(?P<flag>--[^\s\[=]+)(?P<type>.*)$
 DEFAULT_SUFFIX_RE = re.compile(r"^(?P<desc>.*?)\s+\(default\s+(?P<default>.+?)\)$")
 DEFAULT_TRUE_RE = re.compile(r"\bdefault\s+true\b", re.IGNORECASE)
 
-type CommandFlags = dict[str, dict[str, ChezmoiFlag]]
+type FlagDict = dict[str, ChezmoiFlag]
 
 
-@dataclass(slots=True, frozen=True)
-class ChezmoiFlag:
-    flag_name: str
-    flag_type: str
-    default: str
-
-    @property
-    def kind(self) -> str:
-        return "bool" if self.flag_type == "[=true|false]" else self.flag_type
-
-
-@dataclass(slots=True, frozen=True)
-class ChezmoiGlobalHelp:
-    global_flags: dict[str, ChezmoiFlag]
-    commands: frozenset[str] = field(default_factory=frozenset[str])
-
-
-@dataclass(slots=True)
-class ChezmoiHelp:
-    global_help: ChezmoiGlobalHelp
-    command_flags: CommandFlags = field(
-        default_factory=dict[str, dict[str, ChezmoiFlag]]
+def get_chezmoi_verbs(global_help_stdout: str) -> frozenset[str]:
+    cmd_lines = _section_lines(global_help_stdout, (" commands:",), stop_on_blank=False)
+    return frozenset(
+        m.group("name") for line in cmd_lines if (m := COMMAND_LINE_RE.match(line))
     )
 
 
-def build_flag(flag_name: str, flag_type: str, desc: str, default: str) -> ChezmoiFlag:
-    if not default and flag_type == "[=true|false]":
-        default = "true" if DEFAULT_TRUE_RE.search(desc) else "false"
-    return ChezmoiFlag(flag_name=flag_name, flag_type=flag_type, default=default)
+def build_chezmoi_flags(
+    help_results: dict[str, str],
+    *,
+    commands: frozenset[str] | None = None,
+    global_help_stdout: str | None = None,
+) -> ChezmoiFlags:
+    flags_obj = ChezmoiFlags()
+    if commands is not None:
+        flags_obj.commands = commands
+    if global_help_stdout is not None:
+        flags_obj.global_flags = _parse_flags_from_lines(global_help_stdout)
+
+    for command, std_out in help_results.items():
+        attr_name = command.replace("-", "_")
+        parsed = _parse_flags_from_lines(std_out)
+        if hasattr(flags_obj, attr_name):
+            setattr(flags_obj, attr_name, parsed)
+        else:
+            flags_obj.other_commands[command] = parsed
+
+    return flags_obj
+
+
+class FlagValue(StrEnum):
+    true = auto()
+    false = auto()
+    file = auto()
+    off = auto()
+
+    @property
+    def is_bool(self) -> bool:
+        return self in (FlagValue.true, FlagValue.false)
+
+    @property
+    def to_bool(self) -> bool:
+        if self is FlagValue.true:
+            return True
+        if self is FlagValue.false:
+            return False
+        raise ValueError(f"FlagValue {self!r} is not boolean")
+
+
+@dataclass(slots=True, kw_only=True)
+class ChezmoiFlag:
+    description: str
+    flag_name: str
+    flag_type: str
+    # many flags require an argument, so they will have None as default
+    default: str | None = None
+
+    def __post_init__(self) -> None:
+
+        if self.flag_type == "[=true|false]":
+            self.default = (
+                FlagValue.true.value
+                if DEFAULT_TRUE_RE.search(self.description)
+                else FlagValue.false.value
+            )
+
+    @property
+    def no_default(self) -> bool:
+        return self.default is None
+
+
+@dataclass(slots=True)
+class ChezmoiFlags:
+    add: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    apply: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    cat: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    cat_config: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    data: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    destroy: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    diff: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    doctor: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    dump_config: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    forget: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    git: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    help: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    ignored: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    init: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    managed: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    purge: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    re_add: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    source_path: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    status: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    unmanaged: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    commands: frozenset[str] = field(default_factory=frozenset[str])
+    global_flags: FlagDict = field(default_factory=dict[str, ChezmoiFlag])
+    other_commands: dict[str, FlagDict] = field(default_factory=dict[str, FlagDict])
 
 
 def _section_lines(
-    lines: list[str], headers: tuple[str, ...], *, stop_on_blank: bool
+    std_out: str, headers: tuple[str, ...], *, stop_on_blank: bool
 ) -> list[str]:
+    lines = std_out.splitlines()
     out: list[str] = []
     active = False
     for line in lines:
@@ -135,9 +204,10 @@ def _section_lines(
     return out
 
 
-def _parse_flags_from_lines(lines: list[str]) -> dict[str, ChezmoiFlag]:
-    flags: dict[str, ChezmoiFlag] = {}
-    for line in lines:
+def _parse_flags_from_lines(help_stdout: str) -> FlagDict:
+    flag_lines = _section_lines(help_stdout, ("Flags:",), stop_on_blank=True)
+    flags: FlagDict = {}
+    for line in flag_lines:
         left, _, right = [*re.split(r"\s{2,}", line.strip(), maxsplit=1), ""]
         m = FLAG_START_RE.match(left)
         if not m:
@@ -149,40 +219,10 @@ def _parse_flags_from_lines(lines: list[str]) -> dict[str, ChezmoiFlag]:
             else (right.strip(), "")
         )
         name = m.group("flag")
-        flags[name] = build_flag(name, m.group("type").strip(), desc, default)
-    return flags
-
-
-def parse_global_help(help_stdout: str) -> ChezmoiGlobalHelp:
-    lines = help_stdout.splitlines()
-    cmd_lines = _section_lines(lines, (" commands:",), stop_on_blank=False)
-    commands = frozenset(
-        m.group("name") for line in cmd_lines if (m := COMMAND_LINE_RE.match(line))
-    )
-    flag_lines = _section_lines(lines, ("Flags:",), stop_on_blank=True)
-    return ChezmoiGlobalHelp(
-        global_flags=_parse_flags_from_lines(flag_lines), commands=commands
-    )
-
-
-def parse_command_flags(help_stdout: str) -> dict[str, ChezmoiFlag]:
-    flag_lines = _section_lines(
-        help_stdout.splitlines(), ("Flags:",), stop_on_blank=True
-    )
-    return _parse_flags_from_lines(flag_lines)
-
-
-def assert_all_flag_lines_parsed(help_stdout: str) -> None:
-    flag_lines = _section_lines(
-        help_stdout.splitlines(), ("Flags:", "Global Flags:"), stop_on_blank=False
-    )
-    parsed = _parse_flags_from_lines(flag_lines)
-    missing = [
-        line
-        for line in flag_lines
-        if not any(
-            re.search(rf"(?<!\S){re.escape(name)}(?=\s|\[|=|$)", line)
-            for name in parsed
+        flags[name] = ChezmoiFlag(
+            description=desc,
+            flag_name=name,
+            flag_type=m.group("type").strip(),
+            default=default if default else None,
         )
-    ]
-    assert not missing, "Unparsed flag lines:\n" + "\n".join(missing)
+    return flags
