@@ -16,7 +16,7 @@ from textual.scrollbar import ScrollBar, ScrollBarRender
 from textual.widgets import Footer, RadioButton, Static, TabbedContent, Tabs
 
 from chezmoi_mousse import store
-from chezmoi_mousse.asyncio_process_exec import (
+from chezmoi_mousse.adapters.process import (
     create_interactive_process,
     get_process_cmd_result,
 )

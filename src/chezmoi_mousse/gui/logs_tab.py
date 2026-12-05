@@ -8,7 +8,7 @@ from textual.containers import ScrollableContainer
 from textual.reactive import reactive
 from textual.widgets import Static, TabPane
 
-from chezmoi_mousse import parsers
+from chezmoi_mousse.adapters import parsers
 from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr, ReadCmd
 

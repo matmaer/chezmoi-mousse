@@ -6,9 +6,10 @@ from typing import TYPE_CHECKING
 
 from textual.content import Content
 
-from chezmoi_mousse import parsers, store
+from chezmoi_mousse import store
+from chezmoi_mousse.adapters import parsers
+from chezmoi_mousse.adapters.parsers import ChezmoiFlags
 from chezmoi_mousse.data_types import CommandResult, DryDefaults
-from chezmoi_mousse.parsers import ChezmoiFlags
 from chezmoi_mousse.str_enums import (
     BtnLabel,
     LogStr,

@@ -8,7 +8,7 @@ from textual.containers import ItemGrid, ScrollableContainer, Vertical
 from textual.reactive import reactive
 from textual.widgets import DataTable, Static
 
-from chezmoi_mousse import parsers
+from chezmoi_mousse.adapters import parsers
 from chezmoi_mousse.gui.common.widgets import TruthItem
 from chezmoi_mousse.str_enums import Chars, ColorVar, LabelStr, ReadCmd, Tcss
 
