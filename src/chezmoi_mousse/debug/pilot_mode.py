@@ -7,7 +7,15 @@ import random
 from collections import deque
 from typing import TYPE_CHECKING
 
-from textual.widgets import Button, RadioButton, RadioSet, Switch, Tab, TabbedContent
+from textual.widgets import (
+    Button,
+    Collapsible,
+    RadioButton,
+    RadioSet,
+    Switch,
+    Tab,
+    TabbedContent,
+)
 from textual.widgets.collapsible import CollapsibleTitle
 
 from chezmoi_mousse.debug.debug_tab import DebugTab
@@ -18,11 +26,12 @@ from chezmoi_mousse.gui.common.actionables import (
     TreeSwitchGroup,
 )
 from chezmoi_mousse.gui.config_tab import ConfigTab
+from chezmoi_mousse.gui.init_tab import InitTab
 from chezmoi_mousse.gui.interactive_tab import InteractiveTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import OperateTab, RightSideVertical
 from chezmoi_mousse.gui.splash_screen import SplashScreen
-from chezmoi_mousse.str_enums import BtnLabel, Crash
+from chezmoi_mousse.str_enums import BtnLabel, Crash, Tcss
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -53,11 +62,20 @@ async def _run_pilot_mode(pilot: Pilot[object]) -> None:
     await tabbed_content.wait_for_refresh()
 
     operate_tab = tabbed_content.query_exactly_one(OperateTab)
+    interactive_tab = tabbed_content.query_exactly_one(InteractiveTab)
+    init_tab = tabbed_content.query_exactly_one(InitTab)
     logs_tab = tabbed_content.query_exactly_one(LogsTab)
     config_tab = tabbed_content.query_exactly_one(ConfigTab)
     debug_tab = tabbed_content.query_exactly_one(DebugTab)
 
-    for tab_pane in (operate_tab, logs_tab, config_tab, debug_tab):
+    for tab_pane in (
+        operate_tab,
+        interactive_tab,
+        init_tab,
+        logs_tab,
+        config_tab,
+        debug_tab,
+    ):
         tab = tabbed_content.get_tab(tab_pane)
         await WithChill.hover_and_click(pilot, tab)
         await _explore_tabs(pilot, tab_pane)
@@ -81,6 +99,24 @@ async def _explore_tabs(pilot: Pilot[object], tab_pane: TabPane) -> None:
         await _explore_operate_tab(pilot, tab_pane)
     elif isinstance(tab_pane, LogsTab):
         await WithChill.toggle_random_collapsible_and_scroll(pilot, tab_pane)
+
+    elif isinstance(tab_pane, InteractiveTab):
+        collapsibles = tab_pane.query(Collapsible).results()
+        for collapsible in collapsibles:
+            await WithChill.hover_and_click(
+                pilot, collapsible.query_exactly_one(CollapsibleTitle)
+            )
+        await WithChill.toggle_random_collapsible_and_scroll(pilot, tab_pane)
+        all_buttons = tab_pane.query_children(Button).results()
+        non_op_buttons = [b for b in all_buttons if not b.has_class(Tcss.operate_btn)]
+        for button in non_op_buttons:
+            await WithChill.hover_and_click(pilot, button)
+
+    elif isinstance(tab_pane, InitTab):
+        all_buttons = tab_pane.query_children(Button).results()
+        non_op_buttons = [b for b in all_buttons if not b.has_class(Tcss.operate_btn)]
+        for button in non_op_buttons:
+            await WithChill.hover_and_click(pilot, button)
 
     elif isinstance(tab_pane, (ConfigTab, DebugTab)):
         flat_btn_group = tab_pane.query_exactly_one(NavBtnVertical)
