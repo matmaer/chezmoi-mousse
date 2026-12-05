@@ -13,7 +13,7 @@ from textual import on, work
 from textual.app import App
 from textual.binding import Binding
 from textual.scrollbar import ScrollBar, ScrollBarRender
-from textual.widgets import Footer, RadioButton, TabbedContent, Tabs
+from textual.widgets import Footer, RadioButton, Static, TabbedContent, Tabs
 
 from chezmoi_mousse import store
 from chezmoi_mousse.asyncio_process_exec import (
@@ -22,6 +22,7 @@ from chezmoi_mousse.asyncio_process_exec import (
 )
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
+from chezmoi_mousse.data_types import DynamicCmd
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import (
     DebugOpBtnGroup,
@@ -122,7 +123,7 @@ class ChezmoiGui(App[str]):
 
     async def run_chezmoi(
         self,
-        cmd: ReadCmd | WriteCmd,
+        cmd: ReadCmd | WriteCmd | DynamicCmd,
         verb_arg: str | None = None,
         on_result: Callable[[CommandResult], None] | None = None,
         log_cmd: bool = True,
@@ -132,7 +133,7 @@ class ChezmoiGui(App[str]):
             on_result(result)
         if log_cmd:
             self.logs_tab.cmd_result = result
-        if isinstance(self.screen, SplashScreen):
+        if isinstance(self.screen, SplashScreen) and not isinstance(cmd, DynamicCmd):
             await self.splash_screen.write_log_msg(cmd_result=result)
         return result
 
@@ -212,7 +213,8 @@ class ChezmoiGui(App[str]):
     async def _run_startup_worker(self) -> None:
         start_time = time.perf_counter()
         await self.push_screen(self.splash_screen)
-
+        cmd = DynamicCmd(global_flags=(), verb="", verb_flags=(("--help",)))
+        help_result = await self.run_chezmoi(cmd, log_cmd=False)
         dump_cfg_cr = await self.run_chezmoi(ReadCmd.dump_config, log_cmd=False)
         parsed = await store.init_data.parse_config(dump_cfg_cr.std_out)
         assert parsed, AssertStr.failed_to_parse_config
@@ -227,6 +229,7 @@ class ChezmoiGui(App[str]):
         await self.tc.add_pane(LogsTab(dump_cfg_cr))
         self.logs_tab = self.query_exactly_one(LogsTab)
         store.init_data.logs_tab_mounted = True
+        self.logs_tab.cmd_result = help_result
 
         if store.init_data.source_dir_exists:
             cr = await self.run_chezmoi(
@@ -249,6 +252,7 @@ class ChezmoiGui(App[str]):
         )
         self.debug_log = self.query_exactly_one(DebugLog)
 
+        self.debug_log.mount(Static(help_result.std_out))
         await self.run_managed_commands()
         await self.cached.warm_top_level_cache(store.cm_paths.all_node_data)
 

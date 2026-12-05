@@ -61,8 +61,22 @@ class DynamicCmd:
     verb_flags: tuple[str, ...]
 
     @property
+    def name(self) -> str:
+        return self.verb
+
+    @property
     def value(self) -> tuple[str, ...]:
-        return (*self.global_flags, self.verb, *self.verb_flags)
+        return tuple(p for p in (*self.global_flags, self.verb, *self.verb_flags) if p)
+
+    @property
+    def pretty_cmd(self) -> str:
+        cmd_name = "chezmoi"
+        return " ".join((cmd_name, *self.value))
+
+    @property
+    def long_pretty_cmd(self) -> str:
+        cmd_name = "chezmoi"
+        return " ".join((cmd_name, *self.value))
 
 
 @dataclass(slots=True)

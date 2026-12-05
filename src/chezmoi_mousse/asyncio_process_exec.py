@@ -20,6 +20,8 @@ from chezmoi_mousse.str_enums import AssertStr, ReadCmd, Settings, WriteCmd
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
 
+    from chezmoi_mousse.data_types import DynamicCmd
+
 
 # e.g. "Apply .foo (diff/yes/no/all/quit)? "
 _CHOICE_PROMPT_RE = re.compile(r"\(([^()]*)\)\? \Z")
@@ -28,7 +30,7 @@ __all__ = ["create_interactive_process", "get_process_cmd_result"]
 
 
 def _assert_verb_arg(
-    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
+    cmd_enum: ReadCmd | WriteCmd | DynamicCmd, verb_arg: str | list[str] | None
 ) -> None:
     if verb_arg is not None:
         msg = f"dest_dir must never be passed: {verb_arg}"
@@ -85,7 +87,7 @@ def _get_relative_path_str(path: Path) -> str:
 
 
 def _create_exec_data(
-    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None
+    cmd_enum: ReadCmd | WriteCmd | DynamicCmd, verb_arg: str | list[str] | None
 ) -> ExecData:
 
     _assert_verb_arg(cmd_enum, verb_arg)
@@ -119,7 +121,7 @@ def _create_exec_data(
 
 
 async def get_process_cmd_result(
-    cmd_enum: ReadCmd | WriteCmd, verb_arg: str | list[str] | None = None
+    cmd_enum: ReadCmd | WriteCmd | DynamicCmd, verb_arg: str | list[str] | None = None
 ) -> CommandResult:
     if cmd_enum in WriteCmd.dry_commands():
         raise ValueError(f"Received wrong cmd_enum: {cmd_enum}")

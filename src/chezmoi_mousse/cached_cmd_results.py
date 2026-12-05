@@ -8,6 +8,7 @@ from textual.content import Content
 
 from chezmoi_mousse import parsers, store
 from chezmoi_mousse.data_types import CommandResult, DryDefaults
+from chezmoi_mousse.parsers import ChezmoiFlags
 from chezmoi_mousse.str_enums import (
     BtnLabel,
     LogStr,
@@ -43,6 +44,7 @@ class CachedCommands:
     _file_content: dict[Path, Content] = field(default_factory=dict[Path, Content])
     _diff: dict[Path, Content] = field(default_factory=dict[Path, Content])
     _diff_reverse: dict[Path, Content] = field(default_factory=dict[Path, Content])
+    chezmoi_flags: ChezmoiFlags = field(default_factory=ChezmoiFlags)
     managed_dirs: set[Path] = field(default_factory=set[Path])
     managed_files: set[Path] = field(default_factory=set[Path])
     status_dirs: StatusDict = field(default_factory=dict[Path, Sc])
