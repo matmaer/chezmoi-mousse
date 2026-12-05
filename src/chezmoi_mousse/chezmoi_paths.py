@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -172,18 +172,41 @@ class ChezmoiTreePaths:
         self.dir_node_data.update(result.dirs)
         self.file_node_data.update(result.files)
         # The children tell us more about this dir than chezmoi unmanaged did.
-        children = [*result.dirs.values(), *result.files.values()]
         dir_node = self.dir_node_data[dir_path]
-        dir_node.dir_data = replace(
-            dir_node.dir_data,
-            nested_un_managed=bool(children),
-            nested_filtered=any(child.filtered for child in children),
+        dir_data = DirData(
+            dest_dir=dir_node.dir_data.dest_dir,
+            extended_dir_children={
+                path for path, node in result.dirs.items() if not node.filtered
+            },
+            extended_file_children={
+                path for path, node in result.files.items() if not node.filtered
+            },
+            filtered_dir_children={
+                path for path, node in result.dirs.items() if node.filtered
+            },
+            filtered_file_children={
+                path for path, node in result.files.items() if node.filtered
+            },
+            nested_managed=dir_node.dir_data.nested_managed,
+            nested_status=dir_node.dir_data.nested_status,
         )
+        if dir_data != dir_node.dir_data:
+            self.dir_node_data[dir_path] = NodeData(
+                dir_data=dir_data,
+                dir_path=dir_node.dir_path,
+                exists=dir_node.exists,
+                filtered=dir_node.filtered,
+                managed=dir_node.managed,
+                path=dir_node.path,
+                status=dir_node.status,
+            )
         return result
 
     def reload_un_man_children(self, old_tree_paths: ChezmoiTreePaths) -> None:
         # Reload the unmanaged dirs of which the children were loaded on demand
-        old_paths = old_tree_paths.dir_node_data.keys() | old_tree_paths.file_node_data
+        old_paths = (
+            old_tree_paths.dir_node_data.keys() | old_tree_paths.file_node_data.keys()
+        )
         new_paths = self.dir_node_data.keys() | self.file_node_data.keys()
         loaded_dirs = {p.parent for p in old_paths - new_paths}
         # parents first, so nested loaded dirs exist when we get to them

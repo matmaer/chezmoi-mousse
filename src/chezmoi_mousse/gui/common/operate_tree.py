@@ -242,4 +242,10 @@ class OperateTree(Tree[NodeData]):
             return
         iter_dir_result = store.cm_paths.load_un_man_children(node_data.path)
         self.iterated_dirs.add(node_data.path)
-        self._apply_nodes(iter_dir_result.dirs, iter_dir_result.files)
+        updated_dir = store.cm_paths.dir_node_data[node_data.path]
+        self._apply_nodes(
+            path_funcs.sort_path_dict(
+                {node_data.path: updated_dir} | iter_dir_result.dirs
+            ),
+            iter_dir_result.files,
+        )

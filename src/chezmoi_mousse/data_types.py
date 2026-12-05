@@ -209,10 +209,15 @@ class DirData:
 
     @property
     def nested_un_managed(self) -> bool:
-        return bool(self.extended_dir_children or self.extended_file_children)
+        return bool(
+            self.extended_dir_children
+            or self.extended_file_children
+            or self.filtered_dir_children
+            or self.filtered_file_children
+        )
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class NodeData:
     dir_path: bool
     exists: bool
