@@ -16,6 +16,7 @@ __all__ = [
     "CommandResult",
     "DirData",
     "DryDefaults",
+    "DynamicCmd",
     "ExecData",
     "InitData",
     "InteractiveData",
@@ -26,7 +27,7 @@ __all__ = [
 
 @dataclass(slots=True, frozen=True, kw_only=True)
 class CommandResult:
-    cmd_enum: WriteCmd | ReadCmd
+    cmd_enum: WriteCmd | ReadCmd | DynamicCmd
     long_cmd: str
     pretty_cmd: str
     returncode: int | None
@@ -51,6 +52,17 @@ class CommandResult:
         path = Path(self.verb_arg)
         if path.name in self.long_cmd:
             return path.name
+
+
+@dataclass(slots=True, frozen=True)
+class DynamicCmd:
+    global_flags: tuple[str, ...]
+    verb: str
+    verb_flags: tuple[str, ...]
+
+    @property
+    def value(self) -> tuple[str, ...]:
+        return (*self.global_flags, self.verb, *self.verb_flags)
 
 
 @dataclass(slots=True)
