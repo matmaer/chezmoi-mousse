@@ -9,7 +9,7 @@ from textual.color import Color
 from textual.widgets import Tree
 
 from chezmoi_mousse import path_funcs, store
-from chezmoi_mousse.data_types import NodeData
+from chezmoi_mousse.core.models import NodeData
 from chezmoi_mousse.str_enums import ColorVar, StatusCode as Sc, TreeName
 
 if TYPE_CHECKING:

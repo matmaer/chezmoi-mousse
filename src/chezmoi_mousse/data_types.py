@@ -9,17 +9,11 @@ from typing import TYPE_CHECKING, Any
 from chezmoi_mousse.str_enums import AssertStr, BtnLabel, LabelStr
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import StatusCode, TreeName
+    from chezmoi_mousse.core.models import NodeData
+    from chezmoi_mousse.str_enums import TreeName
 
 
-__all__ = [
-    "DirData",
-    "DryDefaults",
-    "InitData",
-    "InteractiveData",
-    "IterDirResult",
-    "NodeData",
-]
+__all__ = ["DryDefaults", "InitData", "InteractiveData"]
 
 
 @dataclass(slots=True)
@@ -168,73 +162,3 @@ class InteractiveData:
             return self.node_data.path_str
         else:
             raise ValueError(AssertStr.bad_value_combo)
-
-
-@dataclass(slots=True, frozen=True)
-class IterDirResult:
-    error: str
-    dirs: dict[Path, NodeData]
-    files: dict[Path, NodeData]
-
-
-@dataclass(slots=True, frozen=True)
-class DirData:
-    dest_dir: bool
-    extended_dir_children: set[Path]
-    extended_file_children: set[Path]
-    filtered_dir_children: set[Path]
-    filtered_file_children: set[Path]
-    nested_managed: bool
-    nested_status: bool
-
-    @classmethod
-    def for_file(cls) -> DirData:
-        return cls(
-            dest_dir=False,
-            extended_dir_children=set(),
-            extended_file_children=set(),
-            filtered_dir_children=set(),
-            filtered_file_children=set(),
-            nested_managed=False,
-            nested_status=False,
-        )
-
-    @property
-    def nested_filtered(self) -> bool:
-        return bool(self.filtered_dir_children or self.filtered_file_children)
-
-    @property
-    def nested_extended(self) -> bool:
-        return bool(self.extended_dir_children or self.extended_file_children)
-
-    @property
-    def nested_un_managed(self) -> bool:
-        return bool(
-            self.extended_dir_children
-            or self.extended_file_children
-            or self.filtered_dir_children
-            or self.filtered_file_children
-        )
-
-
-@dataclass(slots=True, frozen=True)
-class NodeData:
-    dir_path: bool
-    exists: bool
-    managed: bool
-    path: Path
-    status: StatusCode | None
-    filtered: bool
-    dir_data: DirData = field(default_factory=DirData.for_file)
-
-    @property
-    def path_str(self) -> str:
-        return str(self.path)
-
-    @property
-    def file_path(self) -> bool:
-        return not self.dir_path
-
-    @property
-    def status_path(self) -> bool:
-        return self.status is not None

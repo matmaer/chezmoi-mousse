@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from chezmoi_mousse import path_funcs, store
-from chezmoi_mousse.data_types import DirData, IterDirResult, NodeData
+from chezmoi_mousse.core.models import DirData, IterDirResult, NodeData
 from chezmoi_mousse.str_enums import AssertStr
 
 if TYPE_CHECKING:

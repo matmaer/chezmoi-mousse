@@ -25,7 +25,7 @@ from platformdirs import (
 )
 
 from chezmoi_mousse import store
-from chezmoi_mousse.data_types import DirData, IterDirResult, NodeData
+from chezmoi_mousse.core.models import DirData, IterDirResult, NodeData
 from chezmoi_mousse.str_enums import AssertStr, PathFilters, Settings
 
 if TYPE_CHECKING:
