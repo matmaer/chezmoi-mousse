@@ -21,6 +21,7 @@ __all__ = [
     "OperateBtnGroup",
     "SelectedPathsMsg",
     "ShowTreeQidMsg",
+    "SwitchWithLabel",
     "TreeBtnGrid",
     "TreeSwitchGroup",
 ]
@@ -87,12 +88,11 @@ class DebugOpBtnGroup(Grid):
 class SwitchWithLabel(HorizontalGroup):
     def __init__(self, switch_label: LabelStr) -> None:
         self.switch_label = switch_label
-        super().__init__(classes=Tcss.switch_with_label)
+        super().__init__()
 
     def compose(self) -> ComposeResult:
         yield Switch(id=self.switch_label.name)
         yield Label(self.switch_label)
-        self.classes = Tcss.switch_with_label
 
 
 class TreeBtnGrid(Grid):

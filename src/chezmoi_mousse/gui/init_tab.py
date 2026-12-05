@@ -3,11 +3,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import Grid, HorizontalGroup
+from textual.containers import Grid
 from textual.widgets import (
     Button,
     Input,
-    Label,
     RadioButton,
     RadioSet,
     Static,
@@ -15,6 +14,7 @@ from textual.widgets import (
     TabPane,
 )
 
+from chezmoi_mousse.gui.common.actionables import SwitchWithLabel
 from chezmoi_mousse.gui.common.input_validation import (
     GuessHttps,
     GuessSsh,
@@ -59,11 +59,8 @@ class InitGrid(Grid):
             classes=Tcss.input_field,
             id=Tcss.input_field,
         )
-        yield HorizontalGroup(
-            Switch(id=LabelStr.chezmoi_guess.name),
-            Label(LabelStr.chezmoi_guess),
-            classes=Tcss.switch_with_label,
-        )
+        yield SwitchWithLabel(LabelStr.chezmoi_guess)
+
         yield Button(BtnLabel.cm_init, classes=Tcss.operate_btn)
         yield Static(LogStr.not_implemented, markup=False, classes=Tcss.surface)
 

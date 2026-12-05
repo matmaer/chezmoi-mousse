@@ -514,7 +514,6 @@ class Tcss(StrEnum):
 
     # Operation tab
     operate_pane = auto()
-    switch_with_label = auto()
 
     # Static labels
     slim_blue_label = auto()

@@ -61,7 +61,7 @@
   background-tint: $background;
 }
 
-.switch_with_label {
+SwitchWithLabel {
   background-tint: $surface;
   background: $surface;
   border-bottom: inner $surface;
