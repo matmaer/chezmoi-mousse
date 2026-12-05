@@ -4,7 +4,6 @@ from enum import Enum, StrEnum, auto
 from functools import cached_property
 
 __all__ = [
-    "AssertStr",
     "BindingAction",
     "BindingDescription",
     "BorderStr",
@@ -12,6 +11,7 @@ __all__ = [
     "Chars",
     "ColorVar",
     "ContainerName",
+    "Crash",
     "InteractiveStr",
     "LabelStr",
     "LogStr",
@@ -30,18 +30,6 @@ __all__ = [
 ]
 
 
-class AssertStr(StrEnum):
-    no_chezmoi_cmd = "Trying to run chezmoi when 'which chezmoi' returned None"
-    failed_to_parse_config = "Failed to parse config"
-    home_dir_remove = "Trying to remove home directory, rejected"
-    node_data_missing = "Node data is missing (None) for the given path"
-    path_count_mismatch = "Mismatch between all paths and node data paths"
-    path_not_absolute = "Path needs to be absolute, got relative path"
-    process_not_returned = "Process did not return a code"
-    unexpected_none = "The value is None, which is unexpected"
-    bad_value_combo = "The value has a bad combination of values."
-
-
 class Chars(StrEnum):
     collapse = "\u2194"
     expand = "\u21d5"
@@ -58,6 +46,18 @@ class Chars(StrEnum):
     @property
     def to_hex(self) -> str:
         return f"{self._to_int:02x}"
+
+
+class Crash(StrEnum):
+    no_chezmoi_cmd = "Trying to run chezmoi when 'which chezmoi' returned None"
+    failed_to_parse_config = "Failed to parse config"
+    home_dir_remove = "Trying to remove home directory, rejected"
+    node_data_missing = "Node data is missing (None) for the given path"
+    path_count_mismatch = "Mismatch between all paths and node data paths"
+    path_not_absolute = "Path needs to be absolute, got relative path"
+    process_not_returned = "Process did not return a code"
+    unexpected_none = "The value is None, which is unexpected"
+    bad_value_combo = "The value has a bad combination of values."
 
 
 class BindingAction(StrEnum):

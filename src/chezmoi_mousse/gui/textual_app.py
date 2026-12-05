@@ -40,11 +40,11 @@ from chezmoi_mousse.gui.operate_tab import (
 )
 from chezmoi_mousse.gui.splash_screen import SplashScreen
 from chezmoi_mousse.str_enums import (
-    AssertStr,
     BindingAction,
     BindingDescription,
     BtnLabel,
     Chars,
+    Crash,
     InteractiveStr,
     LogStr,
     ReadCmd,
@@ -217,7 +217,7 @@ class ChezmoiGui(App[str]):
         help_result = await self.run_chezmoi(cmd, log_cmd=False)
         dump_cfg_cr = await self.run_chezmoi(ReadCmd.dump_config, log_cmd=False)
         parsed = await store.init_data.parse_config(dump_cfg_cr.std_out)
-        assert parsed, AssertStr.failed_to_parse_config
+        assert parsed, Crash.failed_to_parse_config
 
         await self.tc.add_pane(
             InteractiveTab(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive)
@@ -329,7 +329,7 @@ class ChezmoiGui(App[str]):
                 btn.dry_cmd, path, answer_no, ignore_output
             )
             await self.workers.wait_for_complete([worker])
-            assert worker.result is not None, AssertStr.unexpected_none
+            assert worker.result is not None, Crash.unexpected_none
             self.logs_tab.cmd_result = worker.result
             if worker.result.out_list:
                 return "\n".join(f"{item}" for item in paths)

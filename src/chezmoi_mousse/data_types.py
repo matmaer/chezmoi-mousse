@@ -6,7 +6,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import AssertStr, BtnLabel, LabelStr
+from chezmoi_mousse.str_enums import BtnLabel, Crash, LabelStr
 
 if TYPE_CHECKING:
     from chezmoi_mousse.core.models import NodeData
@@ -152,7 +152,7 @@ class InteractiveData:
             and self.path_scope is None
             and self.path_scope is None
             and self.node_data is None
-        ), AssertStr.bad_value_combo
+        ), Crash.bad_value_combo
 
     @property
     def verb_arg(self) -> str:
@@ -161,4 +161,4 @@ class InteractiveData:
         elif self.btn_label in BtnLabel.op_chezmoi() and self.node_data is not None:
             return self.node_data.path_str
         else:
-            raise ValueError(AssertStr.bad_value_combo)
+            raise ValueError(Crash.bad_value_combo)

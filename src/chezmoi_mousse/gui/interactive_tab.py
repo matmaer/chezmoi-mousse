@@ -18,9 +18,9 @@ from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
 from chezmoi_mousse.gui.common.actionables import SelectedPathsMsg
 from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, EmptyHatch
 from chezmoi_mousse.str_enums import (
-    AssertStr,
     BtnLabel,
     ColorVar,
+    Crash,
     LabelStr,
     LogStr,
     Settings,
@@ -404,7 +404,7 @@ class InteractiveTab(TabPane):
 
     @work(description="run chezmoi interactive")
     async def _run_interactive(self, verb_arg: str | list[str]) -> None:
-        assert self.data is not None, AssertStr.unexpected_none
+        assert self.data is not None, Crash.unexpected_none
         last_diff_collapsible: CmDiff | None = None
         last_diff_question: str | None = None
 
@@ -454,7 +454,7 @@ class InteractiveTab(TabPane):
             await self.app.workers.wait_for_complete([worker])
             if worker.error is not None:
                 raise worker.error
-            assert worker.result is not None, AssertStr.unexpected_none
+            assert worker.result is not None, Crash.unexpected_none
             self._handle_cmd_result(worker.result)
         finally:
             self.process_busy = False

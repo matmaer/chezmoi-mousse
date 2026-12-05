@@ -26,7 +26,7 @@ from platformdirs import (
 
 from chezmoi_mousse import store
 from chezmoi_mousse.core.models import DirData, IterDirResult, NodeData
-from chezmoi_mousse.str_enums import AssertStr, PathFilters, Settings
+from chezmoi_mousse.str_enums import Crash, PathFilters, Settings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -268,7 +268,7 @@ def _scan_un_man_dir_children(dir_path: Path) -> DirData:
 def get_un_man_children(dir_path: Path) -> IterDirResult:
     if not dir_path.exists():
         return IterDirResult(error="Path does not exist", dirs={}, files={})
-    assert dir_path.is_absolute(), AssertStr.path_not_absolute
+    assert dir_path.is_absolute(), Crash.path_not_absolute
     error = ""
     dirs: dict[Path, NodeData] = {}
     files: dict[Path, NodeData] = {}

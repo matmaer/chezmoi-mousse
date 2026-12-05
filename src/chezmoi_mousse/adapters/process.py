@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
 from chezmoi_mousse.core.models import CommandResult, ExecData
-from chezmoi_mousse.str_enums import AssertStr, ReadCmd, Settings, WriteCmd
+from chezmoi_mousse.str_enums import Crash, ReadCmd, Settings, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
@@ -88,7 +88,7 @@ def _assert_verb_arg(
 
 @cache
 def _get_relative_path_str(path: Path) -> str:
-    assert path.is_absolute(), AssertStr.path_not_absolute
+    assert path.is_absolute(), Crash.path_not_absolute
     if path.is_relative_to(store.init_data.source_dir):
         # first check if the path is relative to the source directory, as it's a child
         # of the dest_dir
@@ -150,7 +150,7 @@ async def get_process_cmd_result(
 
     std_out = (stdout_bytes or b"").decode("utf-8", errors="replace")
     std_err = (stderr_bytes or b"").decode("utf-8", errors="replace")
-    assert process.returncode is not None, AssertStr.process_not_returned
+    assert process.returncode is not None, Crash.process_not_returned
     return CommandResult(
         cmd_enum=cmd_enum,
         long_cmd=exec_data.pretty_long_cmd,
@@ -227,9 +227,9 @@ async def create_interactive_process(
         pipe_stdout = process.stdout
         pipe_stdin = process.stdin
         pipe_stderr = process.stderr
-        assert pipe_stdout is not None, AssertStr.unexpected_none
-        assert pipe_stdin is not None, AssertStr.unexpected_none
-        assert pipe_stderr is not None, AssertStr.unexpected_none
+        assert pipe_stdout is not None, Crash.unexpected_none
+        assert pipe_stdin is not None, Crash.unexpected_none
+        assert pipe_stderr is not None, Crash.unexpected_none
 
         buffer = b""
         stdout_chunks: list[bytes] = []

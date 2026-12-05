@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.core.models import DirData, IterDirResult, NodeData
-from chezmoi_mousse.str_enums import AssertStr
+from chezmoi_mousse.str_enums import Crash
 
 if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import StatusCode as Sc
@@ -67,7 +67,7 @@ class ChezmoiTreePaths:
         all_paths = managed_paths | un_managed_paths
         all_paths.add(store.init_data.dest_dir)
         node_data_paths = self.dir_node_data.keys() | self.file_node_data.keys()
-        assert all_paths == node_data_paths, AssertStr.path_count_mismatch
+        assert all_paths == node_data_paths, Crash.path_count_mismatch
 
     @property
     def all_node_data(self) -> NodeDict:
