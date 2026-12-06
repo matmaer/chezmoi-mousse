@@ -83,7 +83,7 @@ class OperateTree(Tree[NodeData]):
             Sc.SM: ColorVar.text_warning,
         }
 
-        if node_data.status_path:
+        if node_data.has_status:
             return mapping.get(status_code, ColorVar.error_muted)
 
         # from here on we only have paths without a status for themselves
@@ -98,7 +98,7 @@ class OperateTree(Tree[NodeData]):
 
         elif node_data.dir_path:
             if node_data.managed:
-                if node_data.dir_data.nested_status:
+                if node_data.dir_data.has_nested_status:
                     color_var = ColorVar.text_primary
                 else:
                     color_var = ColorVar.foreground_darken_3
@@ -111,11 +111,11 @@ class OperateTree(Tree[NodeData]):
 
     def _include_in_tree(self, nd: NodeData) -> bool:
         managed_dir = nd.dir_path and nd.managed
-        status_dir = managed_dir and nd.status_path
-        include_dir_for_sp_tree = status_dir or nd.dir_data.nested_status
+        status_dir = managed_dir and nd.has_status
+        include_dir_for_sp_tree = status_dir or nd.dir_data.has_nested_status
 
         managed_file = nd.file_path and nd.managed
-        status_file = managed_file and nd.status_path
+        status_file = managed_file and nd.has_status
         include_sp = status_file or include_dir_for_sp_tree
 
         if self.name == TreeName.managed_sp:
@@ -123,9 +123,9 @@ class OperateTree(Tree[NodeData]):
         if self.name == TreeName.managed_amp:
             return nd.managed
         if self.name == TreeName.filtered_unman_sp:
-            return include_sp or nd.dir_data.nested_filtered or nd.filtered is True
+            return include_sp or nd.dir_data.has_nested_filtered or nd.filtered is True
         if self.name == TreeName.filtered_unman_amp:
-            return nd.managed or nd.dir_data.nested_filtered or nd.filtered is True
+            return nd.managed or nd.dir_data.has_nested_filtered or nd.filtered is True
         return True
 
     def _apply_nodes(

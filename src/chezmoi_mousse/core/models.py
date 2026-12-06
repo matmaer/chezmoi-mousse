@@ -59,8 +59,8 @@ class DirData:
     extended_file_children: set[Path]
     filtered_dir_children: set[Path]
     filtered_file_children: set[Path]
-    nested_managed: bool
-    nested_status: bool
+    has_nested_managed: bool
+    has_nested_status: bool
 
     @classmethod
     def for_file(cls) -> DirData:
@@ -70,20 +70,20 @@ class DirData:
             extended_file_children=set(),
             filtered_dir_children=set(),
             filtered_file_children=set(),
-            nested_managed=False,
-            nested_status=False,
+            has_nested_managed=False,
+            has_nested_status=False,
         )
 
     @property
-    def nested_filtered(self) -> bool:
+    def has_nested_filtered(self) -> bool:
         return bool(self.filtered_dir_children or self.filtered_file_children)
 
     @property
-    def nested_extended(self) -> bool:
+    def has_nested_extended(self) -> bool:
         return bool(self.extended_dir_children or self.extended_file_children)
 
     @property
-    def nested_un_managed(self) -> bool:
+    def has_nested_un_managed(self) -> bool:
         return bool(
             self.extended_dir_children
             or self.extended_file_children
@@ -160,5 +160,13 @@ class NodeData:
         return not self.dir_path
 
     @property
-    def status_path(self) -> bool:
+    def has_status(self) -> bool:
         return self.status is not None
+
+    @property
+    def has_nested_status(self) -> bool:
+        return self.dir_data.has_nested_status
+
+    @property
+    def has_no_status(self) -> bool:
+        return self.status is None

@@ -165,7 +165,7 @@ class PathView(ItemGrid):
             return
 
         self.query_one(LabelStr.is_managed.q, TruthItem).value = n_data.managed
-        self.query_one(LabelStr.path_has_status.q, TruthItem).value = n_data.status_path
+        self.query_one(LabelStr.path_has_status.q, TruthItem).value = n_data.has_status
         self.query_one(LabelStr.path_exists.q, TruthItem).value = n_data.exists
 
         is_dir = bool(n_data.dir_path or n_data.path.is_dir())
@@ -175,10 +175,10 @@ class PathView(ItemGrid):
         if is_dir:
             self.query_one(
                 LabelStr.has_nested_status.q, TruthItem
-            ).value = n_data.dir_data.nested_status
+            ).value = n_data.dir_data.has_nested_status
             self.query_one(
                 LabelStr.has_nested_managed.q, TruthItem
-            ).value = n_data.dir_data.nested_managed
+            ).value = n_data.dir_data.has_nested_managed
             self.query_one(
                 LabelStr.has_nested_un_man.q, TruthItem
-            ).value = n_data.dir_data.nested_un_managed
+            ).value = n_data.dir_data.has_nested_un_managed

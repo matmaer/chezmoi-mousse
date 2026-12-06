@@ -256,8 +256,8 @@ def _scan_un_man_dir_children(dir_path: Path) -> DirData:
         pass
     return DirData(
         dest_dir=False,
-        nested_managed=False,
-        nested_status=False,
+        has_nested_managed=False,
+        has_nested_status=False,
         extended_dir_children=extended_dir_children,
         extended_file_children=extended_file_children,
         filtered_dir_children=filtered_dir_children,
