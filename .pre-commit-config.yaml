@@ -21,7 +21,6 @@ repos:
     rev: v2.4.3
     hooks:
       - id: codespell
-        files: ^src/
         args: ["--toml", "pyproject.toml"]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -30,3 +29,12 @@ repos:
       - id: ruff-check
         args: ["--fix"]
       - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: pyright
+        name: pyright
+        entry: uv run pyright
+        language: system
+        types: [python]
+        pass_filenames: false
