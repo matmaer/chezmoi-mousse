@@ -296,7 +296,7 @@ class ChezmoiGui(App[str]):
         needs_update: list[BtnLabel] = [
             btn for btn, val in dry_dict.items() if val is None
         ]
-        # NOTE maybe discovered textual bug
+        # NOTE https://github.com/Textualize/textual/compare/main...matmaer:textual:fix-wait-for-complete-empty-workers
         if not needs_update:
             return {k: v for k, v in dry_dict.items() if v is not None}
 
