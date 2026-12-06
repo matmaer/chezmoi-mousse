@@ -299,4 +299,4 @@ Pick any textual theme to change the look, for example `tokyo-night`, see [Textu
 
 ## Chezmoi or Git command not found
 
-If the `chezmoi` or `git` command is not found by `shutil.which`, the app wil not start and only print a simple message to the terminal.
+If the `chezmoi` or `git` command is not found by `shutil.which`, the app will not start and only print a simple message to the terminal.
