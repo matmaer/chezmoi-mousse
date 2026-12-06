@@ -10,7 +10,7 @@ from textual.widgets import Button, RadioButton, RadioSet, Static, TabPane, Tree
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.cached_cmd_results import CachedCommands
-from chezmoi_mousse.data_types import InteractiveData
+from chezmoi_mousse.core.data_types import InteractiveData
 from chezmoi_mousse.gui.common.actionables import (
     OperateBtnGroup,
     ShowTreeQidMsg,

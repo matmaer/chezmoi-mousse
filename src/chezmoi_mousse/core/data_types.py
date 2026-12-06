@@ -68,7 +68,7 @@ class InitData:
         return Path(self.git_dir / "index")
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class InteractiveData:
     btn_label: BtnLabel
     tree_name: TreeName

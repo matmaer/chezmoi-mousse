@@ -3,7 +3,7 @@ import os
 import sys
 
 from chezmoi_mousse import store
-from chezmoi_mousse.data_types import InitData
+from chezmoi_mousse.core.data_types import InitData
 from chezmoi_mousse.debug.pilot_mode import run_with_pilot
 from chezmoi_mousse.gui.textual_app import ChezmoiGui
 

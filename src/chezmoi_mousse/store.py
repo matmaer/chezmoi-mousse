@@ -16,7 +16,7 @@ from chezmoi_mousse.str_enums import BtnLabel
 
 if TYPE_CHECKING:
     from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
-    from chezmoi_mousse.data_types import InitData
+    from chezmoi_mousse.core.data_types import InitData
 
 HOME_DIR: Path = Path.home()
 IN_CHEZMOI_SUBSHELL: bool = os.environ.get("CHEZMOI_SUBSHELL") == "1"
