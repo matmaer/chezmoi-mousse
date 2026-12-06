@@ -16,21 +16,27 @@ file = "LICENSE"
 name = "matmaer"
 email = "matmaer@proton.me"
 
+[build-system]
+requires = ["uv_build>=0.9.0,<0.10.0"]
+build-backend = "uv_build"
+
+[project.scripts]
+chezmoi-mousse = "chezmoi_mousse.__main__:main"
+
 [project.urls]
 Repository = "https://github.com/matmaer/chezmoi-mousse"
 
 [dependency-groups]
 dev = [
     "codespell>=2.4.3",
-    "ipykernel>=7.3.0",
     "nuitka>=4.1.3",
     "pre-commit",
+    "psutil>=7.2.2",
     "pyright>=1.1.411",
     "pytest",
     "pytest-timeout",
     "ruff",
     "textual-dev",
-    "twine",
 ]
 
 [tool.pre-commit]
