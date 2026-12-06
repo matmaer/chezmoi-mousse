@@ -40,6 +40,7 @@ config = ".pre-commit-config.yaml"
 [tool.pyright]
 typeCheckingMode = "strict"
 reportUnknownMemberType = false
+extraPaths = ["src"]
 
 [tool.pytest.ini_options]
 addopts = [
