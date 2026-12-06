@@ -79,12 +79,12 @@ def get_common_top_level(*, dir_paths: Iterable[Path]) -> set[Path]:
 def get_rel_path_str(path_str: str) -> str:
     dest_dir: Path | None = None
     try:
-        dest_dir = store.init_data.dest_dir
+        dest_dir = store.cfg_dmp.dest_dir
     except AttributeError:
         dest_dir = None
-    if dest_dir is None or path_str == store.init_data.dest_dir_str:
+    if dest_dir is None or path_str == store.cfg_dmp.dest_dir_str:
         return path_str
-    return str(Path(path_str).relative_to(store.init_data.dest_dir))
+    return str(Path(path_str).relative_to(store.cfg_dmp.dest_dir))
 
 
 @cache

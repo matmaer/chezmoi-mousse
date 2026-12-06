@@ -216,8 +216,7 @@ class ChezmoiGui(App[str]):
         cmd = DynamicCmd(global_flags=(), verb="", verb_flags=(("--help",)))
         help_result = await self.run_chezmoi(cmd, log_cmd=False)
         dump_cfg_cr = await self.run_chezmoi(ReadCmd.dump_config, log_cmd=False)
-        parsed = await store.init_data.parse_config(dump_cfg_cr.std_out)
-        assert parsed, Crash.failed_to_parse_config
+        await store.store_dump_config(dump_cfg_cr.std_out)
 
         await self.tc.add_pane(
             InteractiveTab(id=BtnLabel.interactive.pane_id, title=BtnLabel.interactive)
@@ -231,9 +230,9 @@ class ChezmoiGui(App[str]):
         store.init_data.logs_tab_mounted = True
         self.logs_tab.cmd_result = help_result
 
-        if store.init_data.source_dir_exists:
+        if store.cfg_dmp.source_dir_exists:
             cr = await self.run_chezmoi(
-                ReadCmd.cm_repo_exists, verb_arg=str(store.init_data.git_dir)
+                ReadCmd.cm_repo_exists, verb_arg=str(store.cfg_dmp.git_dir)
             )
             store.init_data.repo_exists = cr.returncode == 0
         if store.init_data.repo_exists:
@@ -318,7 +317,7 @@ class ChezmoiGui(App[str]):
                         msg = f"{question!r}: {Crash.unknown_chezmoi_prompt}"
                         raise ValueError(msg)
                     if btn.dry_cmd is WriteCmd.dry_destroy:
-                        partition_str = f" and {store.init_data.source_dir_str}"
+                        partition_str = f" and {store.cfg_dmp.source_dir_str}"
                         path = path.partition(partition_str)[0]
                 paths.append(path.strip())
 

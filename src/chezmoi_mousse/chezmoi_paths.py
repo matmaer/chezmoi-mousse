@@ -51,7 +51,7 @@ class ChezmoiTreePaths:
             filtered_files=filtered_files,
         )
         self._populate_dir_node_data(
-            dest_dir=store.init_data.dest_dir,
+            dest_dir=store.cfg_dmp.dest_dir,
             extended_dirs=extended_dirs,
             extended_files=extended_files,
             filtered_dirs=filtered_dirs,
@@ -65,7 +65,7 @@ class ChezmoiTreePaths:
         self.file_node_data = path_funcs.sort_path_dict(self.file_node_data)
         self.dir_node_data = path_funcs.sort_path_dict(self.dir_node_data)
         all_paths = managed_paths | un_managed_paths
-        all_paths.add(store.init_data.dest_dir)
+        all_paths.add(store.cfg_dmp.dest_dir)
         node_data_paths = self.dir_node_data.keys() | self.file_node_data.keys()
         assert all_paths == node_data_paths, Crash.path_count_mismatch
 

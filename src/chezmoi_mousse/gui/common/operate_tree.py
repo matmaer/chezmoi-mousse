@@ -37,9 +37,9 @@ class OperateTree(Tree[NodeData]):
         self.display = False
         self.guide_depth = 3
         self.show_root = False
-        self.root.data = store.cm_paths.dir_node_data[store.init_data.dest_dir]
+        self.root.data = store.cm_paths.dir_node_data[store.cfg_dmp.dest_dir]
         self.node_map: dict[Path, TreeNode[NodeData]] = {
-            store.init_data.dest_dir: self.root
+            store.cfg_dmp.dest_dir: self.root
         }
         self.app.call_later(self._initial_tree_population)
 
@@ -133,7 +133,7 @@ class OperateTree(Tree[NodeData]):
     ) -> None:
         for allow_expand, nodes in ((True, dirs), (False, files)):
             for path, node_data in nodes.items():
-                if path == store.init_data.dest_dir:
+                if path == store.cfg_dmp.dest_dir:
                     self.root.data = node_data
                     continue
                 in_tree = path in self.node_map

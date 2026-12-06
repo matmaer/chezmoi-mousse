@@ -70,9 +70,7 @@ class CmGitConfig(VerticalGroup):
                 yield TruthItem(label_enum)
 
     def on_mount(self) -> None:
-        for label_str, value in store.init_data.get_git_cfg_dict(
-            self.cfg_labels
-        ).items():
+        for label_str, value in store.cfg_dmp.get_git_cfg_dict(self.cfg_labels).items():
             self.query_one(label_str.q, TruthItem).value = value
 
 

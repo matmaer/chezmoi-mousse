@@ -45,9 +45,9 @@ def _assert_verb_arg(
     if verb_arg is not None:
         msg = f"{error_prefix} {Crash.dest_dir_arg}"
         if isinstance(verb_arg, str):
-            assert Path(verb_arg) != store.init_data.dest_dir, msg
+            assert Path(verb_arg) != store.cfg_dmp.dest_dir, msg
         else:
-            assert all(Path(p) != store.init_data.dest_dir for p in verb_arg), msg
+            assert all(Path(p) != store.cfg_dmp.dest_dir for p in verb_arg), msg
     if cmd_enum in (
         ReadCmd.cat_config,
         ReadCmd.cm_commits_exist,
@@ -92,11 +92,11 @@ def _assert_verb_arg(
 @cache
 def _get_relative_path_str(path: Path) -> str:
     assert path.is_absolute(), Crash.path_not_absolute
-    if path.is_relative_to(store.init_data.source_dir):
+    if path.is_relative_to(store.cfg_dmp.source_dir):
         # first check if the path is relative to the source directory, as it's a child
         # of the dest_dir
-        return str(path.relative_to(store.init_data.source_dir))
-    return str(path.relative_to(store.init_data.dest_dir))
+        return str(path.relative_to(store.cfg_dmp.source_dir))
+    return str(path.relative_to(store.cfg_dmp.dest_dir))
 
 
 def _create_exec_data(
@@ -174,12 +174,12 @@ async def _managed_process(
     temp_index_path: Path | None = None
     try:
         # Parallel scope checks must not compete for the real Git index.
-        if use_isolated_index and store.init_data.git_index.exists():
+        if use_isolated_index and store.cfg_dmp.git_index.exists():
             with tempfile.NamedTemporaryFile(
                 prefix="cm_git_idx", delete=False
             ) as tmp_file:
                 temp_index_path = Path(tmp_file.name)
-            shutil.copyfile(store.init_data.git_index, temp_index_path)
+            shutil.copyfile(store.cfg_dmp.git_index, temp_index_path)
             env_vars = os.environ.copy()
             env_vars["GIT_INDEX_FILE"] = str(temp_index_path)
         process = await asyncio.create_subprocess_exec(

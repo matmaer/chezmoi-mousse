@@ -121,7 +121,7 @@ class OperateTab(TabPane):
         yield OperateBtnGroup()
 
     def on_mount(self) -> None:
-        self.current_node = store.cm_paths.dir_node_data[store.init_data.dest_dir]
+        self.current_node = store.cm_paths.dir_node_data[store.cfg_dmp.dest_dir]
         self.source_path_label = self.query_one(Tcss.slim_green_label.q, Static)
         self.op_btn_group = self.query_exactly_one(OperateBtnGroup)
         self.op_buttons: list[Button] = [
@@ -153,7 +153,7 @@ class OperateTab(TabPane):
     def show_dest_dir(self) -> None:
         if self.current_displayed_tree.root.data is None:
             return
-        self._update_widgets(store.cm_paths.dir_node_data[store.init_data.dest_dir])
+        self._update_widgets(store.cm_paths.dir_node_data[store.cfg_dmp.dest_dir])
         self.current_displayed_tree.unselect()
         self.current_displayed_tree.scroll_home()
 
@@ -309,7 +309,7 @@ class OperateTab(TabPane):
     def handle_dest_dir_btn(self, event: Button.Pressed) -> None:
         if (
             event.button.label == BtnLabel.dest_dir
-            and self.current_node.path != store.init_data.dest_dir
+            and self.current_node.path != store.cfg_dmp.dest_dir
         ):
             event.stop()
             self.show_dest_dir()

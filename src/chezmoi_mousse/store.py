@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse.app_ids import AppIds
 from chezmoi_mousse.chezmoi_paths import CmPathChanges
+from chezmoi_mousse.core.models import DumpConfig
 from chezmoi_mousse.str_enums import BtnLabel
 
 if TYPE_CHECKING:
@@ -27,20 +28,25 @@ WHICH_CHEZMOI = shutil.which("chezmoi")
 WHICH_GIT = shutil.which("git")
 
 
-@cache
-def temp_dir_path() -> Path:
-    return Path(TEMP_DIR)
-
-
+cm_paths: ChezmoiTreePaths
+cm_changes: CmPathChanges
+cfg_dmp: DumpConfig
 init_data: InitData
 
 op_ids = AppIds(BtnLabel.operate)
 config_ids = AppIds(BtnLabel.config)
 debug_ids = AppIds(BtnLabel.debug)
 
-cm_paths: ChezmoiTreePaths
 
-cm_changes: CmPathChanges
+@cache
+def temp_dir_path() -> Path:
+    return Path(TEMP_DIR)
+
+
+async def store_dump_config(dump_config_stdout: str) -> None:
+    global cfg_dmp
+    cfg_dmp = DumpConfig(dump_config_std_out=dump_config_stdout)
+
 
 _first_change_calculation: bool = True
 

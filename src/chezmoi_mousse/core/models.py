@@ -174,15 +174,20 @@ class InitData:
     repo_exists: bool = False
     status_paths: bool = False
     unmanaged_paths: bool = False
-    _parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
 
-    async def parse_config(self, dump_config_std_out: str) -> bool:
+
+@dataclass(kw_only=True, frozen=True)
+class DumpConfig:
+    dump_config_std_out: str
+
+    @cached_property
+    def _parsed_cfg(self) -> dict[str, Any]:
         try:
-            self._parsed_cfg = json.loads(dump_config_std_out)
-            return True
+            parsed_cfg = json.loads(self.dump_config_std_out)
+            assert parsed_cfg, Crash.failed_to_parse_config
+            return parsed_cfg
         except json.JSONDecodeError:
-            self._parsed_cfg = {}
-            return False
+            return {}
 
     def get_git_cfg_dict(self, keys_to_check: list[LabelStr]) -> dict[LabelStr, bool]:
         git_cfg = self._parsed_cfg.get("git", {})
