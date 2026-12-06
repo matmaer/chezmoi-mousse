@@ -1,16 +1,15 @@
-"""Contains only frozen classes."""
-
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import BtnLabel, WriteCmd
+from chezmoi_mousse.str_enums import BtnLabel, Crash, LabelStr, WriteCmd
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import ReadCmd, StatusCode, StatusCode as Sc
+    from chezmoi_mousse.str_enums import ReadCmd, StatusCode, StatusCode as Sc, TreeName
 
 
 __all__ = [
@@ -18,6 +17,8 @@ __all__ = [
     "DirData",
     "DynamicCmd",
     "ExecData",
+    "InitData",
+    "InteractiveData",
     "IterDirResult",
     "ManagedCommands",
     "NodeData",
@@ -131,6 +132,89 @@ class ExecData:
     chezmoi_args: tuple[str, ...]
     pretty_cmd: str
     pretty_long_cmd: str
+
+
+@dataclass(slots=True, frozen=True)
+class InteractiveData:
+    btn_label: BtnLabel
+    tree_name: TreeName
+    init_arg: str | None = None
+    node_data: NodeData | None = None
+    path_scope: str | None = None
+
+    def __post_init__(self) -> None:
+        assert (
+            self.btn_label in BtnLabel.op_chezmoi()
+            and self.path_scope is not None
+            and self.node_data is not None
+            and self.init_arg is None
+        ) or (
+            self.btn_label is BtnLabel.cm_init
+            and self.path_scope is None
+            and self.path_scope is None
+            and self.node_data is None
+        ), Crash.bad_value_combo
+
+    @property
+    def verb_arg(self) -> str:
+        if self.btn_label is BtnLabel.cm_init:
+            return self.init_arg if self.init_arg is not None else ""
+        elif self.btn_label in BtnLabel.op_chezmoi() and self.node_data is not None:
+            return self.node_data.path_str
+        else:
+            raise ValueError(Crash.bad_value_combo)
+
+
+@dataclass(kw_only=True)
+class InitData:
+    dev_mode: bool
+    commits_exist: bool = False
+    logs_tab_mounted: bool = False
+    managed_paths: bool = False
+    repo_exists: bool = False
+    status_paths: bool = False
+    unmanaged_paths: bool = False
+    _parsed_cfg: dict[str, Any] = field(default_factory=dict[str, Any])
+
+    async def parse_config(self, dump_config_std_out: str) -> bool:
+        try:
+            self._parsed_cfg = json.loads(dump_config_std_out)
+            return True
+        except json.JSONDecodeError:
+            self._parsed_cfg = {}
+            return False
+
+    def get_git_cfg_dict(self, keys_to_check: list[LabelStr]) -> dict[LabelStr, bool]:
+        git_cfg = self._parsed_cfg.get("git", {})
+        return {LabelStr(key): bool(git_cfg.get(key)) for key in keys_to_check}
+
+    @property
+    def dest_dir_str(self) -> str:
+        return self._parsed_cfg["destDir"]
+
+    @cached_property
+    def dest_dir(self) -> Path:
+        return Path(self.dest_dir_str)
+
+    @cached_property
+    def source_dir_str(self) -> str:
+        return self._parsed_cfg["sourceDir"]
+
+    @cached_property
+    def source_dir(self) -> Path:
+        return Path(self.source_dir_str)
+
+    @cached_property
+    def source_dir_exists(self) -> bool:
+        return self.source_dir.exists()
+
+    @cached_property
+    def git_dir(self) -> Path:
+        return Path(self.source_dir / ".git")
+
+    @cached_property
+    def git_index(self) -> Path:
+        return Path(self.git_dir / "index")
 
 
 @dataclass(slots=True, frozen=True)

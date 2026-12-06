@@ -19,8 +19,7 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.content import Content
 
-    from chezmoi_mousse.core.data_types import NodeData
-    from chezmoi_mousse.core.models import CommandResult
+    from chezmoi_mousse.core.models import CommandResult, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 __all__ = ["ContentView", "DiffReverseView", "DiffView", "GitLogView", "PathView"]
