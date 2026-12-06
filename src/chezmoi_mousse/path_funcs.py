@@ -255,7 +255,7 @@ def _scan_un_man_dir_children(dir_path: Path) -> DirData:
     except OSError:
         pass
     return DirData(
-        dest_dir=False,
+        is_dest_dir=False,
         has_nested_managed=False,
         has_nested_status=False,
         extended_dir_children=extended_dir_children,

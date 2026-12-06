@@ -13,72 +13,7 @@ if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import TreeName
 
 
-__all__ = ["DryDefaults", "InitData", "InteractiveData"]
-
-
-@dataclass(slots=True)
-class DryDefaults:
-    _nd: NodeData
-    chezmoi_add: str | None = None
-    chezmoi_apply: str | None = None
-    chezmoi_destroy: str | None = None
-    chezmoi_forget: str | None = None
-    chezmoi_re_add: str | None = None
-
-    def __post_init__(self) -> None:
-        if self._nd.dir_data.dest_dir:
-            self._dest_dir_defaults()
-        elif self._nd.managed:
-            if self._nd.file_path:
-                self._managed_file_defaults()
-            else:
-                self._managed_dir_defaults()
-        else:
-            self._unmanaged_defaults()
-
-    @property
-    def btn_dict(self) -> dict[BtnLabel, str | None]:
-        return {label: getattr(self, label.name) for label in BtnLabel.op_chezmoi()}
-
-    def _dest_dir_defaults(self) -> None:
-        self.chezmoi_add = ""
-        self.chezmoi_forget = ""
-        self.chezmoi_destroy = ""
-        if self._nd.dir_data.nested_status is False:
-            self.chezmoi_apply = ""
-            self.chezmoi_re_add = ""
-        return
-
-    def _unmanaged_defaults(self) -> None:
-        self.chezmoi_apply = ""
-        self.chezmoi_destroy = ""
-        self.chezmoi_forget = ""
-        self.chezmoi_re_add = ""
-
-    def _managed_file_defaults(self) -> None:
-        if self._nd.status is None:
-            self.chezmoi_apply = ""
-            self.chezmoi_re_add = ""
-        self._exists_defaults()
-
-    def _managed_dir_defaults(self) -> None:
-        dir_data = self._nd.dir_data
-        if self._nd.status is None and not dir_data.nested_status:
-            self.chezmoi_apply = ""
-            self.chezmoi_re_add = ""
-        if (
-            self._nd.status is None
-            and not dir_data.nested_status
-            and not dir_data.nested_un_managed
-        ):
-            self.chezmoi_add = ""
-        self._exists_defaults()
-
-    def _exists_defaults(self) -> None:
-        if not self._nd.exists:
-            self.chezmoi_add = ""
-            self.chezmoi_destroy = ""
-            self.chezmoi_re_add = ""
+__all__ = ["InitData", "InteractiveData"]
 
 
 @dataclass(kw_only=True)

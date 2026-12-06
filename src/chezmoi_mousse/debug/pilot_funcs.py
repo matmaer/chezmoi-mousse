@@ -21,16 +21,9 @@ if TYPE_CHECKING:
     from textual.widgets import TabPane
     from textual.widgets.tree import TreeNode
 
-    from chezmoi_mousse.data_types import NodeData
+    from chezmoi_mousse.core.models import NodeData
     from chezmoi_mousse.gui.common.operate_tree import OperateTree
 
-
-if TYPE_CHECKING:
-    from textual.pilot import Pilot
-    from textual.widgets import TabPane
-    from textual.widgets.tree import TreeNode
-
-    from chezmoi_mousse.data_types import NodeData
 type HoverClickTypes = Button | RadioButton | Switch | CollapsibleTitle | Tab
 
 __all__ = ["NoChill", "WithChill"]

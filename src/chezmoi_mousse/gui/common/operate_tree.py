@@ -208,7 +208,7 @@ class OperateTree(Tree[NodeData]):
             if node.allow_expand
             and node.is_collapsed
             and node.data is not None
-            and not node.data.dir_data.dest_dir
+            and not node.data.dir_data.is_dest_dir
         }
         top_level = path_funcs.get_common_top_level(dir_paths=collapsed.keys())
         for path in top_level:
@@ -221,7 +221,7 @@ class OperateTree(Tree[NodeData]):
             if node.allow_expand
             and node.is_expanded
             and node.data is not None
-            and not node.data.dir_data.dest_dir
+            and not node.data.dir_data.is_dest_dir
         }
         ancestors = {parent for path in expanded for parent in path.parents}
         bottom_level = expanded.keys() - ancestors
@@ -234,7 +234,7 @@ class OperateTree(Tree[NodeData]):
         node_data = event.node.data
         if (
             node_data is None
-            or node_data.dir_data.dest_dir
+            or node_data.dir_data.is_dest_dir
             or node_data.managed
             or node_data.file_path
             or node_data.path in self.iterated_dirs

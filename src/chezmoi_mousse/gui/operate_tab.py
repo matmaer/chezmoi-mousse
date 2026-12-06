@@ -31,8 +31,7 @@ if TYPE_CHECKING:
     from textual import getters
     from textual.app import ComposeResult
 
-    from chezmoi_mousse.core.models import CommandResult
-    from chezmoi_mousse.data_types import NodeData
+    from chezmoi_mousse.core.models import CommandResult, NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 
@@ -159,7 +158,7 @@ class OperateTab(TabPane):
         self.current_displayed_tree.scroll_home()
 
     def _get_main_label(self, nd: NodeData, label_size: int) -> str:
-        if nd.dir_data.dest_dir:
+        if nd.dir_data.is_dest_dir:
             prefix = LabelStr.dest_dir
         elif nd.managed:
             prefix = LabelStr.managed_dir if nd.dir_path else LabelStr.un_man_dir
@@ -209,7 +208,7 @@ class OperateTab(TabPane):
             self.source_path_label.display = True
 
         source_path: Path | None = None
-        if nd.managed and not nd.dir_data.dest_dir:
+        if nd.managed and not nd.dir_data.is_dest_dir:
             source_path = await self.app.cached.get_source_path(nd.path)
 
         if source_path is None or nd.exists:
@@ -228,9 +227,9 @@ class OperateTab(TabPane):
         assert self.radio_set.pressed_button is not None, Crash.unexpected_none
         radio_label = str(self.radio_set.pressed_button.label)
         if radio_label == LabelStr.radio_git_log and (
-            nd.dir_data.dest_dir or source_path is not None
+            nd.dir_data.is_dest_dir or source_path is not None
         ):
-            git_log_arg = None if nd.dir_data.dest_dir else str(source_path)
+            git_log_arg = None if nd.dir_data.is_dest_dir else str(source_path)
             cr: CommandResult = await self.app.cached.get_git_log(git_log_arg)
             if cr.returncode == 0:
                 await self.git_log_view.update_widgets(cr)

@@ -144,7 +144,7 @@ class ChezmoiTreePaths:
 
             self.dir_node_data[path] = NodeData(
                 dir_data=DirData(
-                    dest_dir=is_dest_dir,
+                    is_dest_dir=is_dest_dir,
                     extended_dir_children=extended_dir_children,
                     extended_file_children=extended_file_children,
                     filtered_dir_children=filtered_dir_children,
@@ -171,7 +171,7 @@ class ChezmoiTreePaths:
         # The children tell us more about this dir than chezmoi unmanaged did.
         dir_node = self.dir_node_data[dir_path]
         dir_data = DirData(
-            dest_dir=dir_node.dir_data.dest_dir,
+            is_dest_dir=dir_node.dir_data.is_dest_dir,
             extended_dir_children={
                 path for path, node in result.dirs.items() if not node.filtered
             },
@@ -209,7 +209,7 @@ class ChezmoiTreePaths:
         # parents first, so nested loaded dirs exist when we get to them
         for dir_path in sorted(loaded_dirs, key=lambda p: len(p.parts)):
             dir_node = self.dir_node_data.get(dir_path)
-            if dir_node is None or dir_node.managed or dir_node.dir_data.dest_dir:
+            if dir_node is None or dir_node.managed or dir_node.dir_data.is_dest_dir:
                 continue
             self.load_un_man_children(dir_path)
 

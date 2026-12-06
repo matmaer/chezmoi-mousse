@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from textual.widgets import TabPane
     from textual.widgets.tree import TreeNode
 
-    from chezmoi_mousse.data_types import NodeData
+    from chezmoi_mousse.core.models import NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 type HoverClickTypes = Button | RadioButton | Switch | CollapsibleTitle | Tab

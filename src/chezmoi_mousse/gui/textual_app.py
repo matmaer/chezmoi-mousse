@@ -296,6 +296,9 @@ class ChezmoiGui(App[str]):
         needs_update: list[BtnLabel] = [
             btn for btn, val in dry_dict.items() if val is None
         ]
+        # NOTE maybe discovered textual bug
+        if not needs_update:
+            return {k: v for k, v in dry_dict.items() if v is not None}
 
         async def ignore_output(_output: str) -> None:
             pass

@@ -10,7 +10,6 @@ from chezmoi_mousse import store
 from chezmoi_mousse.adapters import parsers
 from chezmoi_mousse.adapters.parsers import ChezmoiFlags
 from chezmoi_mousse.core.models import CommandResult
-from chezmoi_mousse.data_types import DryDefaults
 from chezmoi_mousse.str_enums import (
     BtnLabel,
     LogStr,
@@ -20,7 +19,7 @@ from chezmoi_mousse.str_enums import (
 )
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.data_types import NodeData
+    from chezmoi_mousse.core.models import NodeData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 
@@ -64,7 +63,7 @@ class CachedCommands:
 
         async def warm_node(nd: NodeData) -> None:
             await self.get_dry_results(nd)
-            if nd.dir_data.dest_dir:
+            if nd.dir_data.is_dest_dir:
                 await self.get_git_log(None)
             else:
                 source_path = await self.get_source_path(nd.path)
@@ -88,10 +87,9 @@ class CachedCommands:
         if nd.path in self._complete_dicts:
             return self._complete_dicts[nd.path]
 
-        defaults = DryDefaults(_nd=nd)
-        path_arg = None if nd.dir_data.dest_dir else str(nd.path)
+        path_arg = None if nd.dir_data.is_dest_dir else str(nd.path)
         new_result = await self._app.collect_chezmoi_paths_in_scope(
-            path_arg, defaults.btn_dict
+            path_arg, nd.default_btn_dict
         )
 
         self._complete_dicts[nd.path] = new_result
@@ -120,7 +118,7 @@ class CachedCommands:
         return new_result
 
     async def get_chezmoi_diff(self, nd: NodeData, *, reverse: bool) -> Content:
-        verb_arg = None if nd.dir_data.dest_dir else nd.path_str
+        verb_arg = None if nd.dir_data.is_dest_dir else nd.path_str
         diff_content: Content = Content()
         if reverse:
             if nd.path in self._diff_reverse:

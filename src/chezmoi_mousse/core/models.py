@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse.str_enums import WriteCmd
+from chezmoi_mousse.str_enums import BtnLabel, WriteCmd
 
 if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import ReadCmd, StatusCode, StatusCode as Sc
@@ -54,7 +55,7 @@ class CommandResult:
 
 @dataclass(slots=True, frozen=True)
 class DirData:
-    dest_dir: bool
+    is_dest_dir: bool
     extended_dir_children: set[Path]
     extended_file_children: set[Path]
     filtered_dir_children: set[Path]
@@ -65,7 +66,7 @@ class DirData:
     @classmethod
     def for_file(cls) -> DirData:
         return cls(
-            dest_dir=False,
+            is_dest_dir=False,
             extended_dir_children=set(),
             extended_file_children=set(),
             filtered_dir_children=set(),
@@ -73,6 +74,10 @@ class DirData:
             has_nested_managed=False,
             has_nested_status=False,
         )
+
+    @property
+    def has_no_nested_status(self) -> bool:
+        return not self.has_nested_status
 
     @property
     def has_nested_filtered(self) -> bool:
@@ -90,6 +95,10 @@ class DirData:
             or self.filtered_dir_children
             or self.filtered_file_children
         )
+
+    @property
+    def has_no_nested_un_managed(self) -> bool:
+        return not self.has_nested_un_managed
 
 
 @dataclass(slots=True, frozen=True)
@@ -141,7 +150,7 @@ class ManagedCommands:
     unmanaged_dirs: set[Path]
 
 
-@dataclass(slots=True, frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class NodeData:
     dir_path: bool
     exists: bool
@@ -164,9 +173,54 @@ class NodeData:
         return self.status is not None
 
     @property
-    def has_nested_status(self) -> bool:
-        return self.dir_data.has_nested_status
-
-    @property
     def has_no_status(self) -> bool:
         return self.status is None
+
+    @cached_property
+    def default_btn_dict(self) -> dict[BtnLabel, str | None]:
+        btn_dict: dict[BtnLabel, str | None] = {
+            BtnLabel.chezmoi_add: None,
+            BtnLabel.chezmoi_apply: None,
+            BtnLabel.chezmoi_destroy: None,
+            BtnLabel.chezmoi_forget: None,
+            BtnLabel.chezmoi_re_add: None,
+        }
+        if not self.managed:
+            btn_dict.update(
+                {
+                    BtnLabel.chezmoi_apply: "",
+                    BtnLabel.chezmoi_forget: "",
+                    BtnLabel.chezmoi_destroy: "",
+                    BtnLabel.chezmoi_re_add: "",
+                }
+            )
+            if self.dir_data.is_dest_dir or self.dir_data.has_no_nested_un_managed:
+                btn_dict.update({BtnLabel.chezmoi_add: ""})
+
+        elif self.managed and self.file_path:
+            btn_dict.update({BtnLabel.chezmoi_add: ""})
+            if not self.has_status:
+                btn_dict.update(
+                    {BtnLabel.chezmoi_apply: "", BtnLabel.chezmoi_re_add: ""}
+                )
+
+        elif self.managed and self.dir_path:
+            dir_data = self.dir_data
+            if self.has_no_status and dir_data.has_no_nested_status:
+                btn_dict.update(
+                    {BtnLabel.chezmoi_apply: "", BtnLabel.chezmoi_re_add: ""}
+                )
+            if self.dir_data.has_no_nested_un_managed:
+                btn_dict.update({BtnLabel.chezmoi_add: ""})
+
+        # the same for any NodeData instance
+        if not self.exists:
+            btn_dict.update(
+                {
+                    BtnLabel.chezmoi_add: "",
+                    BtnLabel.chezmoi_destroy: "",
+                    BtnLabel.chezmoi_re_add: "",
+                }
+            )
+
+        return btn_dict

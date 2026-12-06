@@ -35,8 +35,8 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.widget import Widget
 
-    from chezmoi_mousse.core.models import CommandResult
-    from chezmoi_mousse.data_types import InteractiveData, NodeData
+    from chezmoi_mousse.core.models import CommandResult, NodeData
+    from chezmoi_mousse.data_types import InteractiveData
     from chezmoi_mousse.gui.textual_app import ChezmoiGui
 
 __all__ = ["InteractiveTab"]
@@ -144,7 +144,7 @@ class CmDiff(Collapsible):
         super().__init__(title=title, collapsed=False)
 
     def _pretty_title(self, nd: NodeData) -> str:
-        suffix = "" if nd.dir_data.dest_dir else f": {(nd.path)}"
+        suffix = "" if nd.dir_data.is_dest_dir else f": {(nd.path)}"
         return f"[${ColorVar.text_success}]{'Chezmoi diff'}{suffix}[/]".rstrip()
 
 
