@@ -161,5 +161,5 @@ class CachedCommands:
                 if txt.strip():
                     raw = txt + limit_line if len(txt) > max_chars else txt
 
-        self._file_content[path] = parsers.highlight_str(raw, path)
+        self._file_content[path] = parsers.highlight_file_content(raw, path)
         return self._file_content[path]

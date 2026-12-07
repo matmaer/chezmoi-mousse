@@ -75,7 +75,11 @@ def pad_diff(content: Content, width: int) -> Content:
     return Content("\n").join(padded_lines)
 
 
-def highlight_str(to_highlight: str, file_path: Path) -> Content:
+def highlight_string(to_highlight: str, lang: str | None = None) -> Content:
+    return highlight(to_highlight, language=lang, theme=_NoErrorHighlightTheme)
+
+
+def highlight_file_content(to_highlight: str, file_path: Path) -> Content:
     return highlight(to_highlight, path=str(file_path), theme=_NoErrorHighlightTheme)
 
 
