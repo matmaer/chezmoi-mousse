@@ -6,7 +6,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
-import psutil
 from rich._inspect import Inspect
 from rich.markup import escape
 from textual import on, work
@@ -17,6 +16,12 @@ from chezmoi_mousse import store
 from chezmoi_mousse.debug.test_paths import TestPaths
 from chezmoi_mousse.gui.common.actionables import DebugOpBtnGroup, NavBtnVertical
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar, Crash, LabelStr, LogStr, Tcss
+
+try:
+    import psutil
+except ImportError:
+    psutil = None
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -183,10 +188,9 @@ class DebugTab(TabPane):
 
     MiB = 1024 * 1024
 
-    process = psutil.Process(os.getpid())
-    previous_rss = process.memory_info().rss / MiB
-    peak_rss_mb = process.memory_info().rss / MiB
-    current_rss_mb = process.memory_info().rss / MiB
+    previous_rss = 0
+    peak_rss_mb = 0
+    current_rss_mb = 0
 
     op_btn_map: ClassVar[dict[BtnLabel, tuple[BtnLabel, ...]]] = {
         BtnLabel.dev_container: (
@@ -231,7 +235,6 @@ class DebugTab(TabPane):
                 yield Vertical(
                     Static(BtnLabel.debug_log, classes=Tcss.main_label),
                     DebugLog(),
-                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.debug_log]),
                     id=store.debug_ids.container.debug_log,
                 )
                 yield Vertical(
@@ -259,6 +262,25 @@ class DebugTab(TabPane):
                 )
 
     def on_mount(self) -> None:
+        self.debug_log = self.query_exactly_one(DebugLog)
+        if psutil is not None:
+            self.process = psutil.Process(os.getpid())
+            self.previous_rss = self.process.memory_info().rss / self.MiB
+            self.peak_rss_mb = self.process.memory_info().rss / self.MiB
+            self.current_rss_mb = self.process.memory_info().rss / self.MiB
+
+            debug_log_view = self.query_one(store.debug_ids.container.debug_log_q)
+            debug_log_view.mount(
+                DebugOpBtnGroup(labels=tuple(self.op_btn_map[BtnLabel.debug_log]))
+            )
+            self.auto_log_timer = self.set_interval(
+                name="auto_log", interval=2, callback=self._log_mem_usage
+            )
+            self.auto_log = True
+            self.debug_log.write_app_log_msg(f"{LogStr.auto_log}")
+            self.debug_log.write_app_log_msg(
+                f"Pre-init memory peak: {self.peak_rss_mb:5.2f} MiB"
+            )
 
         self.test_paths = TestPaths()
         all_buttons = self.query(Button).results()
@@ -268,16 +290,7 @@ class DebugTab(TabPane):
         self.switcher = self.query_exactly_one(ContentSwitcher)
         self.test_paths_static = self.query_exactly_one(TestPathsStatic)
         self.test_paths_static.update(self.test_paths.report_test_paths())
-        self.debug_log = self.query_exactly_one(DebugLog)
         self.app.call_later(self._log_dom_nodes)
-        self.auto_log_timer = self.set_interval(
-            name="auto_log", interval=2, callback=self._log_mem_usage
-        )
-        self.auto_log = True
-        self.debug_log.write_app_log_msg(f"{LogStr.auto_log}")
-        self.debug_log.write_app_log_msg(
-            f"Pre-init memory peak: {self.peak_rss_mb:5.2f} MiB"
-        )
 
         self._set_dev_container_info()
         self._log_env_vars()
@@ -331,6 +344,8 @@ class DebugTab(TabPane):
         self.color_var_static.update("\n".join(to_write))
 
     def _log_mem_usage(self, manual: bool = False) -> None:
+        if not hasattr(self, "process"):
+            return
         self.current_rss_mb = self.process.memory_info().rss / self.MiB
         # Check for >2% shift relative to previous reading
         auto_increase = self.current_rss_mb > self.previous_rss * 1.02

@@ -250,8 +250,8 @@ class ChezmoiGui(App[str]):
             DebugTab(id=BtnLabel.debug.pane_id, title=BtnLabel.debug)
         )
         self.debug_log = self.query_exactly_one(DebugLog)
-
         self.debug_log.mount(Static(help_result.std_out))
+
         await self.run_managed_commands()
         await self.cached.warm_top_level_cache(store.cm_paths.all_node_data)
 
