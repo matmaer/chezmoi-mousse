@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import Grid
+from textual.containers import Grid, Vertical
 from textual.widgets import (
     Button,
     Input,
@@ -14,7 +14,7 @@ from textual.widgets import (
     TabPane,
 )
 
-from chezmoi_mousse.gui.common.actionables import SwitchWithLabel
+from chezmoi_mousse.gui.common.actionables import InitSwitchGroup
 from chezmoi_mousse.gui.common.input_validation import (
     GuessHttps,
     GuessSsh,
@@ -49,20 +49,20 @@ map = {
 }
 
 
-class InitGrid(Grid):
+class InitGrid(Vertical):
     def compose(self) -> ComposeResult:
-        with RadioSet():
-            yield RadioButton(LabelStr.radio_https_mode)
-            yield RadioButton(LabelStr.radio_ssh_mode)
-        yield Input(
-            placeholder="enter repository URL",
-            classes=Tcss.input_field,
-            id=Tcss.input_field,
-        )
-        yield SwitchWithLabel(LabelStr.chezmoi_guess)
-
+        with Grid():
+            with RadioSet():
+                yield RadioButton(LabelStr.radio_https_mode)
+                yield RadioButton(LabelStr.radio_ssh_mode)
+            yield Input(
+                placeholder="enter repository URL",
+                classes=Tcss.input_field,
+                id=Tcss.input_field,
+            )
+            yield InitSwitchGroup()
+            yield Static(LogStr.not_implemented, markup=False, classes=Tcss.surface)
         yield Button(BtnLabel.cm_init, classes=Tcss.operate_btn)
-        yield Static(LogStr.not_implemented, markup=False, classes=Tcss.surface)
 
     def on_mount(self) -> None:
         self.guess_switch = self.query_one(LabelStr.chezmoi_guess.q, Switch)

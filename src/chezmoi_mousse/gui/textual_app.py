@@ -137,7 +137,7 @@ class ChezmoiGui(App[str]):
             await self.splash_screen.write_log_msg(cmd_result=result)
         return result
 
-    def start_chezmoi_workers(
+    def _start_chezmoi_workers(
         self,
         commands: list[ReadCmd],
         callback: Callable[[CommandResult], None] | None = None,
@@ -159,7 +159,7 @@ class ChezmoiGui(App[str]):
         def update_config_tab(result: CommandResult) -> None:
             config_tab.cmd_result = result
 
-        self.start_chezmoi_workers(
+        self._start_chezmoi_workers(
             [
                 ReadCmd.doctor,
                 ReadCmd.template_data,
@@ -227,7 +227,6 @@ class ChezmoiGui(App[str]):
 
         await self.tc.add_pane(LogsTab(dump_cfg_cr))
         self.logs_tab = self.query_exactly_one(LogsTab)
-        store.init_data.logs_tab_mounted = True
         self.logs_tab.cmd_result = help_result
 
         if store.cfg_dmp.source_dir_exists:

@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 __all__ = [
     "CommandResult",
     "DirData",
+    "DumpConfig",
     "DynamicCmd",
     "ExecData",
     "InitData",
@@ -60,7 +61,7 @@ class CommandResult:
             return path.name
 
 
-@dataclass(slots=True, frozen=True)
+@dataclass(slots=True, frozen=True, kw_only=True)
 class DirData:
     is_dest_dir: bool
     extended_dir_children: set[Path]
@@ -108,7 +109,7 @@ class DirData:
         return not self.has_nested_un_managed
 
 
-@dataclass(slots=True, frozen=True)
+@dataclass(slots=True, frozen=True, kw_only=True)
 class DynamicCmd:
     global_flags: tuple[str, ...]
     verb: str
@@ -133,14 +134,14 @@ class DynamicCmd:
         return " ".join((cmd_name, *self.value))
 
 
-@dataclass(slots=True, frozen=True)
+@dataclass(slots=True, frozen=True, kw_only=True)
 class ExecData:
     chezmoi_args: tuple[str, ...]
     pretty_cmd: str
     pretty_long_cmd: str
 
 
-@dataclass(slots=True, frozen=True)
+@dataclass(slots=True, frozen=True, kw_only=True)
 class InteractiveData:
     btn_label: BtnLabel
     tree_name: TreeName
@@ -175,7 +176,6 @@ class InteractiveData:
 class InitData:
     dev_mode: bool
     commits_exist: bool = False
-    logs_tab_mounted: bool = False
     managed_paths: bool = False
     repo_exists: bool = False
     status_paths: bool = False
@@ -184,12 +184,12 @@ class InitData:
 
 @dataclass(kw_only=True, frozen=True)
 class DumpConfig:
-    dump_config_std_out: str
+    _dump_config_std_out: str
 
     @cached_property
     def _parsed_cfg(self) -> dict[str, Any]:
         try:
-            parsed_cfg = json.loads(self.dump_config_std_out)
+            parsed_cfg = json.loads(self._dump_config_std_out)
             assert parsed_cfg, Crash.failed_to_parse_config
             return parsed_cfg
         except json.JSONDecodeError:

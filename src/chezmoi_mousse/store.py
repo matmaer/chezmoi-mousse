@@ -45,7 +45,7 @@ def temp_dir_path() -> Path:
 
 async def store_dump_config(dump_config_stdout: str) -> None:
     global cfg_dmp
-    cfg_dmp = DumpConfig(dump_config_std_out=dump_config_stdout)
+    cfg_dmp = DumpConfig(_dump_config_std_out=dump_config_stdout)
 
 
 _first_change_calculation: bool = True

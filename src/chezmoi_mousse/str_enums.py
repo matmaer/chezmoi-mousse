@@ -266,7 +266,6 @@ class LabelStr(StrEnum):
     interactive_main = "Chezmoi Interactive Command"
     select_operation = "Select an operation ->"
     no_cmd_history = "No interactive command history in this session"
-    ready_to_run = "Ready To Run Command"
     quit_op = "Asked to quit the operation"
     select_all_dirs = "Select all directories"
     select_all_files = "Select all files"
@@ -883,7 +882,6 @@ class ReadCmd(Enum):
         "git",
         *_ChezmoiGitArgs.git_remote.value,
     )
-    help = (*_GlobalArgs.non_interactive.value, "help")
     ignored = (*_GlobalArgs.non_interactive.value, "ignored")
     managed_dirs = (
         *_GlobalArgs.non_interactive.value,

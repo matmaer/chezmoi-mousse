@@ -143,11 +143,11 @@ SelectPaths>Collapsible {
   }
 }
 
-SwitchWithLabel {
-  background-tint: $surface;
-  background: $surface;
-  border-bottom: inner $surface;
-  border-top: inner $surface;
+_SwitchWithLabel {
+  background-tint: $surface-lighten-1;
+  background: $surface-lighten-1;
+  border-bottom: dashed $panel-lighten-3;
+  border-top: inner $surface-lighten-1;
   padding-left: 2;
 }
 
@@ -287,17 +287,16 @@ Footer {
 }
 
 Input {
-  background: $surface-lighten-1;
-  background-tint: $surface-lighten-1;
+  background: $surface;
+  background-tint: $surface;
   color: $foreground;
-  border: none;
-  padding: 0 1;
+  border: thick $surface-lighten-2;
   width: 1fr;
+  height: 4;
 
   &:focus {
     border: none;
-    border-bottom: inner $surface-lighten-1;
-    border-top: inner $surface-lighten-1;
+    border: outer $surface-lighten-3;
   }
 
   &>.input--cursor {
@@ -314,21 +313,58 @@ Input {
   }
 
   &.invalid_input {
-    border: inner $error 30%;
+    border: outer $error 30%;
 
     &:focus {
-      border: inner $error 50%;
+      border: outer $error 50%;
     }
   }
 
   &.valid_input {
-    border: inner $success 30%;
+    border: outer $success 30%;
 
     &:focus {
-      border: inner $success 50%;
+      border: outer $success 50%;
     }
   }
 }
+
+InitTab>Vertical {
+  &InitGrid>Grid {
+    grid-size: 2 2;
+    grid-columns: auto 1fr;
+    grid-rows: 4 auto;
+
+    &>RadioSet {
+      border: thick $surface-lighten-2;
+      height: 4;
+    }
+
+    &>InitSwitchGroup {
+      border-top: dashed $panel-lighten-3;
+      background: $surface-lighten-1;
+      background-tint: $surface-lighten-1;
+
+      &>_SwitchWithLabel {
+        border-top: none;
+      }
+    }
+
+    &>Static {
+      border-top: inner $surface;
+      height: 1fr;
+    }
+  }
+
+  /* &>InitSwitchGroup {
+    border-top: wide $surface-lighten-2;
+    background: $surface-lighten-2;
+    background-tint: $surface;
+  } */
+}
+
+
+
 
 ItemGrid,
 Grid {
@@ -338,12 +374,6 @@ Grid {
     align: center bottom;
     grid-size: 3 1;
     height: 3;
-  }
-
-  &InitGrid {
-    grid-size: 2 3;
-    grid-columns: auto 1fr;
-    grid-rows: auto auto;
   }
 
   &NavBtnVertical {
@@ -475,8 +505,8 @@ Static {
 }
 
 Switch {
-  background: $surface;
-  background-tint: $surface;
+  background: $surface-lighten-1;
+  background-tint: $surface-lighten-1;
   border: none;
   padding-right: 1;
 

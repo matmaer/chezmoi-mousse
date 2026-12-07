@@ -17,11 +17,11 @@ if TYPE_CHECKING:
 
 __all__ = [
     "DebugOpBtnGroup",
+    "InitSwitchGroup",
     "NavBtnVertical",
     "OperateBtnGroup",
     "SelectedPathsMsg",
     "ShowTreeQidMsg",
-    "SwitchWithLabel",
     "TreeBtnGrid",
     "TreeSwitchGroup",
 ]
@@ -88,13 +88,14 @@ class DebugOpBtnGroup(Grid):
                 btn.disabled = True
 
 
-class SwitchWithLabel(HorizontalGroup):
-    def __init__(self, switch_label: LabelStr) -> None:
-        self.switch_label = switch_label
+class _SwitchWithLabel(HorizontalGroup):
+    def __init__(self, switch_label: LabelStr, initial_state: bool) -> None:
         super().__init__()
+        self.switch_label = switch_label
+        self.initial_state = initial_state
 
     def compose(self) -> ComposeResult:
-        yield Switch(id=self.switch_label.name)
+        yield Switch(id=self.switch_label.name, value=self.initial_state)
         yield Label(self.switch_label)
 
 
@@ -113,6 +114,40 @@ class TreeBtnGrid(Grid):
                 self.expand_btn = btn
             elif btn.label == Chars.collapse:
                 self.collapse_btn = btn
+
+
+class InitSwitchGroup(VerticalGroup):
+    @property
+    def default_on(self) -> list[LabelStr]:
+        return [
+            LabelStr.chezmoi_guess,
+            LabelStr.one_shot,
+            LabelStr.init_apply,
+            LabelStr.exclude_symlinks,
+            LabelStr.include_data,
+        ]
+
+    @property
+    def default_off(self) -> list[LabelStr]:
+        return [
+            LabelStr.exclude_always,
+            LabelStr.exclude_encrypted,
+            LabelStr.exclude_scripts,
+            LabelStr.include_data,
+            LabelStr.init_purge,
+            LabelStr.one_shot,
+        ]
+
+    def compose(self) -> ComposeResult:
+        for switch_label in self.default_on:
+            yield _SwitchWithLabel(switch_label, initial_state=True)
+        for switch_label in self.default_off:
+            yield _SwitchWithLabel(switch_label, initial_state=False)
+
+    @on(Switch.Changed)
+    def handle_tree_switches(self, event: Switch.Changed) -> None:
+        event.stop()
+        self.notify(f"{event.switch.id} changed to {event.value}")
 
 
 class TreeSwitchGroup(VerticalGroup):
@@ -138,7 +173,7 @@ class TreeSwitchGroup(VerticalGroup):
             LabelStr.show_unmanaged,
             LabelStr.extended_view,
         ]:
-            yield SwitchWithLabel(switch_label)
+            yield _SwitchWithLabel(switch_label, initial_state=False)
 
     def on_mount(self) -> None:
         self.show_unchanged = self.query_one(LabelStr.show_unchanged.q, Switch)

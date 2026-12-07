@@ -130,7 +130,11 @@ def _create_exec_data(
         pretty_cmd += f" {pretty_arg}"
         pretty_long_cmd += f" {pretty_long_arg}"
 
-    return ExecData(chezmoi_args, pretty_cmd, pretty_long_cmd)
+    return ExecData(
+        chezmoi_args=chezmoi_args,
+        pretty_cmd=pretty_cmd,
+        pretty_long_cmd=pretty_long_cmd,
+    )
 
 
 async def get_process_cmd_result(
