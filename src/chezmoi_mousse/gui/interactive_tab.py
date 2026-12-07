@@ -15,18 +15,17 @@ from textual.containers import (
 from textual.reactive import reactive
 from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
 
-from chezmoi_mousse.gui.common.actionables import SelectedPathsMsg
-from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, EmptyHatch
-from chezmoi_mousse.str_enums import (
-    BtnLabel,
+from chezmoi_mousse.core.str_enums import (
     ColorVar,
     Crash,
     LabelStr,
     LogStr,
-    Settings,
     Tcss,
     TreeName,
 )
+from chezmoi_mousse.gui.common.actionables import SelectedPathsMsg
+from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible, EmptyHatch
+from chezmoi_mousse.str_enums import BtnLabel, Settings
 
 if TYPE_CHECKING:
     from pathlib import Path

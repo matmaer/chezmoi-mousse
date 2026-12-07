@@ -10,7 +10,7 @@ from textual.widgets import Tree
 
 from chezmoi_mousse import path_funcs, store
 from chezmoi_mousse.core.models import NodeData
-from chezmoi_mousse.str_enums import ColorVar, StatusCode as Sc, TreeName
+from chezmoi_mousse.core.str_enums import ColorVar, StatusCode as Sc, TreeName
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING
 
 from chezmoi_mousse import store
 from chezmoi_mousse.core.models import CommandResult, ExecData
-from chezmoi_mousse.str_enums import Crash, ReadCmd, Settings, WriteCmd
+from chezmoi_mousse.core.str_enums import Crash
+from chezmoi_mousse.str_enums import ReadCmd, Settings, WriteCmd
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable

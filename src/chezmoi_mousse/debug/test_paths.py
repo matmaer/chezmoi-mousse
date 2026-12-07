@@ -9,8 +9,8 @@ from pathlib import Path
 from rich.markup import escape
 
 from chezmoi_mousse import path_funcs
+from chezmoi_mousse.core.str_enums import ColorVar, Crash
 from chezmoi_mousse.debug import test_path_funcs as gen_path
-from chezmoi_mousse.str_enums import ColorVar, Crash
 
 __all__ = ["TestPaths"]
 

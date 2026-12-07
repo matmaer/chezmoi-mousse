@@ -9,10 +9,11 @@ from textual.reactive import reactive
 from textual.widgets import Button, Collapsible, ContentSwitcher, Static, TabPane
 
 from chezmoi_mousse import store
+from chezmoi_mousse.core.str_enums import ColorVar, LabelStr, Tcss
 from chezmoi_mousse.gui.common.ascii_constants import FLOW_DIAGRAM
 from chezmoi_mousse.gui.common.doctor_data import DoctorTable
 from chezmoi_mousse.gui.common.widgets import TruthItem
-from chezmoi_mousse.str_enums import BtnLabel, ColorVar, LabelStr, ReadCmd, Tcss
+from chezmoi_mousse.str_enums import BtnLabel, ReadCmd
 
 from .common.actionables import NavBtnVertical
 

@@ -10,10 +10,11 @@ from textual.widgets import Button, Collapsible, RadioButton, Switch, Tab
 from textual.widgets.collapsible import CollapsibleTitle
 
 from chezmoi_mousse import store
+from chezmoi_mousse.core.str_enums import Crash
 from chezmoi_mousse.gui.common.actionables import TreeSwitchGroup
 from chezmoi_mousse.gui.common.operate_tree import OperateTree
 from chezmoi_mousse.gui.operate_tab import OperateTab
-from chezmoi_mousse.str_enums import BtnLabel, Crash
+from chezmoi_mousse.str_enums import BtnLabel
 
 if TYPE_CHECKING:
     from textual.pilot import Pilot

@@ -18,6 +18,7 @@ from textual.widgets import (
 )
 from textual.widgets.collapsible import CollapsibleTitle
 
+from chezmoi_mousse.core.str_enums import Crash, Tcss
 from chezmoi_mousse.debug.debug_tab import DebugTab
 from chezmoi_mousse.debug.pilot_funcs import NoChill, WithChill
 from chezmoi_mousse.gui.common.actionables import (
@@ -31,7 +32,7 @@ from chezmoi_mousse.gui.interactive_tab import InteractiveTab
 from chezmoi_mousse.gui.logs_tab import LogsTab
 from chezmoi_mousse.gui.operate_tab import OperateTab, RightSideVertical
 from chezmoi_mousse.gui.splash_screen import SplashScreen
-from chezmoi_mousse.str_enums import BtnLabel, Crash, Tcss
+from chezmoi_mousse.str_enums import BtnLabel
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

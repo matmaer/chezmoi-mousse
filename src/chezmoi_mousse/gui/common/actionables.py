@@ -9,7 +9,8 @@ from textual.message import Message
 from textual.widgets import Button, Label, Switch
 
 from chezmoi_mousse import store
-from chezmoi_mousse.str_enums import BtnLabel, Chars, LabelStr, Tcss
+from chezmoi_mousse.core.str_enums import Chars, LabelStr, Tcss
+from chezmoi_mousse.str_enums import BtnLabel
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult

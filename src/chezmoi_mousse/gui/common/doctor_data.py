@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from rich.text import Text
 from textual.widgets import DataTable
 
-from chezmoi_mousse.str_enums import ColorVar
+from chezmoi_mousse.core.str_enums import ColorVar
 
 if TYPE_CHECKING:
     from textual import getters

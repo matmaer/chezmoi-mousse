@@ -14,9 +14,10 @@ from textual.widgets import Button, ContentSwitcher, RichLog, Static, TabPane
 
 from chezmoi_mousse import store
 from chezmoi_mousse.adapters import parsers
+from chezmoi_mousse.core.str_enums import ColorVar, Crash, LabelStr, LogStr, Tcss
 from chezmoi_mousse.debug.test_paths import TestPaths
 from chezmoi_mousse.gui.common.actionables import DebugOpBtnGroup, NavBtnVertical
-from chezmoi_mousse.str_enums import BtnLabel, ColorVar, Crash, LabelStr, LogStr, Tcss
+from chezmoi_mousse.str_enums import BtnLabel
 
 try:
     import psutil

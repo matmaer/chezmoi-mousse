@@ -7,13 +7,14 @@ from textual.containers import Horizontal, VerticalGroup
 from textual.reactive import reactive
 from textual.widgets import Collapsible, Label, Static
 
-from chezmoi_mousse.str_enums import BorderStr, ColorVar, ReadCmd, Tcss
+from chezmoi_mousse.core.str_enums import BorderStr, ColorVar, Tcss
+from chezmoi_mousse.str_enums import ReadCmd
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
 
     from chezmoi_mousse.core.models import CommandResult
-    from chezmoi_mousse.str_enums import LabelStr
+    from chezmoi_mousse.core.str_enums import LabelStr
 
 
 __all__ = ["CmdResultCollapsible", "EmptyHatch", "TruthItem"]

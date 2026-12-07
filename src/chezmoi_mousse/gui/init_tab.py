@@ -14,6 +14,7 @@ from textual.widgets import (
     TabPane,
 )
 
+from chezmoi_mousse.core.str_enums import LabelStr, LogStr, Tcss, ValidatorName
 from chezmoi_mousse.gui.common.actionables import InitSwitchGroup
 from chezmoi_mousse.gui.common.input_validation import (
     GuessHttps,
@@ -23,14 +24,7 @@ from chezmoi_mousse.gui.common.input_validation import (
     SshUrl,
     is_safe_ascii_token,
 )
-from chezmoi_mousse.str_enums import (
-    BtnLabel,
-    LabelStr,
-    LogStr,
-    Tcss,
-    ValidatorName,
-    WriteCmd,
-)
+from chezmoi_mousse.str_enums import BtnLabel, WriteCmd
 
 if TYPE_CHECKING:
     from textual import getters

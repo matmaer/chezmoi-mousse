@@ -9,8 +9,9 @@ from textual.reactive import reactive
 from textual.widgets import Static, TabPane
 
 from chezmoi_mousse.adapters import parsers
+from chezmoi_mousse.core.str_enums import ColorVar as Cv, LogStr
 from chezmoi_mousse.gui.common.widgets import CmdResultCollapsible
-from chezmoi_mousse.str_enums import BtnLabel, ColorVar as Cv, LogStr, ReadCmd
+from chezmoi_mousse.str_enums import BtnLabel, ReadCmd
 
 if TYPE_CHECKING:
     from textual import getters

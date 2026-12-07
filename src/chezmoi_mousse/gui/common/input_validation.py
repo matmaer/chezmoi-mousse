@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 
 from textual.validation import URL, Failure, ValidationResult, Validator
 
-from chezmoi_mousse.str_enums import UrlLibScheme
+from chezmoi_mousse.core.str_enums import UrlLibScheme
 
 __all__ = [
     "GuessHttps",

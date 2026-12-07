@@ -23,6 +23,15 @@ from chezmoi_mousse.adapters.process import (
 from chezmoi_mousse.cached_cmd_results import CachedCommands
 from chezmoi_mousse.chezmoi_paths import ChezmoiTreePaths
 from chezmoi_mousse.core.models import DynamicCmd
+from chezmoi_mousse.core.str_enums import (
+    BindingAction,
+    BindingDescription,
+    Chars,
+    Crash,
+    LogStr,
+    StatusCode,
+    WorkerGroup,
+)
 from chezmoi_mousse.debug.debug_tab import DebugLog, DebugTab
 from chezmoi_mousse.gui.common.actionables import (
     DebugOpBtnGroup,
@@ -39,19 +48,7 @@ from chezmoi_mousse.gui.operate_tab import (
     RightSideVertical,
 )
 from chezmoi_mousse.gui.splash_screen import SplashScreen
-from chezmoi_mousse.str_enums import (
-    BindingAction,
-    BindingDescription,
-    BtnLabel,
-    Chars,
-    Crash,
-    InteractiveStr,
-    LogStr,
-    ReadCmd,
-    StatusCode,
-    WorkerGroup,
-    WriteCmd,
-)
+from chezmoi_mousse.str_enums import BtnLabel, InteractiveStr, ReadCmd, WriteCmd
 from chezmoi_mousse.theme import chezmoi_mousse_dark
 
 if TYPE_CHECKING:

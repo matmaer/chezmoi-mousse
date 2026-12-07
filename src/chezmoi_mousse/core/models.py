@@ -6,20 +6,21 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import BtnLabel, Crash, WriteCmd
+from chezmoi_mousse.core.str_enums import Crash
+from chezmoi_mousse.str_enums import BtnLabel, WriteCmd
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import (
+    from chezmoi_mousse.core.str_enums import (
         LabelStr,
-        ReadCmd,
         StatusCode,
         StatusCode as Sc,
         TreeName,
     )
-
+    from chezmoi_mousse.str_enums import ReadCmd
 
 __all__ = [
     "CommandResult",
+    "Crash",
     "DirData",
     "DumpConfig",
     "DynamicCmd",

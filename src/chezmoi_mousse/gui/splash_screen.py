@@ -13,8 +13,9 @@ from textual.screen import Screen
 from textual.strip import Strip
 from textual.widgets import RichLog, Static
 
+from chezmoi_mousse.core.str_enums import ColorVar as Cv, LogStr, Tcss
 from chezmoi_mousse.gui.common.ascii_constants import SPLASH_ASCII
-from chezmoi_mousse.str_enums import ColorVar as Cv, LogStr, ReadCmd, Tcss, WriteCmd
+from chezmoi_mousse.str_enums import ReadCmd, WriteCmd
 
 if TYPE_CHECKING:
     from textual import getters

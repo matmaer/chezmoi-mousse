@@ -26,7 +26,8 @@ from platformdirs import (
 
 from chezmoi_mousse import store
 from chezmoi_mousse.core.models import DirData, IterDirResult, NodeData
-from chezmoi_mousse.str_enums import Crash, PathFilters, Settings
+from chezmoi_mousse.core.str_enums import Crash
+from chezmoi_mousse.str_enums import PathFilters, Settings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

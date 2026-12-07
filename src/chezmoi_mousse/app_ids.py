@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse.str_enums import ContainerName, TreeName
+from chezmoi_mousse.core.str_enums import ContainerName, TreeName
 
 if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import BtnLabel

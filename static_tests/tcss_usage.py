@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from static_tests._ast_nodes import format_issues
 
-from chezmoi_mousse.str_enums import Tcss
+from chezmoi_mousse.core.str_enums import Tcss
 
 if TYPE_CHECKING:
     from static_tests._ast_nodes import NodeData, NodeDb

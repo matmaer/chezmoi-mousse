@@ -9,8 +9,9 @@ from textual.reactive import reactive
 from textual.widgets import DataTable, Static
 
 from chezmoi_mousse.adapters import parsers
+from chezmoi_mousse.core.str_enums import Chars, ColorVar, LabelStr, Tcss
 from chezmoi_mousse.gui.common.widgets import TruthItem
-from chezmoi_mousse.str_enums import Chars, ColorVar, LabelStr, ReadCmd, Tcss
+from chezmoi_mousse.str_enums import ReadCmd
 
 if TYPE_CHECKING:
     from pathlib import Path

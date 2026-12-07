@@ -1,7 +1,7 @@
 import random
 from pathlib import Path
 
-from chezmoi_mousse.str_enums import ProblemChars
+from chezmoi_mousse.core.str_enums import ProblemChars
 
 rng = random.Random(42)
 words = ["lorem", "ipsum", "dolor", "sit", "amet", "consectetur", "adipiscing", "elit"]

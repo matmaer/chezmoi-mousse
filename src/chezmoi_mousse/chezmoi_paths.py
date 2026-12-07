@@ -5,14 +5,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from chezmoi_mousse import path_funcs, store
-from chezmoi_mousse.core.models import DirData, IterDirResult, NodeData
-from chezmoi_mousse.str_enums import Crash
+from chezmoi_mousse.core.models import Crash, DirData, IterDirResult, NodeData
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import StatusCode as Sc
+    from chezmoi_mousse.core.str_enums import StatusCode as Sc
 
 __all__ = ["ChezmoiTreePaths", "CmPathChanges"]
-
 
 type NodeDict = dict[Path, NodeData]
 
