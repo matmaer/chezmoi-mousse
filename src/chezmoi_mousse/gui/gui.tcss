@@ -232,8 +232,8 @@ Button {
     border-bottom: inner $primary-muted;
 
     &:hover {
-      text-style: bold;
-      color: $foreground;
+      text-style: none;
+      color: $text-accent;
     }
   }
 
@@ -322,7 +322,6 @@ LogsTab>ScrollableContainer {
 Collapsible {
   border-top: none;
   padding: 0;
-  scrollbar-gutter: stable;
 
   &>Contents {
     border-bottom: inner $surface;
@@ -358,13 +357,14 @@ Input {
   background: $surface;
   background-tint: $surface;
   color: $foreground;
-  border: thick $surface-lighten-2;
+  border: thick $surface-lighten-1;
+  border-left: dashed $surface-lighten-1;
   width: 1fr;
-  height: 4;
+  height: 3;
 
   &:focus {
     border: none;
-    border: outer $surface-lighten-3;
+    border: thick $surface-lighten-3;
   }
 
   &>.input--cursor {
@@ -380,33 +380,41 @@ Input {
     color: $text-disabled;
   }
 
-  &.invalid_input {
-    border: outer $error 30%;
+  &.-invalid {
+    border: thick $error 30%;
 
     &:focus {
-      border: outer $error 50%;
+      border: thick $error 50%;
     }
   }
 
-  &.valid_input {
-    border: outer $success 30%;
+  &.-valid {
+    border: thick $success 30%;
 
     &:focus {
-      border: outer $success 50%;
+      border: thick $success 50%;
     }
   }
 }
 
-InitTab>Vertical {
-  &InitGrid>Grid {
+InitTab {
+  &>InitGrid {
     grid-size: 2 2;
     grid-columns: auto 1fr;
-    grid-rows: 4 auto;
+    grid-rows: 3 100%;
 
     &>RadioSet {
+      layout: horizontal;
       border: thick $surface-lighten-2;
-      height: 4;
-      padding-left: 3;
+      border-right: dashed $surface-lighten-2;
+      height: 3;
+      padding-left: 1;
+    }
+
+    &>InitSwitchGroup {
+      &>:first-child {
+        border-top: wide $surface-lighten-2;
+      }
     }
 
     &>Static {
@@ -419,11 +427,26 @@ InitTab>Vertical {
 ItemGrid,
 Grid {
   grid-gutter: 0 1;
+  min-width: 10;
 
   &DebugOpBtnGroup {
     align: center bottom;
     grid-size: 3 1;
     height: 3;
+  }
+
+  &GoToOtherTab {
+    grid-gutter: 2;
+    background: $surface;
+    background-tint: $surface;
+    align: center bottom;
+    content-align: center bottom;
+    grid-size: 3 1;
+    grid-columns: auto 1fr 1fr;
+    border-top: inner $surface;
+    border-bottom: wide $surface;
+    height: auto;
+    padding: 0 1;
   }
 
   &NavBtnVertical {
@@ -494,6 +517,15 @@ RadioSet {
     background: $panel-darken-1;
     background-tint: $panel-darken-1;
   }
+
+  &:focus {
+    &>RadioButton.-selected {
+      &>.toggle--label {
+        color: $text-success;
+        text-style: bold;
+      }
+    }
+  }
 }
 
 RichLog {
@@ -530,18 +562,16 @@ Static {
     background: $panel;
     border-bottom: inner $panel;
     color: $text-success;
-    width: 1fr;
   }
 
   &.slim_green_label {
-    border-bottom: inner $panel;
     background-tint: $panel;
     background: $panel;
+    border-bottom: inner $panel;
     color: $text-success;
   }
 
   &.green_label {
-    margin-right: 1;
     width: auto;
   }
 

@@ -5,15 +5,9 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import (
-    Grid,
-    HorizontalGroup,
-    ItemGrid,
-    ScrollableContainer,
-    VerticalGroup,
-)
+from textual.containers import Grid, ScrollableContainer, VerticalGroup
 from textual.reactive import reactive
-from textual.widgets import Button, Checkbox, Collapsible, Static, TabPane
+from textual.widgets import Button, Checkbox, Collapsible, Label, Static, TabPane
 
 from chezmoi_mousse.core.str_enums import (
     ColorVar,
@@ -61,6 +55,7 @@ class OpHistory(Collapsible):
         super().__init__(
             *(EmptyHatch(LabelStr.no_cmd_history), ScrollableContainer()),
             title=f"[${ColorVar.text_success}]{'Operation History'}[/]",
+            collapsed=False,
         )
 
     def on_mount(self) -> None:
@@ -259,6 +254,7 @@ class ReadyToRun(VerticalGroup):
         yield PathsInScope()
         yield InitContext()
         yield SelectPaths()
+        yield Static(markup=False, classes=Tcss.green_label)
         yield Button(LabelStr.not_set, classes=Tcss.operate_btn)
 
     def on_mount(self) -> None:
@@ -307,19 +303,16 @@ class ReadyToRun(VerticalGroup):
         self.display = True
 
 
-class GoToOtherTab(HorizontalGroup):
+class GoToOtherTab(Grid):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
 
     data: reactive[InteractiveData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        yield ItemGrid(
-            Static(LabelStr.select_operation, markup=False, classes=Tcss.green_label),
-            Button(label=BtnLabel.go_to_operate, classes=Tcss.horizontal_nav_btn),
-            Button(label=BtnLabel.go_to_init, classes=Tcss.horizontal_nav_btn),
-            min_column_width=len(BtnLabel.go_to_operate) + 2,
-        )
+        yield Label(LabelStr.select_operation, classes=Tcss.green_label)
+        yield Button(label=BtnLabel.go_to_operate, classes=Tcss.horizontal_nav_btn)
+        yield Button(label=BtnLabel.go_to_init, classes=Tcss.horizontal_nav_btn)
 
 
 class InteractiveTab(TabPane):

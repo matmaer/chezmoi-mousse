@@ -131,7 +131,7 @@ class InitSwitchGroup(VerticalGroup):
 
     def on_mount(self) -> None:
         self.add_class(Tcss.switch_group)
-        self.chezmoi_guess = self.query_one(LabelStr.chezmoi_guess.q, Switch)
+        self.guess = self.query_one(LabelStr.chezmoi_guess.q, Switch)
         self.exclude_always = self.query_one(LabelStr.exclude_always.q, Switch)
         self.exclude_encrypted = self.query_one(LabelStr.exclude_encrypted.q, Switch)
         self.exclude_scripts = self.query_one(LabelStr.exclude_scripts.q, Switch)
