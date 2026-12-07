@@ -13,6 +13,7 @@ from textual.containers import Horizontal, ScrollableContainer, Vertical
 from textual.widgets import Button, ContentSwitcher, RichLog, Static, TabPane
 
 from chezmoi_mousse import store
+from chezmoi_mousse.adapters import parsers
 from chezmoi_mousse.debug.test_paths import TestPaths
 from chezmoi_mousse.gui.common.actionables import DebugOpBtnGroup, NavBtnVertical
 from chezmoi_mousse.str_enums import BtnLabel, ColorVar, Crash, LabelStr, LogStr, Tcss
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
 __all__ = ["DebugLog", "DebugTab"]
 
 
-ENV_KEYS_TO_SHOW = {
+ENV_KEYS_TO_SHOW: set[str] = {
     "CHEZMOI_MOUSSE_PILOT_MODE",
     "COLORTERM",
     "DESKTOP_SESSION",
@@ -52,9 +53,15 @@ ENV_KEYS_TO_SHOW = {
 }
 
 
-class _RichLogger(RichLog):
+class DebugLog(RichLog):
     if TYPE_CHECKING:
         app = getters.app(ChezmoiGui)
+
+    def __init__(self) -> None:
+        super().__init__(id="aoeuaoeuaoeuaoeu", markup=True, max_lines=10000, wrap=True)
+
+    def on_mount(self) -> None:
+        self.write_ready(LogStr.debug_log_initialized)
 
     def _get_log_line(self, msg: str, color: ColorVar) -> str:
         log_time = f"[[green]{datetime.now().strftime('%H:%M:%S')}[/]]"
@@ -79,14 +86,6 @@ class _RichLogger(RichLog):
 
     def write_warning(self, message: str) -> None:
         self.write(self._get_log_line(message, ColorVar.text_warning))
-
-
-class DebugLog(_RichLogger):
-    def __init__(self) -> None:
-        super().__init__(markup=True, max_lines=10000, wrap=True)
-
-    def on_mount(self) -> None:
-        self.write_ready(LogStr.debug_log_initialized)
 
     def write_text_block(self, message: str) -> None:
         color = self.app.theme_variables[ColorVar.foreground_darken_2]
@@ -173,13 +172,19 @@ class DebugLog(_RichLogger):
             self.write_text_block(f"{e}")
 
 
-class TestPathsStatic(Static): ...
+class ColorVarStatic(Static): ...
 
 
 class DevContainerStatic(Static): ...
 
 
-class ColorVarStatic(Static): ...
+class DomNodeStatic(Static): ...
+
+
+class EnvVarStatic(Static): ...
+
+
+class TestPathsStatic(Static): ...
 
 
 class DebugTab(TabPane):
@@ -193,12 +198,8 @@ class DebugTab(TabPane):
     current_rss_mb = 0
 
     op_btn_map: ClassVar[dict[BtnLabel, tuple[BtnLabel, ...]]] = {
-        BtnLabel.dev_container: (
-            BtnLabel.next_commit,
-            BtnLabel.next_repo,
-            BtnLabel.purge,
-        ),
-        BtnLabel.test_paths: (
+        BtnLabel.debug_dev: (BtnLabel.next_commit, BtnLabel.next_repo, BtnLabel.purge),
+        BtnLabel.debug_test_paths: (
             BtnLabel.list_paths,
             BtnLabel.create_diffs,
             BtnLabel.create_paths,
@@ -209,70 +210,58 @@ class DebugTab(TabPane):
             BtnLabel.start_auto_log,
             BtnLabel.stop_auto_log,
         ),
-        BtnLabel.dom_nodes: (),
-        BtnLabel.env_vars: (),
-        BtnLabel.colors: (),
+        BtnLabel.debug_dom_nodes: (),
+        BtnLabel.debug_env_vars: (),
+        BtnLabel.debug_colors: (),
     }
 
     def compose(self) -> ComposeResult:
         with Horizontal():
             yield NavBtnVertical(labels=tuple(self.op_btn_map))
-            with ContentSwitcher(initial=store.debug_ids.container.dev_container):
-                yield Vertical(
-                    Static(LabelStr.dev_container, classes=Tcss.main_label),
-                    ScrollableContainer(
-                        DevContainerStatic(str(store.HOME_DIR), classes=Tcss.info)
-                    ),
-                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.dev_container]),
+            with (
+                Vertical(
+                    Static(BtnLabel.debug_dev.main_label, classes=Tcss.main_label)
+                ),
+                ContentSwitcher(initial=store.debug_ids.container.dev_container),
+            ):
+                yield ScrollableContainer(
+                    DevContainerStatic(str(store.HOME_DIR), classes=Tcss.info),
+                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.debug_dev]),
                     id=store.debug_ids.container.dev_container,
                 )
-                yield Vertical(
-                    Static(BtnLabel.test_paths, classes=Tcss.main_label),
-                    ScrollableContainer(TestPathsStatic(classes=Tcss.info)),
-                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.test_paths]),
+                yield ScrollableContainer(
+                    TestPathsStatic(classes=Tcss.info),
+                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.debug_test_paths]),
                     id=store.debug_ids.container.test_paths,
                 )
-                yield Vertical(
-                    Static(BtnLabel.debug_log, classes=Tcss.main_label),
+                yield ScrollableContainer(
                     DebugLog(),
+                    DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.debug_log]),
                     id=store.debug_ids.container.debug_log,
                 )
-                yield Vertical(
-                    Static(BtnLabel.dom_nodes, classes=Tcss.main_label),
-                    RichLog(
-                        id=store.debug_ids.richlog.dom_nodes,
-                        highlight=True,
-                        auto_scroll=False,
-                    ),
+                yield ScrollableContainer(
+                    DomNodeStatic(LabelStr.not_set, classes=Tcss.surface),
                     id=store.debug_ids.container.dom_nodes,
                 )
-                yield Vertical(
-                    Static(LabelStr.env_vars, classes=Tcss.main_label),
-                    RichLog(
-                        id=store.debug_ids.richlog.env_vars,
-                        highlight=True,
-                        auto_scroll=False,
-                    ),
+                yield ScrollableContainer(
+                    EnvVarStatic(classes=Tcss.surface),
                     id=store.debug_ids.container.env_vars,
                 )
                 yield ScrollableContainer(
-                    Static(LabelStr.colors, classes=Tcss.main_label),
-                    ColorVarStatic(LabelStr.not_set, markup=True),
+                    ColorVarStatic(LabelStr.not_set, markup=True, classes=Tcss.surface),
                     id=store.debug_ids.container.color_vars,
                 )
 
     def on_mount(self) -> None:
-        self.debug_log = self.query_exactly_one(DebugLog)
+        container = self.query_one(
+            store.debug_ids.container.debug_log_q, ScrollableContainer
+        )
+        self.debug_log = container.query_exactly_one(DebugLog)
         if psutil is not None:
             self.process = psutil.Process(os.getpid())
             self.previous_rss = self.process.memory_info().rss / self.MiB
             self.peak_rss_mb = self.process.memory_info().rss / self.MiB
             self.current_rss_mb = self.process.memory_info().rss / self.MiB
-
-            debug_log_view = self.query_one(store.debug_ids.container.debug_log_q)
-            debug_log_view.mount(
-                DebugOpBtnGroup(labels=tuple(self.op_btn_map[BtnLabel.debug_log]))
-            )
             self.auto_log_timer = self.set_interval(
                 name="auto_log", interval=2, callback=self._log_mem_usage
             )
@@ -281,13 +270,14 @@ class DebugTab(TabPane):
             self.debug_log.write_app_log_msg(
                 f"Pre-init memory peak: {self.peak_rss_mb:5.2f} MiB"
             )
+        else:
+            container.query_exactly_one(DebugOpBtnGroup).display = False
 
         self.test_paths = TestPaths()
         all_buttons = self.query(Button).results()
         flat_btn_group = self.query_exactly_one(NavBtnVertical)
         self.cs_buttons = flat_btn_group.query(Button).results()
         self.op_buttons = [b for b in all_buttons if b not in self.cs_buttons]
-        self.switcher = self.query_exactly_one(ContentSwitcher)
         self.test_paths_static = self.query_exactly_one(TestPathsStatic)
         self.test_paths_static.update(self.test_paths.report_test_paths())
         self.app.call_later(self._log_dom_nodes)
@@ -303,16 +293,17 @@ class DebugTab(TabPane):
         dev_container_static.update("\n".join(text))
 
     def _log_env_vars(self) -> None:
-        env_var_logger = self.query_one(store.debug_ids.richlog.env_vars_q, RichLog)
-        env_var_logger.write(
-            "\n".join(
-                f"{k}: {v}"
-                for k, v in os.environ.items()
-                if k in ENV_KEYS_TO_SHOW
-                or "chezmoi" in k.lower()
-                or "textual" in k.lower()
-            )
+        ENV_KEYS_TO_SHOW.remove("PATH")
+        path_value = os.environ.get("PATH", "No PATH environment variable found")
+        paths = path_value.split(os.pathsep)
+        path_var_str = "PATH:" + "\nPATH:".join(paths) + "\n\n"
+        env_var_str = "\n".join(
+            f"{k}: {v}"
+            for k, v in os.environ.items()
+            if k in ENV_KEYS_TO_SHOW or "chezmoi" in k.lower() or "textual" in k.lower()
         )
+        content = parsers.highlight_string(path_var_str + env_var_str, lang="ini")
+        self.query_exactly_one(EnvVarStatic).update(content)
 
     def _set_color_var_info(self) -> None:
         self.color_var_static = self.query_exactly_one(ColorVarStatic)
@@ -381,48 +372,63 @@ class DebugTab(TabPane):
 
     @work(description="Log DOM nodes")
     async def _log_dom_nodes(self) -> None:
-        # App dom nodes
-        dom_node_logger = self.query_one(store.debug_ids.richlog.dom_nodes_q, RichLog)
+        to_log: list[str] = []
+
         app_nodes = list(self.app.walk_children())
-        dom_node_logger.write(f"self.app DOMNode count: {len(app_nodes)}\n")
+        to_log.append(f"self.app DOMNode count: {len(app_nodes)}\n")
+
         app_nodes_with_id = [item for item in app_nodes if item.id is not None]
-        app_nodes_without_id = [item for item in app_nodes if item.id is None]
-        dom_node_logger.write(f"DOMNodes with id: {len(app_nodes_with_id)}")
+        to_log.append(f"DOMNodes with id: {len(app_nodes_with_id)}")
         for item in sorted(app_nodes_with_id, key=str):
-            dom_node_logger.write(f"{item}")
-        dom_node_logger.write(f"\nDOMNodes without id: {len(app_nodes_without_id)}")
+            to_log.append(f"{item}")
+
+        app_nodes_without_id = [item for item in app_nodes if item.id is None]
+        to_log.append(f"\nDOMNodes without id: {len(app_nodes_without_id)}")
         for item in sorted(app_nodes_without_id, key=str):
-            dom_node_logger.write(f"{item}")
-        # Screen dom nodes
+            to_log.append(f"{item}")
+
         screen_nodes = list(self.screen.walk_children())
-        dom_node_logger.write(f"\nself.screen DOMNode count: {len(screen_nodes)}\n")
+        to_log.append(f"\nself.screen DOMNode count: {len(screen_nodes)}\n")
+
         screen_nodes_with_id = [item for item in screen_nodes if item.id is not None]
-        screen_nodes_without_id = [item for item in screen_nodes if item.id is None]
-        dom_node_logger.write(f"DOMNodes with id: {len(screen_nodes_with_id)}")
+        to_log.append(f"DOMNodes with id: {len(screen_nodes_with_id)}")
         for item in sorted(screen_nodes_with_id, key=str):
-            dom_node_logger.write(f"{item}")
-        dom_node_logger.write(f"\nDOMNodes without id: {len(screen_nodes_without_id)}")
+            to_log.append(f"{item}")
+
+        screen_nodes_without_id = [item for item in screen_nodes if item.id is None]
+        to_log.append(f"\nDOMNodes without id: {len(screen_nodes_without_id)}")
         for item in sorted(screen_nodes_without_id, key=str):
-            dom_node_logger.write(f"{item}")
+            to_log.append(f"{item}")
+
+        to_log_highlighted = parsers.highlight_string("\n".join(to_log))
+        self.query_exactly_one(DomNodeStatic).update(to_log_highlighted)
 
     @on(Button.Pressed)
     def switch_content(self, event: Button.Pressed) -> None:
         event.stop()
+        switcher = self.query_exactly_one(ContentSwitcher)
         label_str = str(event.button.label)
         btn_enum = BtnLabel(label_str)
-        if btn_enum in self.op_btn_map:
-            if btn_enum == BtnLabel.dev_container:
-                self.switcher.current = store.debug_ids.container.dev_container
-            elif btn_enum == BtnLabel.test_paths:
-                self.switcher.current = store.debug_ids.container.test_paths
+        main_label = self.query_one(Tcss.main_label.q, Static)
+        if btn_enum in [*self.op_btn_map]:
+            if btn_enum == BtnLabel.debug_dev:
+                switcher.current = store.debug_ids.container.dev_container
+                main_label.update(BtnLabel.debug_dev.main_label)
+            elif btn_enum == BtnLabel.debug_test_paths:
+                switcher.current = store.debug_ids.container.test_paths
+                main_label.update(BtnLabel.debug_test_paths.main_label)
             elif btn_enum == BtnLabel.debug_log:
-                self.switcher.current = store.debug_ids.container.debug_log
-            elif btn_enum == BtnLabel.dom_nodes:
-                self.switcher.current = store.debug_ids.container.dom_nodes
-            elif btn_enum == BtnLabel.env_vars:
-                self.switcher.current = store.debug_ids.container.env_vars
-            elif btn_enum == BtnLabel.colors:
-                self.switcher.current = store.debug_ids.container.color_vars
+                switcher.current = store.debug_ids.container.debug_log
+                main_label.update(BtnLabel.debug_log.main_label)
+            elif btn_enum == BtnLabel.debug_dom_nodes:
+                switcher.current = store.debug_ids.container.dom_nodes
+                main_label.update(BtnLabel.debug_dom_nodes.main_label)
+            elif btn_enum == BtnLabel.debug_env_vars:
+                switcher.current = store.debug_ids.container.env_vars
+                main_label.update(BtnLabel.debug_env_vars.main_label)
+            elif btn_enum == BtnLabel.debug_colors:
+                switcher.current = store.debug_ids.container.color_vars
+                main_label.update(BtnLabel.debug_colors.main_label)
 
         elif btn_enum in self.op_btn_map[BtnLabel.debug_log]:
             if btn_enum is BtnLabel.log_memory:

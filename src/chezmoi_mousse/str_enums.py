@@ -18,7 +18,6 @@ __all__ = [
     "PathFilters",
     "ProblemChars",
     "ReadCmd",
-    "RichLogName",
     "Settings",
     "StatusCode",
     "Tcss",
@@ -116,12 +115,12 @@ class BtnLabel(StrEnum):
     template_data = "Template Data"
 
     # Debug tab flat button labels
-    dev_container = "Dev Container"
-    test_paths = "Test Paths"
+    debug_dev = "Dev Container"
+    debug_test_paths = "Test Paths"
     debug_log = "Debug Log"
-    dom_nodes = "DOM Nodes"
-    env_vars = "Env Vars"
-    colors = "Colors"
+    debug_dom_nodes = "DOM Nodes"
+    debug_env_vars = "Env Vars"
+    debug_colors = "Colors"
 
     # debug tab operate buttons
     next_commit = "Next Commit"
@@ -174,6 +173,20 @@ class BtnLabel(StrEnum):
             BtnLabel.chezmoi_forget: WriteCmd.dry_forget,
             BtnLabel.chezmoi_destroy: WriteCmd.dry_destroy,
         }
+        return map[self]
+
+    @property
+    def main_label(self) -> str:
+        map = {
+            BtnLabel.debug_dev: "Development Container",
+            BtnLabel.debug_dom_nodes: "DOM Nodes",
+            BtnLabel.debug_log: "Debug and Memory Log",
+            BtnLabel.debug_env_vars: "Environment Variables",
+            BtnLabel.debug_dom_nodes: "DOM Nodes",
+            BtnLabel.debug_colors: "Colors from Theme and ColorVar StrEnum class",
+        }
+        if self not in map:
+            return self.value
         return map[self]
 
     @property
@@ -250,11 +263,6 @@ class LabelStr(StrEnum):
     dump_config_output = "Dump Config Output"
     ignored_output = "Ignored Output"
     template_data_output = "Chezmoi Data Output"
-
-    # Debug tab
-    dev_container = "Development Container"
-    env_vars = "Environment Variables"
-    colors = "Colors from ColorVar StrEnum class"
 
     # Interactive tab
     select_operation = "Select an operation ->"
@@ -441,12 +449,6 @@ class ProblemChars(StrEnum):
     COMBINING = "\u0301"
     VARSEL = "\ufe0f"
     ZWS = "\u200b"
-
-
-class RichLogName(StrEnum):
-    debug_logger = auto()
-    dom_node_logger = auto()
-    env_var_logger = auto()
 
 
 class Settings(Enum):

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from chezmoi_mousse.str_enums import ContainerName, RichLogName, TreeName
+from chezmoi_mousse.str_enums import ContainerName, TreeName
 
 if TYPE_CHECKING:
     from chezmoi_mousse.str_enums import BtnLabel
@@ -14,14 +14,10 @@ class AppIds:
     def __init__(self, tab_label: BtnLabel) -> None:
         self.tab_label = tab_label
         self.container = _ContainerIds(self)
-        self.richlog = _RichLogIds(self)
         self.tree = _TreeIds(self)
 
     def container_id(self, qid: str = "", *, name: ContainerName) -> str:
         return f"{qid}{self.tab_label.name}_{name.name}_id"
-
-    def richlog_id(self, qid: str = "", *, richlog: RichLogName) -> str:
-        return f"{qid}{self.tab_label.name}_{richlog.name}_id"
 
     def tree_id(self, qid: str = "", *, tree_name: TreeName) -> str:
         return f"{qid}{self.tab_label.name}_{tree_name.name}_tree_id"
@@ -32,6 +28,7 @@ class _ContainerIds:
         self.cat_config: str = ids.container_id(name=ContainerName.cat_config)
         self.color_vars: str = ids.container_id(name=ContainerName.color_vars)
         self.debug_log: str = ids.container_id(name=ContainerName.debug_log)
+        self.debug_log_q: str = f"#{self.debug_log}"
         self.dev_container: str = ids.container_id(name=ContainerName.dev_container)
         self.diagram: str = ids.container_id(name=ContainerName.diagram)
         self.doctor: str = ids.container_id(name=ContainerName.doctor)
@@ -41,15 +38,6 @@ class _ContainerIds:
         self.env_vars: str = ids.container_id(name=ContainerName.env_vars)
         self.template_data: str = ids.container_id(name=ContainerName.template_data)
         self.test_paths: str = ids.container_id(name=ContainerName.test_paths)
-
-
-class _RichLogIds:
-    def __init__(self, ids: AppIds) -> None:
-        self.debug: str = ids.richlog_id(richlog=RichLogName.debug_logger)
-        self.dom_nodes: str = ids.richlog_id(richlog=RichLogName.dom_node_logger)
-        self.dom_nodes_q: str = f"#{self.dom_nodes}"
-        self.env_vars: str = ids.richlog_id(richlog=RichLogName.env_var_logger)
-        self.env_vars_q: str = f"#{self.env_vars}"
 
 
 class _TreeIds:

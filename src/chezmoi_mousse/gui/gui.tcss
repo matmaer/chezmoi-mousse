@@ -276,6 +276,10 @@ CollapsibleTitle {
   }
 }
 
+ContentSwitcher {
+  height: 1fr;
+}
+
 Footer {
   background-tint: $panel;
   background: $panel;
@@ -451,7 +455,9 @@ Static {
   &.surface {
     background: $surface;
     background-tint: $surface;
-    padding: 1;
+    border-bottom: inner $surface;
+    border-top: inner $surface;
+    padding: 0 1;
   }
 
   &.info {
