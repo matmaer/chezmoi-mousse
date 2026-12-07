@@ -278,12 +278,13 @@ class LabelStr(StrEnum):
     radio_ssh_mode = "chezmoi --ssh"
     chezmoi_guess = "Chezmoi Guess"
     init_purge = "Init Purge"
-    update_dest_dir = "Update the Destination Directory"
+    init_apply = "Update the destDir"
     include_data = "Include Existing Template Data"
     exclude_encrypted = "Exclude Encrypted"
     exclude_scripts = "Exclude Scripts"
     exclude_always = "Exclude Scripts that Always Run"
     exclude_symlinks = "Exclude Symbolic links"
+    one_shot = "Run in one-shot mode"
 
     # Operate tab main Static label text
     dest_dir = "Destination Directory"
