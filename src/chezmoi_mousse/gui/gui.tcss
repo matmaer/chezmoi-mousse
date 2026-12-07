@@ -101,6 +101,13 @@ EmptyHatch {
   }
 }
 
+LogsTab {
+  border-top: outer $panel;
+  border-left: outer $panel;
+  border-right: outer $panel;
+  padding-bottom: 1;
+}
+
 NavBtnVertical {
   padding-right: 1;
   width: 17;
