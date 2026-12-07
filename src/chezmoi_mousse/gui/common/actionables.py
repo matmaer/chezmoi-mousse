@@ -89,17 +89,6 @@ class DebugOpBtnGroup(Grid):
                 btn.disabled = True
 
 
-class _SwitchWithLabel(HorizontalGroup):
-    def __init__(self, switch_label: LabelStr, initial_state: bool) -> None:
-        super().__init__()
-        self.switch_label = switch_label
-        self.initial_state = initial_state
-
-    def compose(self) -> ComposeResult:
-        yield Switch(id=self.switch_label.name, value=self.initial_state)
-        yield Label(self.switch_label)
-
-
 class TreeBtnGrid(Grid):
     def compose(self) -> ComposeResult:
         yield Button(label=Chars.expand, tooltip="expand leaves", classes=Tcss.tree_btn)
@@ -117,16 +106,44 @@ class TreeBtnGrid(Grid):
                 self.collapse_btn = btn
 
 
+############################
+# Switch with Label groups #
+############################
+
+
+class _SwitchWithLabel(HorizontalGroup):
+    def __init__(self, switch_label: LabelStr, initial_state: bool) -> None:
+        super().__init__()
+        self.switch_label = switch_label
+        self.initial_state = initial_state
+
+    def compose(self) -> ComposeResult:
+        yield Switch(id=self.switch_label.name, value=self.initial_state)
+        yield Label(self.switch_label)
+
+
 class InitSwitchGroup(VerticalGroup):
+    def compose(self) -> ComposeResult:
+        for switch_label in self.default_on:
+            yield _SwitchWithLabel(switch_label, initial_state=True)
+        for switch_label in self.default_off:
+            yield _SwitchWithLabel(switch_label, initial_state=False)
+
+    def on_mount(self) -> None:
+        self.add_class(Tcss.switch_group)
+        self.chezmoi_guess = self.query_one(LabelStr.chezmoi_guess.q, Switch)
+        self.exclude_always = self.query_one(LabelStr.exclude_always.q, Switch)
+        self.exclude_encrypted = self.query_one(LabelStr.exclude_encrypted.q, Switch)
+        self.exclude_scripts = self.query_one(LabelStr.exclude_scripts.q, Switch)
+        self.exclude_symlinks = self.query_one(LabelStr.exclude_symlinks.q, Switch)
+        self.include_data = self.query_one(LabelStr.include_data.q, Switch)
+        self.init_apply = self.query_one(LabelStr.init_apply.q, Switch)
+        self.init_purge = self.query_one(LabelStr.init_purge.q, Switch)
+        self.one_shot = self.query_one(LabelStr.one_shot.q, Switch)
+
     @property
     def default_on(self) -> list[LabelStr]:
-        return [
-            LabelStr.chezmoi_guess,
-            LabelStr.one_shot,
-            LabelStr.init_apply,
-            LabelStr.exclude_symlinks,
-            LabelStr.include_data,
-        ]
+        return [LabelStr.chezmoi_guess, LabelStr.init_apply, LabelStr.exclude_symlinks]
 
     @property
     def default_off(self) -> list[LabelStr]:
@@ -138,12 +155,6 @@ class InitSwitchGroup(VerticalGroup):
             LabelStr.init_purge,
             LabelStr.one_shot,
         ]
-
-    def compose(self) -> ComposeResult:
-        for switch_label in self.default_on:
-            yield _SwitchWithLabel(switch_label, initial_state=True)
-        for switch_label in self.default_off:
-            yield _SwitchWithLabel(switch_label, initial_state=False)
 
     @on(Switch.Changed)
     def handle_tree_switches(self, event: Switch.Changed) -> None:
@@ -177,6 +188,7 @@ class TreeSwitchGroup(VerticalGroup):
             yield _SwitchWithLabel(switch_label, initial_state=False)
 
     def on_mount(self) -> None:
+        self.add_class(Tcss.switch_group)
         self.show_unchanged = self.query_one(LabelStr.show_unchanged.q, Switch)
         self.show_unmanaged = self.query_one(LabelStr.show_unmanaged.q, Switch)
         self.extended_view = self.query_one(LabelStr.extended_view.q, Switch)

@@ -152,7 +152,7 @@ class LabelStr(StrEnum):
     include_data = "Include Existing Template Data"
     exclude_encrypted = "Exclude Encrypted"
     exclude_scripts = "Exclude Scripts"
-    exclude_always = "Exclude Scripts that Always Run"
+    exclude_always = "Exclude Always Run Scripts"
     exclude_symlinks = "Exclude Symbolic links"
     one_shot = "Run in one-shot mode"
 
@@ -312,6 +312,7 @@ class Tcss(StrEnum):
     op_modal_collapsible = auto()
     select_all_checkbox = auto()
     splash_log = auto()
+    switch_group = auto()
     surface = auto()
 
     @property

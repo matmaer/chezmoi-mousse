@@ -94,7 +94,7 @@ class GitLogView(Vertical):
 
     def compose(self) -> ComposeResult:
         yield Static(markup=False, classes=Tcss.slim_blue_label)
-        yield DataTable[str](show_cursor=False, fixed_rows=1)
+        yield DataTable[str](show_cursor=False)
 
     def on_mount(self) -> None:
         self.cmd_label = self.query_one(Tcss.slim_blue_label.q, Static)

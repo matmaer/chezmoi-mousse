@@ -45,12 +45,8 @@ DiffReverseView {
   }
 
   &>RightSideVertical {
-    width: 25;
+    width: 24;
     height: 1fr;
-
-    &>RadioSet {
-      border-bottom: inner $surface;
-    }
   }
 }
 
@@ -71,9 +67,21 @@ AnimatedFade {
 DoctorTable,
 DataTable {
   height: 1fr;
-  background-tint: $background;
+  background: $surface;
+  background-tint: $surface;
+  scrollbar-background: $surface;
+  scrollbar-corner-color: $surface;
 
   &>.datatable--header {
+    text-style: none;
+    background: $surface-lighten-1;
+    background-tint: $surface-lighten-1;
+  }
+
+  &>.datatable--cursor,
+  &>.datatable--hover,
+  &>.datatable--fixed,
+  &>.datatable--fixed-cursor {
     text-style: none;
     background: $surface;
     background-tint: $surface;
@@ -93,62 +101,120 @@ EmptyHatch {
 }
 
 LogsTab {
-  border-top: outer $panel;
-  border-left: outer $panel;
-  border-right: outer $panel;
-  padding-bottom: 1;
-}
+  border-top: thick $panel;
+  border-left: thick $panel;
+  border-right: thick $panel;
+  padding: 0 1 1 1;
 
-NavBtnVertical {
-  padding-right: 1;
-  width: 17;
-}
-
-SelectPaths>Collapsible {
-  &>Contents {
-    margin-top: 0;
+  NavBtnVertical {
+    padding-right: 1;
+    width: 17;
   }
 
-  Checkbox {
+  SelectPaths>Collapsible {
     background: $surface;
     background-tint: $surface;
-    border: none;
-    padding-left: 2;
-    margin-right: 1;
-    width: 1fr;
 
-    &.select_all_checkbox {
-      background: $panel;
-      background-tint: $panel;
-      border-bottom: inner $panel;
-      border-top: inner $panel;
-      padding-left: 0;
+    &>Contents {
+      margin-top: 0;
+    }
 
-      &>.toggle--button,
-      &.-on>.toggle--button,
-      &:focus>.toggle--button,
-      &>.toggle--label,
-      &:blur:hover>.toggle--label {
+    Checkbox {
+      background: $surface;
+      background-tint: $surface;
+      border: none;
+      padding-left: 2;
+      margin-right: 1;
+      width: 1fr;
+
+      &.select_all_checkbox {
         background: $panel;
         background-tint: $panel;
-      }
-
-      &:hover>.toggle--button {
         border-bottom: inner $panel;
         border-top: inner $panel;
-        background: $panel;
-        background-tint: $panel;
+        padding-left: 0;
+
+        &>.toggle--button,
+        &.-on>.toggle--button,
+        &:focus>.toggle--button,
+        &>.toggle--label,
+        &:blur:hover>.toggle--label {
+          background: $panel;
+          background-tint: $panel;
+        }
+
+        &:hover>.toggle--button {
+          border-bottom: inner $panel;
+          border-top: inner $panel;
+          background: $panel;
+          background-tint: $panel;
+        }
       }
     }
   }
 }
 
-_SwitchWithLabel {
-  background-tint: $surface-lighten-1;
-  background: $surface-lighten-1;
-  border-bottom: dashed $panel-lighten-3;
-  border-top: inner $surface-lighten-1;
-  padding-left: 2;
+.switch_group {
+  border-left: $panel-darken-1;
+  border-right: $panel-darken-1;
+  background: $panel-darken-1;
+  background-tint: $panel-darken-1;
+
+  &>HorizontalGroup {
+    &:first-child {
+      border-top: dashed $panel-lighten-2;
+    }
+
+    &:last-child {
+      border-bottom: dashed $panel-lighten-2;
+    }
+
+    &Label {
+      padding-right: 0;
+    }
+  }
+
+  &>_SwitchWithLabel {
+    border-top: none;
+    border-bottom: dashed $panel-lighten-2;
+    padding-right: 0;
+
+
+    &>Switch {
+      background-tint: $surface;
+      border: none;
+      padding: 0 1;
+
+
+      &>.switch--slider {
+        color: $error-darken-2;
+        background-tint: $background;
+      }
+
+      &.-on .switch--slider {
+        color: $success-darken-2;
+      }
+
+      &:hover {
+        &>.switch--slider {
+          color: $error;
+        }
+
+        &.-on>.switch--slider {
+          color: $success;
+        }
+      }
+
+      &:disabled {
+
+        &>.switch--slider,
+        &:hover>.switch--slider,
+        &.-on>.switch--slider {
+          color: $panel-lighten-3;
+        }
+      }
+    }
+  }
 }
 
 /***********************************/
@@ -263,6 +329,8 @@ Collapsible {
     border-top: inner $surface;
     background: $surface;
     background-tint: $surface;
+    scrollbar-background: $surface;
+    scrollbar-corner-color: $surface;
     padding: 0 1;
   }
 }
@@ -338,16 +406,7 @@ InitTab>Vertical {
     &>RadioSet {
       border: thick $surface-lighten-2;
       height: 4;
-    }
-
-    &>InitSwitchGroup {
-      border-top: dashed $panel-lighten-3;
-      background: $surface-lighten-1;
-      background-tint: $surface-lighten-1;
-
-      &>_SwitchWithLabel {
-        border-top: none;
-      }
+      padding-left: 3;
     }
 
     &>Static {
@@ -355,16 +414,7 @@ InitTab>Vertical {
       height: 1fr;
     }
   }
-
-  /* &>InitSwitchGroup {
-    border-top: wide $surface-lighten-2;
-    background: $surface-lighten-2;
-    background-tint: $surface;
-  } */
 }
-
-
-
 
 ItemGrid,
 Grid {
@@ -377,8 +427,9 @@ Grid {
   }
 
   &NavBtnVertical {
-    grid-size: 1 7;
+    grid-size: 1 6;
     grid-rows: auto;
+    width: 17;
   }
 
   &TreeBtnGrid {
@@ -426,20 +477,32 @@ Label {
 RadioSet {
   align: center middle;
   border: none;
-  background: $surface;
-  background-tint: $surface;
+  background: $panel-darken-1;
+  background-tint: $panel-darken-1;
+
+  &RadioButton {
+    border-left: $panel-darken-1;
+    border-right: $panel-darken-1;
+  }
 
   &:blur RadioButton.-selected>.toggle--label,
   &:focus RadioButton.-selected>.toggle--label {
+    border-left: $panel-darken-1;
+    border-right: $panel-darken-1;
     text-style: bold;
     color: $text-success;
-    background: $surface;
-    background-tint: $surface;
+    background: $panel-darken-1;
+    background-tint: $panel-darken-1;
   }
 }
 
-ScrollBar {
-  color: red;
+RichLog {
+  padding: 0 0 1 1;
+  background: $surface;
+  background-tint: $surface;
+  scrollbar-gutter: stable;
+  scrollbar-background: $surface;
+  scrollbar-corner-color: $surface;
 }
 
 Static {
@@ -504,40 +567,6 @@ Static {
   }
 }
 
-Switch {
-  background: $surface-lighten-1;
-  background-tint: $surface-lighten-1;
-  border: none;
-  padding-right: 1;
-
-  &>.switch--slider {
-    color: $error-darken-3;
-  }
-
-  &.-on .switch--slider {
-    color: $success-darken-2;
-  }
-
-  &:hover {
-    &>.switch--slider {
-      color: $error-darken-1;
-    }
-
-    &.-on>.switch--slider {
-      color: $success-lighten-1;
-    }
-  }
-
-  &:disabled {
-
-    &>.switch--slider,
-    &:hover>.switch--slider,
-    &.-on>.switch--slider {
-      color: $panel-lighten-3;
-    }
-  }
-}
-
 Tab {
   margin: 0 2;
 }
@@ -557,13 +586,13 @@ Toast {
 }
 
 ToggleButton {
-  background: $surface;
-  background-tint: $surface;
+  background: $panel-darken-1;
+  background-tint: $panel-darken-1;
   text-style: none;
 
   &>.toggle--button {
-    background: $surface;
-    background-tint: $surface;
+    background: $panel-darken-1;
+    background-tint: $panel-darken-1;
   }
 
   &.-on>.toggle--button {
@@ -574,14 +603,11 @@ ToggleButton {
   &:hover>.toggle--button,
   &:blur:hover>.toggle--label {
     text-style: bold;
-    background-tint: $surface;
+    background-tint: $panel-darken-1;
   }
 }
 
 Tree {
-  background: $background;
-  background-tint: $background;
-  scrollbar-gutter: stable;
   text-style: none;
 
   &>.tree--guides,
