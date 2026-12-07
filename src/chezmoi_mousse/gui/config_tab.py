@@ -3,23 +3,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from textual import on, work
-from textual.containers import (
-    Horizontal,
-    ItemGrid,
-    ScrollableContainer,
-    Vertical,
-    VerticalGroup,
-)
+from textual.containers import Horizontal, ItemGrid, ScrollableContainer, Vertical
 from textual.highlight import highlight
 from textual.reactive import reactive
-from textual.widgets import (
-    Button,
-    Collapsible,
-    ContentSwitcher,
-    Pretty,
-    Static,
-    TabPane,
-)
+from textual.widgets import Button, Collapsible, ContentSwitcher, Static, TabPane
 
 from chezmoi_mousse import store
 from chezmoi_mousse.gui.common.ascii_constants import FLOW_DIAGRAM
@@ -44,34 +31,35 @@ class CatConfigStatic(Static): ...
 class DumpConfigStatic(Static): ...
 
 
-class PrettyIgnored(Pretty): ...
+class IgnoredStatic(Static): ...
 
 
 class TemplateDataStatic(Static): ...
 
 
-class CmGitConfig(VerticalGroup):
+class CmGitConfig(Collapsible):
     def __init__(self) -> None:
-        super().__init__()
-        self.cfg_labels = [
-            LabelStr.auto_add,
-            LabelStr.auto_commit,
-            LabelStr.auto_push,
-            LabelStr.git_lfs,
-        ]
-        self.collapsible_title = f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]"
-
-    def compose(self) -> ComposeResult:
-        with (
-            Collapsible(title=self.collapsible_title, collapsed=False),
-            ItemGrid(min_column_width=len(LabelStr.auto_commit) + 8, regular=True),
-        ):
-            for label_enum in self.cfg_labels:
-                yield TruthItem(label_enum)
+        super().__init__(
+            ItemGrid(
+                min_column_width=len(LabelStr.auto_commit) + 8,
+                regular=True,
+                stretch_height=False,
+            ),
+            title=f"[${ColorVar.text_success}]{'Chezmoi git config'}[/]",
+        )
 
     def on_mount(self) -> None:
-        for label_str, value in store.cfg_dmp.get_git_cfg_dict(self.cfg_labels).items():
-            self.query_one(label_str.q, TruthItem).value = value
+        item_grid = self.query_exactly_one(ItemGrid)
+        truth_data: dict[LabelStr, bool] = {
+            LabelStr.auto_add: store.cfg_dmp.get_git_cfg_bool(LabelStr.auto_add),
+            LabelStr.auto_commit: store.cfg_dmp.get_git_cfg_bool(LabelStr.auto_commit),
+            LabelStr.auto_push: store.cfg_dmp.get_git_cfg_bool(LabelStr.auto_push),
+            LabelStr.git_lfs: store.cfg_dmp.get_git_cfg_bool(LabelStr.git_lfs),
+        }
+        widgets = [
+            TruthItem(label, badge_bool=value) for label, value in truth_data.items()
+        ]
+        item_grid.mount(*widgets)
 
 
 class ConfigTab(TabPane):
@@ -89,37 +77,33 @@ class ConfigTab(TabPane):
                     BtnLabel.diagram,
                 )
             )
-            with ContentSwitcher(initial=store.config_ids.container.doctor):
+            with (
+                Vertical(Static(BtnLabel.doctor.main_label, classes=Tcss.main_label)),
+                ContentSwitcher(initial=store.config_ids.container.doctor),
+            ):
                 yield Vertical(
-                    Static(LabelStr.doctor_output, classes=Tcss.main_label),
-                    DoctorTable(show_cursor=False),
-                    id=store.config_ids.container.doctor,
+                    DoctorTable(show_cursor=False), id=store.config_ids.container.doctor
                 )
                 yield Vertical(
-                    Static(LabelStr.cat_config_output, classes=Tcss.main_label),
+                    CatConfigStatic(LabelStr.not_set, classes=Tcss.surface),
                     CmGitConfig(),
-                    CatConfigStatic(LabelStr.not_set),
                     id=store.config_ids.container.cat_config,
                 )
-                yield Vertical(
-                    Static(LabelStr.dump_config_output, classes=Tcss.main_label),
-                    ScrollableContainer(DumpConfigStatic(LabelStr.not_set)),
+                yield ScrollableContainer(
+                    DumpConfigStatic(LabelStr.not_set, classes=Tcss.surface),
                     id=store.config_ids.container.dump_config,
                 )
-                yield Vertical(
-                    Static(LabelStr.ignored_output, classes=Tcss.main_label),
-                    ScrollableContainer(PrettyIgnored(LabelStr.not_set)),
+                yield ScrollableContainer(
+                    IgnoredStatic(LabelStr.not_set, classes=Tcss.surface),
                     id=store.config_ids.container.ignored,
                 )
-                yield Vertical(
-                    Static(LabelStr.template_data_output, classes=Tcss.main_label),
-                    ScrollableContainer(
-                        TemplateDataStatic(LabelStr.not_set, markup=False)
+                yield ScrollableContainer(
+                    TemplateDataStatic(
+                        LabelStr.not_set, markup=False, classes=Tcss.surface
                     ),
                     id=store.config_ids.container.template_data,
                 )
                 yield Vertical(
-                    Static(LabelStr.diagram, classes=Tcss.main_label),
                     Static(FLOW_DIAGRAM, classes=Tcss.flow_diagram),
                     id=store.config_ids.container.diagram,
                 )
@@ -128,18 +112,25 @@ class ConfigTab(TabPane):
     def switch_content(self, event: Button.Pressed) -> None:
         event.stop()
         switcher = self.query_exactly_one(ContentSwitcher)
+        main_label = self.query_one(Tcss.main_label.q, Static)
         if event.button.label == BtnLabel.doctor:
             switcher.current = store.config_ids.container.doctor
+            main_label.update(BtnLabel.doctor.main_label)
         elif event.button.label == BtnLabel.cat_config:
             switcher.current = store.config_ids.container.cat_config
+            main_label.update(BtnLabel.cat_config.main_label)
         elif event.button.label == BtnLabel.dump_config:
             switcher.current = store.config_ids.container.dump_config
+            main_label.update(BtnLabel.dump_config.main_label)
         elif event.button.label == BtnLabel.ignored:
             switcher.current = store.config_ids.container.ignored
+            main_label.update(BtnLabel.ignored.main_label)
         elif event.button.label == BtnLabel.template_data:
             switcher.current = store.config_ids.container.template_data
+            main_label.update(BtnLabel.template_data.main_label)
         elif event.button.label == BtnLabel.diagram:
             switcher.current = store.config_ids.container.diagram
+            main_label.update(BtnLabel.diagram.main_label)
 
     @work(description="update config tab sections")
     async def _update_widget(self, cmd_result: CommandResult) -> None:
@@ -153,7 +144,7 @@ class ConfigTab(TabPane):
             widget = self.query_exactly_one(DumpConfigStatic)
             widget.update(highlight(cmd_result.std_out, language="json"))
         elif cmd_result.cmd_enum == ReadCmd.ignored:
-            widget = self.query_exactly_one(PrettyIgnored)
+            widget = self.query_exactly_one(IgnoredStatic)
             widget.update(cmd_result.std_out)
         elif cmd_result.cmd_enum == ReadCmd.template_data:
             widget = self.query_exactly_one(TemplateDataStatic)

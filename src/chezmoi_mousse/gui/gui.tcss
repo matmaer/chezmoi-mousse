@@ -61,14 +61,6 @@
   background-tint: $background;
 }
 
-SwitchWithLabel {
-  background-tint: $surface;
-  background: $surface;
-  border-bottom: inner $surface;
-  border-top: inner $surface;
-  padding-left: 2;
-}
-
 /**********************/
 /* Type Selector tcss */
 /**********************/
@@ -113,12 +105,6 @@ NavBtnVertical {
   width: 17;
 }
 
-DebugOpBtnGroup {
-  align: center bottom;
-  grid-size: 3 1;
-  height: 3;
-}
-
 SelectPaths>Collapsible {
   &>Contents {
     margin-top: 0;
@@ -156,6 +142,14 @@ SelectPaths>Collapsible {
       }
     }
   }
+}
+
+SwitchWithLabel {
+  background-tint: $surface;
+  background: $surface;
+  border-bottom: inner $surface;
+  border-top: inner $surface;
+  padding-left: 2;
 }
 
 /***********************************/
@@ -340,18 +334,24 @@ ItemGrid,
 Grid {
   grid-gutter: 0 1;
 
-  &TreeBtnGrid {
-    grid-size: 4 1;
-    grid-columns: 3 3 1fr 3;
+  &DebugOpBtnGroup {
+    align: center bottom;
+    grid-size: 3 1;
     height: 3;
-    width: 100%;
-    min-width: 21;
   }
 
   &InitGrid {
     grid-size: 2 3;
     grid-columns: auto 1fr;
     grid-rows: auto auto;
+  }
+
+  &TreeBtnGrid {
+    grid-size: 4 1;
+    grid-columns: 3 3 1fr 3;
+    height: 3;
+    width: 100%;
+    min-width: 21;
   }
 }
 
@@ -426,7 +426,6 @@ Static {
     background-tint: $panel;
     background: $panel;
     border-bottom: inner $panel;
-    border-top: inner $panel;
     color: $text-success;
     width: 1fr;
   }

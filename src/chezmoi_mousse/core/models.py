@@ -6,10 +6,16 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from chezmoi_mousse.str_enums import BtnLabel, Crash, LabelStr, WriteCmd
+from chezmoi_mousse.str_enums import BtnLabel, Crash, WriteCmd
 
 if TYPE_CHECKING:
-    from chezmoi_mousse.str_enums import ReadCmd, StatusCode, StatusCode as Sc, TreeName
+    from chezmoi_mousse.str_enums import (
+        LabelStr,
+        ReadCmd,
+        StatusCode,
+        StatusCode as Sc,
+        TreeName,
+    )
 
 
 __all__ = [
@@ -189,9 +195,8 @@ class DumpConfig:
         except json.JSONDecodeError:
             return {}
 
-    def get_git_cfg_dict(self, keys_to_check: list[LabelStr]) -> dict[LabelStr, bool]:
-        git_cfg = self._parsed_cfg.get("git", {})
-        return {LabelStr(key): bool(git_cfg.get(key)) for key in keys_to_check}
+    def get_git_cfg_bool(self, label: LabelStr) -> bool:
+        return self._parsed_cfg["git"].get(label, False)
 
     @property
     def dest_dir_str(self) -> str:

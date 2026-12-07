@@ -179,12 +179,18 @@ class BtnLabel(StrEnum):
     def main_label(self) -> str:
         map = {
             BtnLabel.debug_dev: "Development Container",
-            BtnLabel.debug_dom_nodes: "DOM Nodes",
             BtnLabel.debug_log: "Debug and Memory Log",
             BtnLabel.debug_env_vars: "Environment Variables",
-            BtnLabel.debug_dom_nodes: "DOM Nodes",
-            BtnLabel.debug_colors: "Colors from Theme and ColorVar StrEnum class",
         }
+        if self in (
+            BtnLabel.cat_config,
+            BtnLabel.diagram,
+            BtnLabel.doctor,
+            BtnLabel.dump_config,
+            BtnLabel.ignored,
+            BtnLabel.template_data,
+        ):
+            return f"Chezmoi {self.value} Output"
         if self not in map:
             return self.value
         return map[self]
@@ -256,14 +262,6 @@ class ContainerName(StrEnum):
 
 
 class LabelStr(StrEnum):
-    # Config tab
-    cat_config_output = "Cat Config Output"
-    diagram = "Chezmoi Diagram"
-    doctor_output = "Doctor Output"
-    dump_config_output = "Dump Config Output"
-    ignored_output = "Ignored Output"
-    template_data_output = "Chezmoi Data Output"
-
     # Interactive tab
     select_operation = "Select an operation ->"
     no_cmd_history = "No interactive command history in this session"

@@ -80,13 +80,15 @@ class EmptyHatch(Static):
 class TruthItem(Horizontal):
     value: reactive[bool] = reactive(False, init=False)
 
-    def __init__(self, label_str: LabelStr) -> None:
+    def __init__(self, label_str: LabelStr, badge_bool: bool = False) -> None:
         super().__init__(id=label_str.name)
         self.label_str = label_str
+        self.badge_bool = badge_bool
+        self.badge_class = Tcss.true_label if badge_bool else Tcss.false_label
 
     def compose(self) -> ComposeResult:
         yield Label(self.label_str.value, classes=Tcss.truth_label)
-        yield Label("no", classes=Tcss.false_label)
+        yield Label("yes" if self.badge_bool else "no", classes=self.badge_class)
 
     def watch_value(self, value: bool) -> None:
         badge = self.query_children(Label).last()
