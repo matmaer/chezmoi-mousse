@@ -10,18 +10,17 @@
   min-width: 78;
 }
 
-.diff_content {
-  border: outer $surface-lighten-1;
+DiffView,
+DiffReverseView {
   background-tint: $surface;
   background: $surface;
-  padding-left: 1;
   scrollbar-background-active: $surface;
   scrollbar-background-hover: $surface;
   scrollbar-background: $surface;
   scrollbar-corner-color: $surface;
   scrollbar-gutter: stable;
 
-  &>Static {
+  Static {
     text-wrap: nowrap;
     width: auto;
   }
@@ -165,7 +164,6 @@ Button {
     background: $primary-muted;
     border: none;
     border-bottom: inner $primary-muted;
-    border-top: inner $primary-muted;
 
     &:hover {
       text-style: bold;
@@ -232,18 +230,20 @@ Button {
   }
 
   &.tree_btn {
-    width: 100%;
     background-tint: $surface-lighten-1;
     background: $surface-lighten-1;
+    border: none;
     border-bottom: inner $surface-lighten-1;
-    border-top: inner $surface-lighten-1;
     color: $text-accent;
+    min-width: 3;
+    width: 100%;
 
     &:hover {
+      border: none;
       background-tint: $surface-lighten-2;
       background: $surface-lighten-2;
       border-bottom: inner $surface-lighten-2;
-      border-top: inner $surface-lighten-2;
+      border-top: none;
       text-style: bold;
     }
   }
@@ -346,12 +346,17 @@ Grid {
     grid-rows: auto auto;
   }
 
+  &NavBtnVertical {
+    grid-size: 1 7;
+    grid-rows: auto;
+  }
+
   &TreeBtnGrid {
     grid-size: 4 1;
     grid-columns: 3 3 1fr 3;
-    height: 3;
+    height: 2;
     width: 100%;
-    min-width: 21;
+    min-width: 23;
   }
 }
 
@@ -403,6 +408,10 @@ RadioSet {
   }
 }
 
+ScrollBar {
+  color: red;
+}
+
 Static {
 
   &.green_label,
@@ -411,8 +420,9 @@ Static {
   &.slim_green_label {
     padding: 0 1;
     text-align: center;
+    text-wrap: nowrap;
+    height: 2;
   }
-
 
   &.slim_blue_label {
     background-tint: $primary-muted;
@@ -438,7 +448,6 @@ Static {
   }
 
   &.green_label {
-    border-top: inner $panel;
     margin-right: 1;
     width: auto;
   }
@@ -447,7 +456,6 @@ Static {
     background-tint: $surface-lighten-1;
     background: $surface-lighten-1;
     border-bottom: inner $surface-lighten-1;
-    border-top: inner $surface-lighten-1;
     color: $text-accent;
   }
 
@@ -462,13 +470,7 @@ Static {
     background: $surface;
     background-tint: $surface;
     border-bottom: inner $surface;
-    border-top: inner $surface;
     padding: 0 1;
-  }
-
-  &.info {
-    border-bottom: inner $surface;
-    border-top: inner $surface;
   }
 }
 
@@ -547,6 +549,7 @@ ToggleButton {
 }
 
 Tree {
+  background: $background;
   background-tint: $background;
   scrollbar-gutter: stable;
   text-style: none;

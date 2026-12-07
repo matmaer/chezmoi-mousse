@@ -39,7 +39,7 @@ class SelectedPathsMsg(Message):
         super().__init__()
 
 
-class NavBtnVertical(VerticalGroup):
+class NavBtnVertical(Grid):
     def __init__(self, *, labels: tuple[BtnLabel, ...]) -> None:
         self.labels: tuple[BtnLabel, ...] = labels
         super().__init__()
@@ -49,14 +49,17 @@ class NavBtnVertical(VerticalGroup):
             yield Button(label=label, classes=Tcss.vertical_nav_btn)
 
     def on_mount(self) -> None:
-        self.query(Button).first().add_class(Tcss.current_nav_btn)
+        button = self.query(Button).first()
+        button.add_class(Tcss.current_nav_btn)
 
     @on(Button.Pressed)
     def update_tcss_classes(self, event: Button.Pressed) -> None:
-        self.query_one(Tcss.current_nav_btn.q, Button).remove_class(
-            Tcss.current_nav_btn
-        )
-        event.button.add_class(Tcss.current_nav_btn)
+        buttons = self.query_children(Button).results()
+        for btn in buttons:
+            if btn.label == event.button.label:
+                btn.add_class(Tcss.current_nav_btn)
+            elif btn.has_class(Tcss.current_nav_btn):
+                btn.remove_class(Tcss.current_nav_btn)
 
 
 class OperateBtnGroup(ItemGrid):

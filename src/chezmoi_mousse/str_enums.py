@@ -263,6 +263,7 @@ class ContainerName(StrEnum):
 
 class LabelStr(StrEnum):
     # Interactive tab
+    interactive_main = "Chezmoi Interactive Command"
     select_operation = "Select an operation ->"
     no_cmd_history = "No interactive command history in this session"
     ready_to_run = "Ready To Run Command"
@@ -283,8 +284,8 @@ class LabelStr(StrEnum):
     exclude_scripts = "Exclude Scripts"
     exclude_always = "Exclude Scripts that Always Run"
     exclude_symlinks = "Exclude Symbolic links"
-    # Operate tab main Static label text
 
+    # Operate tab main Static label text
     dest_dir = "Destination Directory"
     managed_dir = "Managed Directory"
     managed_file = "Managed File"
@@ -545,10 +546,8 @@ class Tcss(StrEnum):
 
     # Common
     cmd_output = auto()
-    diff_content = auto()
     empty_hatch = auto()
     flow_diagram = auto()
-    info = auto()
     op_modal_collapsible = auto()
     select_all_checkbox = auto()
     splash_log = auto()

@@ -60,8 +60,8 @@ class _DiffViewBase(Vertical):
     diff: reactive[Content | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
-        with ScrollableContainer(classes=Tcss.diff_content):
-            yield Static(markup=False, expand=True)
+        with ScrollableContainer(classes=Tcss.surface):
+            yield Static(markup=False, expand=True, classes=Tcss.surface)
 
     def on_mount(self) -> None:
         self.scroll = self.query_exactly_one(ScrollableContainer)

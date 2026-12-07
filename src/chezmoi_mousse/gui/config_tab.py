@@ -66,6 +66,7 @@ class ConfigTab(TabPane):
     cmd_result: reactive[CommandResult | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
+        yield Static(BtnLabel.doctor.main_label, classes=Tcss.main_label)
         with Horizontal():
             yield NavBtnVertical(
                 labels=(
@@ -77,10 +78,7 @@ class ConfigTab(TabPane):
                     BtnLabel.diagram,
                 )
             )
-            with (
-                Vertical(Static(BtnLabel.doctor.main_label, classes=Tcss.main_label)),
-                ContentSwitcher(initial=store.config_ids.container.doctor),
-            ):
+            with ContentSwitcher(initial=store.config_ids.container.doctor):
                 yield Vertical(
                     DoctorTable(show_cursor=False), id=store.config_ids.container.doctor
                 )

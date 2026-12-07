@@ -330,6 +330,7 @@ class InteractiveTab(TabPane):
     data: reactive[InteractiveData | None] = reactive(None, init=False)
 
     def compose(self) -> ComposeResult:
+        yield Static(LabelStr.interactive_main, classes=Tcss.main_label)
         yield OpHistory()
         yield ReadyToRun()
         yield PromptBtnGroup()

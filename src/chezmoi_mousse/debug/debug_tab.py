@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, ClassVar
 from rich._inspect import Inspect
 from rich.markup import escape
 from textual import on, work
-from textual.containers import Horizontal, ScrollableContainer, Vertical
+from textual.containers import Horizontal, ScrollableContainer
 from textual.widgets import Button, ContentSwitcher, RichLog, Static, TabPane
 
 from chezmoi_mousse import store
@@ -216,21 +216,17 @@ class DebugTab(TabPane):
     }
 
     def compose(self) -> ComposeResult:
+        yield Static(BtnLabel.debug_dev.main_label, classes=Tcss.main_label)
         with Horizontal():
             yield NavBtnVertical(labels=tuple(self.op_btn_map))
-            with (
-                Vertical(
-                    Static(BtnLabel.debug_dev.main_label, classes=Tcss.main_label)
-                ),
-                ContentSwitcher(initial=store.debug_ids.container.dev_container),
-            ):
+            with ContentSwitcher(initial=store.debug_ids.container.dev_container):
                 yield ScrollableContainer(
-                    DevContainerStatic(str(store.HOME_DIR), classes=Tcss.info),
+                    DevContainerStatic(str(store.HOME_DIR), classes=Tcss.surface),
                     DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.debug_dev]),
                     id=store.debug_ids.container.dev_container,
                 )
                 yield ScrollableContainer(
-                    TestPathsStatic(classes=Tcss.info),
+                    TestPathsStatic(classes=Tcss.surface),
                     DebugOpBtnGroup(labels=self.op_btn_map[BtnLabel.debug_test_paths]),
                     id=store.debug_ids.container.test_paths,
                 )
