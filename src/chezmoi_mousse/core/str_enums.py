@@ -17,7 +17,7 @@ __all__ = [
     "Tcss",
     "TreeName",
     "UrlLibScheme",
-    "ValidatorName",
+    "ValidatorStr",
     "WorkerGroup",
 ]
 
@@ -144,8 +144,9 @@ class LabelStr(StrEnum):
 
     # Init tab
     init_repo = "Initialize a Chezmoi Repository"
-    radio_https_mode = "https mode"
-    radio_ssh_mode = "chezmoi --ssh"
+    radio_https_mode = "https"
+    radio_ssh_mode = "ssh"
+    radio_any_mode = "any mode"
     chezmoi_guess = "Chezmoi Guess"
     init_purge = "Init Purge"
     init_apply = "Update the destDir"
@@ -337,12 +338,24 @@ class UrlLibScheme(StrEnum):
     ssh_url = "ssh"
 
 
-class ValidatorName(StrEnum):
-    https_url = auto()
-    ssh_url = auto()
-    ssh_scp = auto()
-    guess_https = auto()
-    guess_ssh = auto()
+class ValidatorStr(StrEnum):
+    """
+    There's a member for each conclusion and each validator.
+    - The name of the member is used for the Static its ID.
+    - The value is used for the title of the widget, shown it its border.
+    - The `q` property returns string to query the static widget by its ID.
+    """
+
+    guess_https = "guess https"
+    guess_ssh = "guess ssh"
+    https_url = "https url"
+    ssh_scp = "ssh scp style"
+    ssh_url = "ssh url"
+
+    invalid = "Input Considered Invalid"
+    n_a = "Not Applicable"
+    no_input = "No Input"
+    valid = "Valid Input"
 
 
 class WorkerGroup(StrEnum):
