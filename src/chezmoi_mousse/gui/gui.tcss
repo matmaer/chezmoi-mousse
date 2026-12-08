@@ -380,7 +380,7 @@ Input {
     color: $text-disabled;
   }
 
-  &.-invalid {
+  &.invalid_input {
     border: thick $error 30%;
 
     &:focus {
@@ -388,7 +388,7 @@ Input {
     }
   }
 
-  &.-valid {
+  &.valid_input {
     border: thick $success 30%;
 
     &:focus {

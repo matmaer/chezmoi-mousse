@@ -11,7 +11,8 @@ __all__ = [
     "HttpsUrl",
     "SshScp",
     "SshUrl",
-    "is_safe_ascii_token",
+    "is_reasonable_shorthand",
+    "is_safe_ascii",
 ]
 
 
@@ -24,10 +25,9 @@ _HOST_RE = re.compile(
 _IPV4_OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 
 
-def is_safe_ascii_token(value: str, *, max_len: int = 512) -> bool:
-    """Reject empty, oversized, non-ASCII, leading-dash, whitespace, or control-char
-    strings."""
-    if not value or len(value) > max_len:
+def is_safe_ascii(value: str, *, max_len: int = 512) -> bool:
+    # Reject oversized, non-ASCII, leading-dash, whitespace, or control-char inputs
+    if len(value) > max_len:
         return False
     if not value.isascii() or value.startswith("-"):
         return False
@@ -35,7 +35,7 @@ def is_safe_ascii_token(value: str, *, max_len: int = 512) -> bool:
     return all(33 <= ord(ch) <= 126 for ch in value)
 
 
-def _is_reasonable_shorthand(value: str) -> bool:
+def is_reasonable_shorthand(value: str) -> bool:
     # Check if reasonable shorthand, like user, user/repo, or host/user[/repo...]
     if "://" in value or "@" in value or ":" in value:
         return False
@@ -66,7 +66,7 @@ class _StrictSchemeUrl(URL):
     class InvalidStrictUrl(Failure): ...
 
     def validate(self, value: str) -> ValidationResult:
-        if not is_safe_ascii_token(value) or not value.startswith(f"{self.SCHEME}://"):
+        if not is_safe_ascii(value) or not value.startswith(f"{self.SCHEME}://"):
             return ValidationResult.failure([self.InvalidStrictUrl(self, value)])
 
         base_result = super().validate(value)
@@ -129,7 +129,7 @@ class SshScp(Validator):
     class InvalidSshScp(Failure): ...
 
     def validate(self, value: str) -> ValidationResult:
-        if not is_safe_ascii_token(value) or not self.SCP_PATTERN.fullmatch(value):
+        if not is_safe_ascii(value) or not self.SCP_PATTERN.fullmatch(value):
             return ValidationResult.failure([SshScp.InvalidSshScp(self, value)])
         return self.success()
 
@@ -150,10 +150,10 @@ class GuessHttps(Validator):
         self._https_validator = HttpsUrl()
 
     def validate(self, value: str) -> ValidationResult:
-        if not is_safe_ascii_token(value):
+        if not is_safe_ascii(value):
             return ValidationResult.failure([GuessHttps.InvalidGuessHttps(self, value)])
         if (
-            _is_reasonable_shorthand(value)
+            is_reasonable_shorthand(value)
             or self._https_validator.validate(value).is_valid
         ):
             return self.success()
@@ -178,10 +178,10 @@ class GuessSsh(Validator):
         self._ssh_url_validator = SshUrl()
 
     def validate(self, value: str) -> ValidationResult:
-        if not is_safe_ascii_token(value):
+        if not is_safe_ascii(value):
             return ValidationResult.failure([GuessSsh.InvalidGuessSsh(self, value)])
         if (
-            _is_reasonable_shorthand(value)
+            is_reasonable_shorthand(value)
             or self._scp_validator.validate(value).is_valid
             or self._ssh_url_validator.validate(value).is_valid
         ):

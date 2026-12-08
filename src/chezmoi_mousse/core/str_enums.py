@@ -355,7 +355,11 @@ class ValidatorStr(StrEnum):
     invalid = "Input Considered Invalid"
     n_a = "Not Applicable"
     no_input = "No Input"
-    valid = "Valid Input"
+    valid = "Likely Valid Input"
+
+    @property
+    def q(self) -> str:
+        return f"#{self.name}"
 
 
 class WorkerGroup(StrEnum):
