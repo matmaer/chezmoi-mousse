@@ -6,7 +6,7 @@
 > 2026-10-03 New release coming up soon, allows to interface with chezmoi interactively via the GUI.
 
 > [!WARNING]
-> Do not run the app from the current head, we are implementing a new workflow to avoid this issue in the future, use the pre build binary instead (linux only).
+> Consider HEAD as a dev branch, we are implementing a new workflow and approach generally speaking.
 
 > [!NOTE]
 > It's safe to use the app to visualize your `chezmoi` repository, as no write operations are enabled by default.
