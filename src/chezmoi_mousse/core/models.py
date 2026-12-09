@@ -110,79 +110,6 @@ class DirData:
         return not self.has_nested_un_managed
 
 
-@dataclass(slots=True, frozen=True, kw_only=True)
-class DynamicCmd:
-    global_flags: tuple[str, ...]
-    verb: str
-    verb_flags: tuple[str, ...]
-
-    @property
-    def name(self) -> str:
-        return self.verb
-
-    @property
-    def value(self) -> tuple[str, ...]:
-        return tuple(p for p in (*self.global_flags, self.verb, *self.verb_flags) if p)
-
-    @property
-    def pretty_cmd(self) -> str:
-        cmd_name = "chezmoi"
-        return " ".join((cmd_name, *self.value))
-
-    @property
-    def long_pretty_cmd(self) -> str:
-        cmd_name = "chezmoi"
-        return " ".join((cmd_name, *self.value))
-
-
-@dataclass(slots=True, frozen=True, kw_only=True)
-class ExecData:
-    chezmoi_args: tuple[str, ...]
-    pretty_cmd: str
-    pretty_long_cmd: str
-
-
-@dataclass(slots=True, frozen=True, kw_only=True)
-class InteractiveData:
-    btn_label: BtnLabel
-    tree_name: TreeName
-    init_arg: str | None = None
-    node_data: NodeData | None = None
-    path_scope: str | None = None
-
-    def __post_init__(self) -> None:
-        assert (
-            self.btn_label in BtnLabel.op_chezmoi()
-            and self.path_scope is not None
-            and self.node_data is not None
-            and self.init_arg is None
-        ) or (
-            self.btn_label is BtnLabel.cm_init
-            and self.path_scope is None
-            and self.path_scope is None
-            and self.node_data is None
-        ), Crash.bad_value_combo
-
-    @property
-    def verb_arg(self) -> str:
-        if self.btn_label is BtnLabel.cm_init:
-            return self.init_arg if self.init_arg is not None else ""
-        elif self.btn_label in BtnLabel.op_chezmoi() and self.node_data is not None:
-            return self.node_data.path_str
-        else:
-            raise ValueError(Crash.bad_value_combo)
-
-
-@dataclass(kw_only=True)
-class InitData:
-    dev_mode: bool
-    commits_exist: bool = False
-    managed_paths: bool = False
-    repo_exists: bool = False
-    status_paths: bool = False
-    unmanaged_paths: bool = False
-
-
 @dataclass(kw_only=True, frozen=True)
 class DumpConfig:
     _dump_config_std_out: str
@@ -228,11 +155,84 @@ class DumpConfig:
         return Path(self.git_dir / "index")
 
 
+@dataclass(slots=True, frozen=True, kw_only=True)
+class DynamicCmd:
+    global_flags: tuple[str, ...]
+    verb: str
+    verb_flags: tuple[str, ...]
+
+    @property
+    def name(self) -> str:
+        return self.verb
+
+    @property
+    def value(self) -> tuple[str, ...]:
+        return tuple(p for p in (*self.global_flags, self.verb, *self.verb_flags) if p)
+
+    @property
+    def pretty_cmd(self) -> str:
+        cmd_name = "chezmoi"
+        return " ".join((cmd_name, *self.value))
+
+    @property
+    def long_pretty_cmd(self) -> str:
+        cmd_name = "chezmoi"
+        return " ".join((cmd_name, *self.value))
+
+
+@dataclass(slots=True, frozen=True, kw_only=True)
+class ExecData:
+    chezmoi_args: tuple[str, ...]
+    pretty_cmd: str
+    pretty_long_cmd: str
+
+
 @dataclass(slots=True, frozen=True)
 class IterDirResult:
     error: str
     dirs: dict[Path, NodeData]
     files: dict[Path, NodeData]
+
+
+@dataclass(kw_only=True)
+class InitData:
+    dev_mode: bool
+    commits_exist: bool = False
+    managed_paths: bool = False
+    repo_exists: bool = False
+    status_paths: bool = False
+    unmanaged_paths: bool = False
+
+
+@dataclass(slots=True, frozen=True, kw_only=True)
+class InteractiveData:
+    btn_label: BtnLabel
+    tree_name: TreeName
+    init_arg: str | None = None
+    node_data: NodeData | None = None
+    path_scope: str | None = None
+
+    def __post_init__(self) -> None:
+        assert (
+            self.btn_label in BtnLabel.op_chezmoi()
+            and self.path_scope is not None
+            and self.node_data is not None
+            and self.init_arg is None
+        ) or (
+            self.btn_label is BtnLabel.cm_init
+            and self.path_scope is None
+            and self.path_scope is None
+            and self.node_data is None
+        ), Crash.bad_value_combo
+
+    @property
+    def verb_arg(self) -> str:
+        if self.btn_label is BtnLabel.cm_init:
+            return self.init_arg if self.init_arg is not None else ""
+        elif self.btn_label in BtnLabel.op_chezmoi() and self.node_data is not None:
+            return self.node_data.path_str
+        else:
+            raise ValueError(Crash.bad_value_combo)
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
